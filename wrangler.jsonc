@@ -1,0 +1,51 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lescale-vanille-tahiti",
+  "main": "./worker.ts",
+  "compatibility_date": "2026-12-19",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "lescale-vanille-tahiti"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  // Prepared for Phase 5 Smoobu scheduled reconciliation (safely no-ops until configured)
+  "triggers": {
+    "crons": ["*/30 * * * *"]
+  },
+  // Public non-secret configuration only. Store secrets via `wrangler secret put`.
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "http://localhost:8787"
+  },
+  "env": {
+    "staging": {
+      "name": "lescale-vanille-tahiti-staging",
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "lescale-vanille-tahiti-staging"
+        }
+      ],
+      "triggers": {
+        "crons": []
+      },
+      "vars": {
+        "NEXT_PUBLIC_SITE_URL": "https://lescale-vanille-tahiti-staging.workers.dev"
+      }
+    }
+  }
+}

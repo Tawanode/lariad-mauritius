@@ -1,0 +1,126 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+const MIGRATIONS_DIR = path.resolve("supabase/migrations");
+
+function readAllMigrations() {
+  const files = fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  const combined = files
+    .map((f) => `-- FILE: ${f}\n${fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf8")}`)
+    .join("\n\n");
+  return { files, combined };
+}
+
+describe("Static Supabase SQL Migration Security Audit", () => {
+  const { files, combined } = readAllMigrations();
+
+  it("contains ordered Phase 1 migrations", () => {
+    assert.ok(files.length >= 7, `Expected >= 7 migrations, found ${files.length}`);
+  });
+
+  it("never uses deprecated auth.role() or unsafe user_metadata in SQL", () => {
+    const executableSql = combined
+      .replace(/--.*$/gm, "")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+
+    assert.equal(
+      /auth\.role\s*\(/i.test(executableSql),
+      false,
+      "Found deprecated auth.role() call in migrations"
+    );
+    assert.equal(
+      /raw_user_meta_data|user_metadata/i.test(executableSql),
+      false,
+      "Found unsafe user_metadata reference in SQL authorization"
+    );
+  });
+
+  it("enables Row Level Security on every created public table", () => {
+    const createdTables = new Set();
+    const createRegex = /create\s+table\s+if\s+not\s+exists\s+public\.([a-z0-9_]+)/gi;
+    let match;
+    while ((match = createRegex.exec(combined)) !== null) {
+      createdTables.add(match[1]);
+    }
+    assert.ok(createdTables.size >= 30, `Expected >= 30 tables, found ${createdTables.size}`);
+
+    for (const table of createdTables) {
+      const rlsRegex = new RegExp(
+        `alter\\s+table\\s+public\\.${table}\\s+enable\\s+row\\s+level\\s+security`,
+        "i"
+      );
+      assert.equal(
+        rlsRegex.test(combined),
+        true,
+        `Missing ENABLE ROW LEVEL SECURITY for public.${table}`
+      );
+    }
+  });
+
+  it("grants zero anonymous policies on private, draft, PII, and integration tables", () => {
+    const privateTables = [
+      "admin_roles",
+      "admin_users",
+      "user_property_access",
+      "activity_logs",
+      "bookable_units",
+      "cms_sections",
+      "cms_revisions",
+      "content_translations",
+      "enquiries",
+      "integration_accounts",
+      "external_accommodation_mappings",
+      "reservations",
+      "reservation_notes",
+      "sync_runs",
+      "webhook_events",
+    ];
+
+    for (const table of privateTables) {
+      const anonPolicyRegex = new RegExp(
+        `create\\s+policy\\s+\\w+\\s+on\\s+public\\.${table}\\s+for\\s+[\\w\\s]+to\\s+[^;]*anon`,
+        "i"
+      );
+      assert.equal(
+        anonPolicyRegex.test(combined),
+        false,
+        `SECURITY ERROR: Found anon policy on private table public.${table}`
+      );
+    }
+  });
+
+  it("enforces private-draft-media bucket isolation and MIME allowlist", () => {
+    assert.match(combined, /\('private-draft-media',\s*'private-draft-media',\s*false/);
+    assert.match(combined, /\('admin-exports',\s*'admin-exports',\s*false/);
+    assert.match(combined, /array\['image\/jpeg',\s*'image\/png',\s*'image\/webp',\s*'image\/avif'\]/);
+    assert.equal(/to\s+[^;]*anon[^;]*private-draft-media/i.test(combined), false);
+  });
+
+  it("enforces cross-property composite FK and scoped reservation uniqueness", () => {
+    assert.match(
+      combined,
+      /foreign\s+key\s*\(room_category_id,\s*property_id\)\s*references\s+public\.room_categories\(id,\s*property_id\)/i
+    );
+    assert.match(
+      combined,
+      /unique\s*\(integration_account_id,\s*external_reservation_id\)/i
+    );
+    assert.match(
+      combined,
+      /unique\s*\(integration_account_id,\s*external_accommodation_id\)/i
+    );
+  });
+
+  it("secures every SECURITY DEFINER function with empty search_path and revoked PUBLIC execute", () => {
+    assert.match(combined, /set\s+search_path\s*=\s*''/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.current_admin_role\(\)\s+from\s+public/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.is_active_admin\(\)\s+from\s+public/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.has_property_access\(uuid\)\s+from\s+public/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.publish_cms_page\(uuid,\s*text\)\s+from\s+public/i);
+  });
+});

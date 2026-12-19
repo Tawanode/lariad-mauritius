@@ -1,0 +1,107 @@
+import { z } from "zod";
+
+const urlSchema = z.string().url();
+
+const publicEnvSchema = z.object({
+  NEXT_PUBLIC_SITE_URL: z.string().optional(),
+  NEXT_PUBLIC_SUPABASE_URL: z.string().optional(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
+});
+
+function readPublicEnv() {
+  const parsed = publicEnvSchema.safeParse({
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  });
+  return parsed.success ? parsed.data : {};
+}
+
+/**
+ * Returns a validated site URL for `metadataBase` and canonical links.
+ * Falls back safely to localhost in local dev / unconfigured environments.
+ */
+export function getSiteUrl(): URL {
+  const raw = readPublicEnv().NEXT_PUBLIC_SITE_URL?.trim();
+  if (raw && urlSchema.safeParse(raw).success) {
+    return new URL(raw);
+  }
+  return new URL("http://localhost:3000");
+}
+
+export function isPlaceholderValue(value: string | undefined): boolean {
+  if (!value) return true;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  return (
+    trimmed.includes("YOUR_NEW_PROJECT_REF") ||
+    trimmed.includes("YOUR_PUBLISHABLE_KEY") ||
+    trimmed.includes("YOUR_SECRET_KEY") ||
+    trimmed.includes("replace-with-random")
+  );
+}
+
+/**
+ * Returns true only when valid Supabase public configuration is present.
+ * Public pages MUST continue working smoothly when this returns false.
+ */
+export function isSupabaseConfigured(): boolean {
+  const env = readPublicEnv();
+  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+  if (isPlaceholderValue(url) || isPlaceholderValue(key)) {
+    return false;
+  }
+
+  return urlSchema.safeParse(url).success;
+}
+
+export function getSupabasePublicEnv(): { url: string; publishableKey: string } {
+  const env = readPublicEnv();
+  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const publishableKey = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+  if (!url || !publishableKey || !isSupabaseConfigured()) {
+    throw new Error(
+      "Supabase public environment variables are not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
+    );
+  }
+
+  return { url, publishableKey };
+}
+
+/**
+ * Checks whether Smoobu integration credentials exist on the server.
+ * Application startup and Phase 1 workflows MUST NOT fail when false.
+ */
+export function isSmoobuConfigured(): boolean {
+  if (typeof window !== "undefined") return false;
+  const apiKey = process.env.SMOOBU_API_KEY?.trim();
+  const apiSecret = process.env.SMOOBU_API_SECRET?.trim();
+  return Boolean(
+    apiKey &&
+      apiSecret &&
+      !isPlaceholderValue(apiKey) &&
+      !isPlaceholderValue(apiSecret)
+  );
+}
+
+export function getCronSecret(): string | null {
+  if (typeof window !== "undefined") return null;
+  const secret = process.env.CRON_SECRET?.trim();
+  if (!secret || isPlaceholderValue(secret) || secret.length < 16) {
+    return null;
+  }
+  return secret;
+}
+
+export function getPreviewSecret(): string | null {
+  if (typeof window !== "undefined") return null;
+  const secret = process.env.PREVIEW_SECRET?.trim();
+  if (!secret || isPlaceholderValue(secret) || secret.length < 16) {
+    return null;
+  }
+  return secret;
+}
