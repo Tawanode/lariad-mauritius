@@ -11,6 +11,7 @@ export type AdminModule =
   | "dashboard"
   | "properties"
   | "rooms"
+  | "units"
   | "reservations"
   | "calendar"
   | "pages"

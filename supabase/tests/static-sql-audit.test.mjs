@@ -164,4 +164,16 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.equal(/\b(truncate|delete\s+from)\b/i.test(seedSql), false, "Seed migration must be non-destructive");
     assert.equal(/insert\s+into\s+public\.bookable_units/i.test(seedSql), false, "Seed must not fabricate bookable_units");
   });
+
+  it("enforces Phase 3A draft isolation, single-primary index, and transactional RPC security", () => {
+    assert.match(combined, /create\s+unique\s+index\s+if\s+not\s+exists\s+uq_properties_single_primary/i);
+    assert.match(combined, /alter\s+table\s+public\.property_drafts\s+enable\s+row\s+level\s+security/i);
+    assert.match(combined, /alter\s+table\s+public\.room_category_drafts\s+enable\s+row\s+level\s+security/i);
+    assert.match(combined, /revoke\s+all\s+on\s+public\.property_drafts\s+from\s+anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+public\.room_category_drafts\s+from\s+anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.publish_property\(uuid\)\s+from\s+public,\s*anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.publish_room_category\(uuid\)\s+from\s+public,\s*anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.set_property_lifecycle_status\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.set_room_lifecycle_status\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
+  });
 });

@@ -12,6 +12,7 @@ const MODULE_PERMISSIONS: Record<AdminRole, ReadonlyArray<AdminModule>> = {
     "dashboard",
     "properties",
     "rooms",
+    "units",
     "reservations",
     "calendar",
     "pages",
@@ -32,6 +33,7 @@ const MODULE_PERMISSIONS: Record<AdminRole, ReadonlyArray<AdminModule>> = {
     "dashboard",
     "properties",
     "rooms",
+    "units",
     "reservations",
     "calendar",
     "pages",
@@ -46,6 +48,8 @@ const MODULE_PERMISSIONS: Record<AdminRole, ReadonlyArray<AdminModule>> = {
   ],
   content_editor: [
     "dashboard",
+    "properties",
+    "rooms",
     "pages",
     "media",
     "amenities",
@@ -55,7 +59,7 @@ const MODULE_PERMISSIONS: Record<AdminRole, ReadonlyArray<AdminModule>> = {
     "faqs",
     "seo",
   ],
-  operations_viewer: ["dashboard", "reservations", "calendar", "enquiries"],
+  operations_viewer: ["dashboard", "units", "reservations", "calendar", "enquiries"],
 };
 
 export function isValidAdminRole(value: unknown): value is AdminRole {
@@ -104,6 +108,26 @@ export function canManageIntegrations(role: AdminRole): boolean {
 
 export function canManageAdmins(role: AdminRole): boolean {
   return role === "super_admin";
+}
+
+export function canCreateProperty(role: AdminRole): boolean {
+  return role === "super_admin";
+}
+
+export function canDeleteProperty(role: AdminRole): boolean {
+  return role === "super_admin";
+}
+
+export function canManageUnits(role: AdminRole): boolean {
+  return role === "super_admin" || role === "property_manager";
+}
+
+export function canEditPropertyDraft(role: AdminRole): boolean {
+  return (
+    role === "super_admin" ||
+    role === "property_manager" ||
+    role === "content_editor"
+  );
 }
 
 /**
