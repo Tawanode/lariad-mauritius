@@ -3,7 +3,9 @@ import RoomsContent from "@/components/rooms/RoomsContent";
 import { rooms } from "@/data/content";
 
 export const metadata: Metadata = {
-  title: "Self-Catering Apartments in Tahiti | L'Escale Vanille",
+  title: {
+    absolute: "Self-Catering Apartments in Tahiti | L'Escale Vanille",
+  },
   description:
     "Discover studio and one-bedroom holiday apartments in Fa'a'ā, Tahiti, with private bathrooms and kitchenettes, just 500 metres from Tahiti Airport.",
   alternates: {
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
     siteName: "L'Escale Vanille - 500m de l'aéroport",
     images: [
       {
-        url: "/images/secret_bay_double_room.jpg",
+        url: "/images/lescale-vanille-studio-bedroom.webp",
         width: 1200,
         height: 630,
         alt: "Self-catering apartment at L'Escale Vanille in Fa'a'ā, Tahiti",

@@ -15,11 +15,11 @@ export default function PropertyGallery() {
 
   // Curated 5 photos from the existing gallery data that do not repeat the hero photograph
   const featuredPhotos = [
-    gallery[10], // garden_terrace.jpg
-    gallery[3],  // secret_bay_bathroom.jpg
-    gallery[1],  // secret_bay_double_room.jpg
-    gallery[2],  // secret_bay_family_room.jpg
-    gallery[11], // villa_ayu_dining_terrace.jpg
+    gallery[10], // vaima_shopping.webp
+    gallery[3],  // lescale-vanille-private-bathroom.webp
+    gallery[1],  // lescale-vanille-studio-bedroom.webp
+    gallery[2],  // lescale-vanille-one-bedroom-apartment.webp
+    gallery[11], // fautaua_waterfall.webp
   ].filter(Boolean);
 
   const primaryPhoto = featuredPhotos[0];

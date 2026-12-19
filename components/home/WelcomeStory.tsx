@@ -48,7 +48,7 @@ export default function WelcomeStory() {
           <div className="lg:col-span-6">
             <div className="relative w-full aspect-[4/3] sm:aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30">
               <Image
-                src="/images/secret_bay_balcony.jpg"
+                src="/images/lescale-vanille-terrace-walkway.webp"
                 alt="Covered outdoor walkway and tropical greenery at L'Escale Vanille in Fa'a'ā, Tahiti"
                 fill
                 loading="lazy"

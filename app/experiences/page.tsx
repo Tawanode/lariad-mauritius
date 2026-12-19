@@ -3,7 +3,9 @@ import ExperiencesContent from "@/components/experiences/ExperiencesContent";
 import { experiences } from "@/data/content";
 
 export const metadata: Metadata = {
-  title: "Things to Do in Tahiti & Nearby Attractions | L'Escale Vanille",
+  title: {
+    absolute: "Things to Do in Tahiti & Nearby Attractions | L'Escale Vanille",
+  },
   description:
     "Explore Tahiti's beaches, local markets, natural attractions and Papeete highlights. Plan your island experience from L'Escale Vanille in Fa'a'ā.",
   alternates: {

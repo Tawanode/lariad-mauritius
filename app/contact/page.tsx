@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/images/secret_bay_exterior.webp",
+        url: "/images/lescale-vanille-exterior.webp",
         width: 1400,
         height: 1050,
         alt: "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",

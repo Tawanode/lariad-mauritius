@@ -19,7 +19,7 @@ export const rooms: Room[] = [
     capacity: "Sleeps 2 Guests",
     size: "Studio Apartment",
     bedConfig: "1 Double Bed",
-    image: "/images/secret_bay_double_room.jpg",
+    image: "/images/lescale-vanille-studio-bedroom.webp",
     amenities: [
       "1 Double bed with fresh linens",
       "Private bathroom with shower",
@@ -38,7 +38,7 @@ export const rooms: Room[] = [
     capacity: "Sleeps up to 4 Guests",
     size: "One-Bedroom Layout",
     bedConfig: "1 Double Bed + 2 Sofa Beds",
-    image: "/images/secret_bay_family_room.jpg",
+    image: "/images/lescale-vanille-one-bedroom-apartment.webp",
     amenities: [
       "1 Double bed & 2 sofa beds (sleeps up to 4)",
       "Private bathroom with bath/shower",

@@ -3,7 +3,9 @@ import GalleryContent from "@/components/gallery/GalleryContent";
 import { gallery } from "@/data/content";
 
 export const metadata: Metadata = {
-  title: "Photo Gallery – L'Escale Vanille, Tahiti Accommodation",
+  title: {
+    absolute: "Photo Gallery – L'Escale Vanille, Tahiti Accommodation",
+  },
   description:
     "Explore photographs of L'Escale Vanille's self-catering apartments, private bathrooms, kitchenettes and tropical surroundings in Fa'a'ā, Tahiti.",
   alternates: {
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
     siteName: "L'Escale Vanille - 500m de l'aéroport",
     images: [
       {
-        url: "/images/secret_bay_exterior.webp",
+        url: "/images/lescale-vanille-exterior.webp",
         width: 1400,
         height: 1050,
         alt: "L'Escale Vanille tropical exterior and garden setting in Fa'a'ā, Tahiti",

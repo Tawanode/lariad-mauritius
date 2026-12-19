@@ -16,7 +16,7 @@ const advantages = [
     title: "Peaceful Island Setting",
     description:
       "Tucked on a calm residential street away from busy road noise, L'Escale Vanille surrounds guests with lush tropical greenery, shaded garden seating, and attentive care from hosts Francky and Tevahine.",
-    image: "/images/secret_bay_garden.jpg",
+    image: "/images/lescale-vanille-tropical-garden.webp",
     alt: "Lush tropical garden and outdoor seating area at L'Escale Vanille in Tahiti",
     href: "/about",
     linkLabel: "About L'Escale Vanille",
@@ -25,7 +25,7 @@ const advantages = [
     title: "Comfortable Self-Catering Accommodation",
     description:
       "Every air-conditioned apartment includes a private bathroom, free high-speed Wi-Fi, and a practical kitchenette so you can prepare fresh market produce and enjoy independent holiday living at your own pace.",
-    image: "/images/secret_bay_kitchen.jpg",
+    image: "/images/lescale-vanille-kitchenette.webp",
     alt: "Practical self-catering kitchenette and sunlit dining corner inside L'Escale Vanille",
     href: "/rooms",
     linkLabel: "Explore Our Apartments",

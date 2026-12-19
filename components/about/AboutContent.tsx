@@ -87,15 +87,15 @@ const verifiedFacilities = [
 
 const galleryPreview = [
   {
-    src: "/images/secret_bay_balcony.webp",
+    src: "/images/lescale-vanille-terrace-walkway.webp",
     alt: "Private outdoor balcony and tropical seating area at L'Escale Vanille in Fa'a'ā, Tahiti",
   },
   {
-    src: "/images/secret_bay_kitchen.webp",
+    src: "/images/lescale-vanille-kitchenette.webp",
     alt: "Self-catering apartment kitchenette and dining space at L'Escale Vanille, Tahiti",
   },
   {
-    src: "/images/secret_bay_bathroom.webp",
+    src: "/images/lescale-vanille-private-bathroom.webp",
     alt: "Clean private en-suite bathroom with shower and fresh towels at L'Escale Vanille",
   },
 ];
@@ -195,7 +195,7 @@ export default function AboutContent() {
             <div className="lg:col-span-6 order-2 lg:order-1">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[6px] bg-[#EFE8DB]">
                 <Image
-                  src="/images/secret_bay_garden.webp"
+                  src="/images/lescale-vanille-tropical-garden.webp"
                   alt="Tropical garden walkway and lush greenery surrounding the apartments at L'Escale Vanille in Fa'a'ā, Tahiti"
                   fill
                   loading="eager"
@@ -312,7 +312,7 @@ export default function AboutContent() {
             <div className="lg:col-span-6">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#F8F5EE]">
                 <Image
-                  src="/images/secret_bay_double_room.webp"
+                  src="/images/lescale-vanille-studio-bedroom.webp"
                   alt="Bright air-conditioned bedroom inside the self-catering apartment at L'Escale Vanille in Fa'a'ā, Tahiti"
                   fill
                   loading="lazy"

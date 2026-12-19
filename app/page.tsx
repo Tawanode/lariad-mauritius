@@ -11,7 +11,9 @@ import HomepageFAQ from "@/components/home/HomepageFAQ";
 import FinalCTA from "@/components/home/FinalCTA";
 
 export const metadata: Metadata = {
-  title: "L'Escale Vanille | Accommodation Near Tahiti Airport",
+  title: {
+    absolute: "L'Escale Vanille | Accommodation Near Tahiti Airport",
+  },
   description:
     "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
   alternates: {
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
     siteName: "L'Escale Vanille - 500m de l'aéroport",
     images: [
       {
-        url: "/images/secret_bay_exterior.jpg",
+        url: "/images/lescale-vanille-exterior.webp",
         width: 1200,
         height: 630,
         alt: "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",

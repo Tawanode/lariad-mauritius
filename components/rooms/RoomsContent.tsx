@@ -28,30 +28,30 @@ import RoomsFAQ from "@/components/rooms/RoomsFAQ";
 
 const STUDIO_GALLERY: GalleryImageItem[] = [
   {
-    src: "/images/secret_bay_double_room.jpg",
+    src: "/images/lescale-vanille-studio-bedroom.webp",
     alt: "Bright Self-Catering Studio Apartment with double bed, air conditioning, and garden outlook at L'Escale Vanille",
   },
   {
-    src: "/images/secret_bay_kitchen.jpg",
+    src: "/images/lescale-vanille-kitchenette.webp",
     alt: "Private kitchenette inside the Self-Catering Studio Apartment equipped for simple meals",
   },
   {
-    src: "/images/secret_bay_bathroom.jpg",
+    src: "/images/lescale-vanille-private-bathroom.webp",
     alt: "Private en-suite bathroom with hot-water shower and fresh towels in the Studio Apartment",
   },
 ];
 
 const ONE_BEDROOM_GALLERY: GalleryImageItem[] = [
   {
-    src: "/images/secret_bay_family_room.jpg",
+    src: "/images/lescale-vanille-one-bedroom-apartment.webp",
     alt: "One-Bedroom Holiday Apartment featuring one double bed and two sofa beds for families or small groups",
   },
   {
-    src: "/images/secret_bay_balcony.jpg",
+    src: "/images/lescale-vanille-terrace-walkway.webp",
     alt: "Covered outdoor terrace walkway outside the One-Bedroom Holiday Apartment surrounded by tropical foliage",
   },
   {
-    src: "/images/secret_bay_garden.jpg",
+    src: "/images/lescale-vanille-tropical-garden.webp",
     alt: "Peaceful tropical garden and shaded outdoor seating area accessible from the One-Bedroom Holiday Apartment",
   },
 ];
@@ -166,7 +166,7 @@ export default function RoomsContent() {
       {/* 1. Compact Photographic Hero */}
       <section className="relative h-[40vh] min-h-[300px] sm:h-[46vh] lg:h-[52vh] max-h-[540px] flex items-center justify-center overflow-hidden bg-[#14231C]">
         <Image
-          src="/images/secret_bay_double_room.jpg"
+          src="/images/lescale-vanille-studio-bedroom.webp"
           alt="Self-catering apartment interior at L'Escale Vanille in Fa'a'ā, Tahiti"
           fill
           priority

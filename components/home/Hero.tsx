@@ -18,7 +18,7 @@ export default function Hero() {
         style={{ y }}
       >
         <Image
-          src="/images/secret_bay_exterior.jpg"
+          src="/images/lescale-vanille-exterior.webp"
           alt="L'Escale Vanille boutique retreat in Fa'a'ā, Tahiti"
           fill
           priority

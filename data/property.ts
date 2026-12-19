@@ -108,7 +108,7 @@ export const siteSeoDefaults = {
   defaultTitle: "L'Escale Vanille | Accommodation Near Tahiti Airport",
   defaultDescription:
     "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
-  ogImage: "/images/secret_bay_exterior.webp",
+  ogImage: "/images/lescale-vanille-exterior.webp",
   geo: {
     latitude: -17.5639439,
     longitude: -149.6113579,
