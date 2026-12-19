@@ -658,7 +658,7 @@ export default function ExperiencesContent() {
               Explore Our Apartments
             </Link>
             <RoomBookingButton
-              label="Check Availability"
+              label="Enquire Now"
               variant="outline-light"
               className="w-full sm:w-auto h-12 sm:h-auto"
             />

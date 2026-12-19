@@ -1,12 +1,8 @@
-"use client";
-
 import Link from "next/link";
 import { Palmtree, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
-import { useBookingModal } from "@/components/global/BookingContext";
 import { propertyDetails } from "@/data/content";
 
 export default function Footer() {
-  const { openBookingModal } = useBookingModal();
 
   return (
     <footer className="bg-[#263E32] text-[#F8F5EE] py-14 md:py-16">
@@ -145,13 +141,12 @@ export default function Footer() {
               Enquire directly with hosts Francky and Tevahine for flexible check-in and apartment availability in Fa&apos;a&apos;ā.
             </p>
             <div className="flex flex-col gap-3 pt-1">
-              <button
-                type="button"
-                onClick={openBookingModal}
-                className="w-full bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] rounded-[4px] py-3 px-5 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
+              <Link
+                href="/contact#enquiry-form"
+                className="w-full inline-flex items-center justify-center bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] rounded-[4px] py-3 px-5 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
               >
-                Check Availability
-              </button>
+                Enquire Now
+              </Link>
               <Link
                 href="/contact"
                 className="text-center font-button text-xs font-medium text-[#E6D4B7] hover:underline py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"

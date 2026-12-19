@@ -1,16 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { useState } from "react";
 import { Phone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useBookingModal } from "@/components/global/BookingContext";
 import { propertyDetails } from "@/data/content";
 
 export default function FloatingCTA() {
   const { scrollY } = useScroll();
   const [isVisible, setIsVisible] = useState(false);
-  const { openBookingModal } = useBookingModal();
 
   useMotionValueEvent(scrollY, "change", (latest) => {
     if (latest > 300) {
@@ -32,12 +30,12 @@ export default function FloatingCTA() {
         }}
         transition={{ duration: 0.3 }}
       >
-        <Button 
-          onClick={openBookingModal}
-          className="flex-1 bg-coral-accent hover:bg-coral-accent/90 text-white shadow-xl rounded-full py-6 text-base font-button cursor-pointer"
+        <Link
+          href="/contact#enquiry-form"
+          className="flex-1 inline-flex items-center justify-center bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] shadow-xl rounded-full py-3.5 px-6 text-sm font-button font-semibold uppercase tracking-[0.12em] transition-colors"
         >
-          Check Availability
-        </Button>
+          Enquire Now
+        </Link>
         <a
           href={`tel:${propertyDetails.phoneRaw}`}
           className="w-12 h-12 bg-palm-green text-white rounded-full flex items-center justify-center shadow-xl hover:bg-palm-green/90 transition-colors shrink-0"

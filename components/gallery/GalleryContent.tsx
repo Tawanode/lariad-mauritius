@@ -76,7 +76,7 @@ export default function GalleryContent() {
               Explore Our Apartments
             </Link>
             <RoomBookingButton
-              label="Check Availability"
+              label="Enquire About Your Stay"
               variant="outline-dark"
               className="w-full sm:w-auto"
             />

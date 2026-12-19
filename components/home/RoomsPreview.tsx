@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -12,7 +10,6 @@ import {
   Wifi,
 } from "lucide-react";
 import { rooms } from "@/data/content";
-import { useBookingModal } from "@/components/global/BookingContext";
 
 const ROOM_ALT_TEXT: Record<string, string> = {
   "studio-apartment":
@@ -22,7 +19,6 @@ const ROOM_ALT_TEXT: Record<string, string> = {
 };
 
 export default function RoomsPreview() {
-  const { openBookingModal } = useBookingModal();
 
   return (
     <section
@@ -156,13 +152,12 @@ export default function RoomsPreview() {
                   </ul>
 
                   <div className="flex flex-wrap items-center gap-4 pt-1">
-                    <button
-                      type="button"
-                      onClick={openBookingModal}
-                      className="bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] rounded-[4px] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2"
+                    <Link
+                      href={`/contact?room=${room.id}#enquiry-form`}
+                      className="inline-flex items-center justify-center bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] rounded-[4px] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2"
                     >
-                      Check Availability
-                    </button>
+                      Enquire Now
+                    </Link>
                     <Link
                       href={`/rooms#${room.id}`}
                       className="font-button text-xs sm:text-[13px] font-medium uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"

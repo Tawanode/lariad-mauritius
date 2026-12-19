@@ -1,6 +1,4 @@
-"use client";
-
-import { useBookingModal } from "@/components/global/BookingContext";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 interface RoomBookingButtonProps {
@@ -10,20 +8,35 @@ interface RoomBookingButtonProps {
   className?: string;
 }
 
+function resolveEnquiryHref(roomSelection?: string): string {
+  if (!roomSelection) {
+    return "/contact#enquiry-form";
+  }
+
+  const normalized = roomSelection.trim().toLowerCase();
+  if (normalized.includes("studio")) {
+    return "/contact?room=studio-apartment#enquiry-form";
+  }
+  if (normalized.includes("one-bedroom") || normalized.includes("bedroom")) {
+    return "/contact?room=one-bedroom-apartment#enquiry-form";
+  }
+
+  return "/contact#enquiry-form";
+}
+
 export default function RoomBookingButton({
   label,
   roomSelection,
   variant = "primary",
   className,
 }: RoomBookingButtonProps) {
-  const { openBookingModal } = useBookingModal();
+  const href = resolveEnquiryHref(roomSelection);
 
   return (
-    <button
-      type="button"
-      onClick={() => openBookingModal(roomSelection)}
+    <Link
+      href={href}
       className={cn(
-        "rounded-[4px] px-7 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
+        "inline-flex items-center justify-center rounded-[4px] px-7 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
         variant === "vanilla"
           ? "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-[#263E32]"
           : variant === "outline-light"
@@ -35,6 +48,6 @@ export default function RoomBookingButton({
       )}
     >
       {label}
-    </button>
+    </Link>
   );
 }

@@ -16,8 +16,6 @@ import {
   Phone,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { useBookingModal } from "@/components/global/BookingContext";
 
 export type NavbarVariant = "dark" | "light";
 
@@ -50,7 +48,6 @@ export default function Navbar({
       ? "light"
       : "dark");
   const isLight = resolvedVariant === "light";
-  const { openBookingModal } = useBookingModal();
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const lastScrollYRef = useRef(0);
 
@@ -238,22 +235,17 @@ export default function Navbar({
 
         {/* Right: Desktop CTA Button */}
         <div className="hidden md:flex items-center justify-self-end">
-          <Button
-            onClick={() => {
-              openBookingModal();
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("open-booking-modal"));
-              }
-            }}
+          <Link
+            href="/contact#enquiry-form"
             className={cn(
-              "rounded-[3px] px-4 py-2 h-auto text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 cursor-pointer",
+              "inline-flex items-center justify-center rounded-[3px] px-4 py-2 text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2",
               isLight
-                ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE]"
-                : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C]"
+                ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"
+                : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
             )}
           >
-            Book Your Stay
-          </Button>
+            Enquire Now
+          </Link>
         </div>
 
         {/* Mobile Hamburger / Close Button */}
@@ -345,23 +337,18 @@ export default function Navbar({
                   isLight ? "border-[#E6D4B7]/70" : "border-[#E6D4B7]/15"
                 )}
               >
-                <Button
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    openBookingModal();
-                    if (typeof window !== "undefined") {
-                      window.dispatchEvent(new CustomEvent("open-booking-modal"));
-                    }
-                  }}
+                <Link
+                  href="/contact#enquiry-form"
+                  onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(
-                    "w-full rounded-[3px] py-3 h-auto font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors cursor-pointer",
+                    "w-full inline-flex items-center justify-center rounded-[3px] py-3 font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
                     isLight
-                      ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE]"
-                      : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C]"
+                      ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"
+                      : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
                   )}
                 >
-                  Book Your Stay
-                </Button>
+                  Enquire Now
+                </Link>
                 <div
                   className={cn(
                     "text-center font-button text-xs pt-0.5",

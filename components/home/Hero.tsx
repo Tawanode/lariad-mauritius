@@ -1,18 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { ArrowDown } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useBookingModal } from "@/components/global/BookingContext";
-import { useRouter } from "next/navigation";
 
 export default function Hero() {
-  const router = useRouter();
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 1000], [0, 180]);
   const opacity = useTransform(scrollY, [0, 300], [1, 0]);
-  const { openBookingModal } = useBookingModal();
 
   return (
     <section className="relative w-full min-h-screen min-h-[100vh] min-h-[100dvh] flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]">
@@ -83,24 +79,18 @@ export default function Hero() {
           transition={{ duration: 0.75, delay: 0.46, ease: [0.22, 1, 0.36, 1] }}
           className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 w-full max-w-[280px] sm:max-w-none mx-auto"
         >
-          <Button
-            onClick={() => {
-              openBookingModal();
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(new CustomEvent("open-booking-modal"));
-              }
-            }}
-            className="bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] border border-[#E6D4B7] hover:border-[#F8F5EE] rounded-[4px] px-8 h-12 sm:h-auto sm:py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 cursor-pointer w-full sm:w-auto"
+          <Link
+            href="/contact#enquiry-form"
+            className="inline-flex items-center justify-center bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] border border-[#E6D4B7] hover:border-[#F8F5EE] rounded-[4px] px-8 h-12 sm:h-auto sm:py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
           >
-            Book Your Stay
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => router.push("/rooms")}
-            className="bg-[#263E32]/55 hover:bg-[#263E32]/90 text-[#F8F5EE] hover:text-[#F8F5EE] border border-[#E6D4B7]/80 hover:border-[#E6D4B7] rounded-[4px] px-8 h-12 sm:h-auto sm:py-3.5 text-xs sm:text-[13px] font-button font-medium uppercase tracking-[0.14em] transition-colors duration-300 cursor-pointer w-full sm:w-auto"
+            Enquire Now
+          </Link>
+          <Link
+            href="/rooms"
+            className="inline-flex items-center justify-center bg-[#263E32]/55 hover:bg-[#263E32]/90 text-[#F8F5EE] hover:text-[#F8F5EE] border border-[#E6D4B7]/80 hover:border-[#E6D4B7] rounded-[4px] px-8 h-12 sm:h-auto sm:py-3.5 text-xs sm:text-[13px] font-button font-medium uppercase tracking-[0.14em] transition-colors duration-300 w-full sm:w-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
           >
             Explore Our Rooms
-          </Button>
+          </Link>
         </motion.div>
       </div>
 

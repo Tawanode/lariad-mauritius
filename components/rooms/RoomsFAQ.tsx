@@ -66,7 +66,7 @@ const ROOMS_FAQS: RoomsFAQItem[] = [
     id: "availability-enquiry",
     question: "How can guests check apartment availability and book directly?",
     answer:
-      "Select either Check Studio Availability or Check Apartment Availability on this page to send your preferred dates directly to hosts Francky and Tevahine, or reach out via phone or WhatsApp at +689 89 73 55 76.",
+      "Select either Enquire About Studio or Enquire About Apartment on this page to open the enquiry form with your preferred apartment selected, or reach out via phone or WhatsApp at +689 89 73 55 76.",
     link: {
       href: "/contact",
       label: "Go to Contact & Enquiries",

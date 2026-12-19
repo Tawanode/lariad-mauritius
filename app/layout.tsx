@@ -5,7 +5,6 @@ import { SmoothScroll } from "@/components/global/SmoothScroll";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingCTA from "@/components/global/FloatingCTA";
-import { BookingProvider } from "@/components/global/BookingContext";
 
 const fontDisplay = Cormorant_Garamond({
   subsets: ["latin"],
@@ -159,16 +158,14 @@ export default function RootLayout({
         suppressHydrationWarning
         className="antialiased bg-off-white text-deep-charcoal selection:bg-palm-green/20 selection:text-palm-green min-h-screen flex flex-col font-sans"
       >
-        <BookingProvider>
-          <SmoothScroll>
-            <Navbar />
-            <main className="flex-grow flex flex-col">
-              {children}
-            </main>
-            <Footer />
-            <FloatingCTA />
-          </SmoothScroll>
-        </BookingProvider>
+        <SmoothScroll>
+          <Navbar />
+          <main className="flex-grow flex flex-col">
+            {children}
+          </main>
+          <Footer />
+          <FloatingCTA />
+        </SmoothScroll>
       </body>
     </html>
   );

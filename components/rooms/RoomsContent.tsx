@@ -324,8 +324,8 @@ export default function RoomsContent() {
               {/* Booking Action */}
               <div className="pt-2">
                 <RoomBookingButton
-                  label="Check Studio Availability"
-                  roomSelection="Self-Catering Studio Apartment (Sleeps 2)"
+                  label="Enquire About Studio"
+                  roomSelection="studio-apartment"
                   className="w-full sm:w-auto"
                 />
               </div>
@@ -439,8 +439,8 @@ export default function RoomsContent() {
               {/* Booking Action */}
               <div className="pt-2">
                 <RoomBookingButton
-                  label="Check Apartment Availability"
-                  roomSelection="One-Bedroom Holiday Apartment (Sleeps 4)"
+                  label="Enquire About Apartment"
+                  roomSelection="one-bedroom-apartment"
                   className="w-full sm:w-auto"
                 />
               </div>
@@ -517,15 +517,15 @@ export default function RoomsContent() {
                   </th>
                   <td className="py-5 px-6">
                     <RoomBookingButton
-                      label="Check Studio Availability"
-                      roomSelection="Self-Catering Studio Apartment (Sleeps 2)"
+                      label="Enquire About Studio"
+                      roomSelection="studio-apartment"
                       className="px-5 py-2.5 text-[11px]"
                     />
                   </td>
                   <td className="py-5 px-6">
                     <RoomBookingButton
-                      label="Check Apartment Availability"
-                      roomSelection="One-Bedroom Holiday Apartment (Sleeps 4)"
+                      label="Enquire About Apartment"
+                      roomSelection="one-bedroom-apartment"
                       className="px-5 py-2.5 text-[11px]"
                     />
                   </td>
@@ -539,14 +539,14 @@ export default function RoomsContent() {
             {[
               {
                 room: studioRoom,
-                buttonLabel: "Check Studio Availability",
-                selection: "Self-Catering Studio Apartment (Sleeps 2)",
+                buttonLabel: "Enquire About Studio",
+                selection: "studio-apartment",
                 getVal: (r: (typeof comparisonRows)[number]) => r.studio,
               },
               {
                 room: oneBedroomRoom,
-                buttonLabel: "Check Apartment Availability",
-                selection: "One-Bedroom Holiday Apartment (Sleeps 4)",
+                buttonLabel: "Enquire About Apartment",
+                selection: "one-bedroom-apartment",
                 getVal: (r: (typeof comparisonRows)[number]) => r.oneBedroom,
               },
             ].map(({ room, buttonLabel, selection, getVal }) => (
@@ -780,7 +780,7 @@ export default function RoomsContent() {
 
           <div className="flex justify-center mb-8">
             <RoomBookingButton
-              label="Check Availability"
+              label="Enquire About Your Stay"
               variant="vanilla"
               className="w-full sm:w-auto px-10 py-4"
             />

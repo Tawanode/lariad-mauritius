@@ -620,7 +620,7 @@ export default function AboutContent() {
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4">
             <RoomBookingButton
-              label="Book Your Stay"
+              label="Enquire About Your Stay"
               variant="primary"
               className="w-full sm:w-auto min-h-[48px] focus-visible:ring-offset-[#E6D4B7]"
             />
