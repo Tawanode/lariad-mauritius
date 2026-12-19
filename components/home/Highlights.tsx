@@ -1,85 +1,63 @@
-"use client";
+import { Plane, UtensilsCrossed, Bath, Wind, Wifi, Car } from "lucide-react";
 
-import { motion } from "framer-motion";
-import { Mountain, Sun, Coffee, Wifi, Bed, Bath } from "lucide-react";
-
-const highlights = [
-  { 
-    icon: Mountain, 
-    title: "Mountain Views", 
-    desc: "Panoramic views of surrounding green hills" 
+const amenities = [
+  {
+    icon: Plane,
+    label: "500 m from Airport",
   },
-  { 
-    icon: Sun, 
-    title: "Private Balcony", 
-    desc: "Relax outdoors with sweeping mountain scenery" 
+  {
+    icon: UtensilsCrossed,
+    label: "Self-Catering Kitchenettes",
   },
-  { 
-    icon: Coffee, 
-    title: "Fresh Breakfast", 
-    desc: "Featuring local & Asian-inspired options" 
+  {
+    icon: Bath,
+    label: "Private Bathrooms",
   },
-  { 
-    icon: Wifi, 
-    title: "Free Wi-Fi", 
-    desc: "Complimentary Wi-Fi for staying guests" 
+  {
+    icon: Wind,
+    label: "Air Conditioning",
   },
-  { 
-    icon: Bed, 
-    title: "Spacious Rooms", 
-    desc: "Configurations for couples, families & groups" 
+  {
+    icon: Wifi,
+    label: "Free High-Speed Wi-Fi",
   },
-  { 
-    icon: Bath, 
-    title: "Private Bathrooms", 
-    desc: "Attached en-suite with hot water & toiletries" 
+  {
+    icon: Car,
+    label: "Free On-Site Parking",
   },
 ];
 
 export default function Highlights() {
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08
-      }
-    }
-  };
-
-  const item = {
-    hidden: { opacity: 0, y: 15 },
-    show: { opacity: 1, y: 0 }
-  };
-
   return (
-    <section className="py-8 md:py-10 bg-white border-b border-warm-sand/30">
-      <div className="max-w-7xl mx-auto px-4 md:px-8">
-        <motion.div 
-          variants={container}
-          initial="hidden"
-          whileInView="show"
-          viewport={{ once: true, margin: "-50px" }}
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 md:gap-4"
+    <section
+      aria-label="Property amenities and highlights"
+      className="bg-[#F8F5EE] border-b border-[#E6D4B7]/60 py-8 md:py-10"
+    >
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+        <ul
+          role="list"
+          aria-label="Property amenities"
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-6 gap-x-4 lg:gap-0 lg:divide-x lg:divide-[#E6D4B7]/55"
         >
-          {highlights.map((h, i) => (
-            <motion.div 
-              key={i} 
-              variants={item}
-              className="flex flex-col items-center text-center gap-2 group"
-            >
-              <div className="w-12 h-12 flex items-center justify-center rounded-full bg-off-white group-hover:bg-warm-sand/30 transition-colors duration-300">
-                <h.icon className="w-5 h-5 text-palm-green" strokeWidth={1.6} />
-              </div>
-              <span className="font-sans text-xs md:text-sm font-semibold text-deep-charcoal leading-tight">
-                {h.title}
-              </span>
-              <span className="font-sans text-[11px] text-deep-charcoal/60 leading-tight hidden sm:block">
-                {h.desc}
-              </span>
-            </motion.div>
-          ))}
-        </motion.div>
+          {amenities.map((amenity) => {
+            const Icon = amenity.icon;
+            return (
+              <li
+                key={amenity.label}
+                className="flex flex-col items-center justify-center text-center gap-2.5 px-3 py-1"
+              >
+                <Icon
+                  className="w-7 h-7 text-[#263E32] shrink-0"
+                  strokeWidth={1.35}
+                  aria-hidden="true"
+                />
+                <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923] leading-snug">
+                  {amenity.label}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

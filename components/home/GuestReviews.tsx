@@ -1,120 +1,69 @@
-"use client";
-
-import { useRef, useEffect } from "react";
-import { Star, Quote, Award } from "lucide-react";
-import { reviews } from "@/data/content";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
+import { Star } from "lucide-react";
+import { reviews, propertyDetails } from "@/data/content";
 
 export default function GuestReviews() {
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const cards = gsap.utils.toArray(".review-card");
-      
-      gsap.fromTo(
-        cards,
-        { opacity: 0, x: 40 },
-        {
-          opacity: 1,
-          x: 0,
-          stagger: 0.15,
-          duration: 0.8,
-          ease: "power2.out",
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top center+=100",
-            toggleActions: "play none none reverse",
-          },
-        }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
-    <section className="py-24 bg-off-white overflow-hidden" ref={containerRef}>
-      <div className="container mx-auto px-4 md:px-8">
-        <div className="flex flex-col lg:flex-row gap-16 items-start">
-          
-          {/* Left Summary */}
-          <div className="lg:w-1/3 space-y-6">
-            <span className="font-sans text-palm-green uppercase tracking-widest text-sm font-semibold block">
-              Guest Feedback
-            </span>
-            <h2 className="font-display text-4xl md:text-5xl text-deep-charcoal">
-              Experiences at Ella Sun Star Guest House
-            </h2>
-            <p className="font-sans text-base md:text-lg text-deep-charcoal/70 font-light leading-relaxed">
-              Explore guest feedback about the spacious accommodation, beautiful scenery, cleanliness, peaceful surroundings, and hospitality at Ella Sun Star Guest House.
-            </p>
+    <section
+      aria-labelledby="reviews-heading"
+      className="bg-white py-12 md:py-24 lg:py-28"
+    >
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+        {/* Centered Header */}
+        <div className="text-center max-w-2xl mx-auto mb-10 md:mb-14">
+          <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+            GUEST FEEDBACK
+          </p>
+          <h2
+            id="reviews-heading"
+            className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-4"
+          >
+            What Our Guests Say
+          </h2>
+          <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
+            {propertyDetails.rating}.
+          </p>
+        </div>
 
-            {/* Platform score indicators */}
-            <div className="pt-2 space-y-3">
-              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white border border-warm-sand/30 shadow-xs">
-                <Award className="w-5 h-5 text-palm-green shrink-0" />
-                <div className="font-sans text-xs">
-                  <span className="font-semibold text-deep-charcoal block">Booking.com Score</span>
-                  <span className="text-palm-green font-medium">10 / 10 Exceptional</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white border border-warm-sand/30 shadow-xs">
-                <Star className="w-5 h-5 text-coral-accent fill-coral-accent shrink-0" />
-                <div className="font-sans text-xs">
-                  <span className="font-semibold text-deep-charcoal block">Airbnb Hospitality</span>
-                  <span className="text-deep-charcoal/70 font-medium">Superhost Recognition</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Reviews Grid */}
-          <div className="lg:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-            {reviews.map((review, i) => {
-              const isLast = i === reviews.length - 1;
-              return (
-                <div 
-                  key={i} 
-                  className={`review-card bg-white p-8 rounded-2xl shadow-sm border border-warm-sand/20 flex-col justify-between ${
-                    isLast ? 'hidden md:flex' : 'flex'
-                  } ${
-                    i === 1 ? 'md:translate-y-6' : ''
-                  }`}
+        {/* 3-Column Balanced Review Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+          {reviews.map((review) => (
+            <article
+              key={review.name}
+              className="bg-[#F8F5EE] border border-[#E6D4B7]/65 rounded-[6px] p-6 sm:p-8 flex flex-col justify-between"
+            >
+              <div>
+                <div
+                  className="flex items-center gap-1 mb-4"
+                  aria-label={`${review.rating} out of 5 stars`}
                 >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <Quote className="w-8 h-8 text-warm-sand/60" />
-                    <span className="font-sans text-xs font-semibold px-2.5 py-1 rounded-full bg-warm-sand/20 text-deep-charcoal/80">
-                      {review.score}
-                    </span>
-                  </div>
-                  <div className="flex mb-4">
-                    {[...Array(review.rating)].map((_, idx) => (
-                      <Star key={idx} className="w-4 h-4 fill-palm-green text-palm-green" />
-                    ))}
-                  </div>
-                  <p className="font-sans text-deep-charcoal/80 font-light italic leading-relaxed mb-6 text-sm sm:text-base">
-                    &ldquo;{review.text}&rdquo;
-                  </p>
+                  {[...Array(review.rating)].map((_, idx) => (
+                    <Star
+                      key={idx}
+                      className="w-4 h-4 fill-[#263E32] text-[#263E32]"
+                      aria-hidden="true"
+                    />
+                  ))}
                 </div>
-                <div className="flex items-center gap-4 pt-4 border-t border-warm-sand/30">
-                  <div className="w-10 h-10 rounded-full bg-warm-sand/30 flex items-center justify-center font-display font-bold text-palm-green text-lg">
-                    {review.name.charAt(0)}
-                  </div>
-                  <div>
-                    <h4 className="font-heading font-semibold text-deep-charcoal text-sm">{review.name}</h4>
-                    <p className="font-sans text-xs text-deep-charcoal/50">{review.location}</p>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-          </div>
 
+                <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal leading-snug mb-3">
+                  {review.name}
+                </h3>
+
+                <p className="font-button text-[15px] text-[#62685F] leading-[1.7] font-normal">
+                  &ldquo;{review.text}&rdquo;
+                </p>
+              </div>
+
+              <div className="pt-5 mt-6 border-t border-[#E6D4B7]/60 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-button text-xs font-medium text-[#232923]">
+                  {review.location}
+                </span>
+                <span className="font-button text-xs font-medium text-[#263E32] bg-[#E6D4B7]/45 px-2.5 py-1 rounded-[4px]">
+                  {review.score}
+                </span>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

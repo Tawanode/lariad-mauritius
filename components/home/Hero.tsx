@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { motion, useScroll, useTransform } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBookingModal } from "@/components/global/BookingContext";
 import { useRouter } from "next/navigation";
@@ -9,56 +10,78 @@ import { useRouter } from "next/navigation";
 export default function Hero() {
   const router = useRouter();
   const { scrollY } = useScroll();
-  const y = useTransform(scrollY, [0, 1000], [0, 240]);
-  const opacity = useTransform(scrollY, [0, 450], [1, 0]);
+  const y = useTransform(scrollY, [0, 1000], [0, 180]);
+  const opacity = useTransform(scrollY, [0, 300], [1, 0]);
   const { openBookingModal } = useBookingModal();
 
   return (
-    <section className="relative w-full min-h-screen min-h-[100vh] min-h-[100dvh] flex flex-col justify-center items-center overflow-hidden pt-20 pb-12 sm:pt-28 sm:pb-24 bg-deep-charcoal">
-      {/* Background Parallax with vertical bleed to prevent edge gaps */}
+    <section className="relative w-full min-h-screen min-h-[100vh] min-h-[100dvh] flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]">
+      {/* Background Image with subtle parallax and slow zoom */}
       <motion.div
-        className="absolute -inset-y-16 inset-x-0 z-0 pointer-events-none"
+        className="absolute -inset-y-16 inset-x-0 z-0 pointer-events-none overflow-hidden"
         style={{ y }}
       >
-        <div
-          className="absolute inset-0 bg-cover bg-[60%_center] md:bg-center bg-no-repeat transition-[background-position] duration-300"
-          style={{ backgroundImage: "url('/images/ella_sun_star_exterior.jpg')" }}
+        <Image
+          src="/images/secret_bay_exterior.jpg"
+          alt="L'Escale Vanille boutique retreat in Fa'a'ā, Tahiti"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[62%_center] md:object-center animate-hero-zoom"
         />
-        {/* Refined contrast overlays to guarantee readable white text while keeping the mountain scenery vibrant */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/35 to-black/70" />
-        <div className="absolute inset-0 bg-black/15" />
+        {/* Soft top gradient for transparent navbar legibility */}
+        <div className="absolute inset-x-0 top-0 h-32 sm:h-36 bg-gradient-to-b from-[#16241D]/45 via-[#16241D]/15 to-transparent" />
+        {/* Subtle localized radial gradient behind the centered copy */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 52% at 50% 50%, rgba(22, 36, 29, 0.44) 0%, rgba(22, 36, 29, 0.16) 52%, transparent 100%)",
+          }}
+        />
+        {/* Gentle bottom edge fade for the scroll arrow */}
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#16241D]/35 to-transparent" />
       </motion.div>
 
       {/* Hero Content - Vertically centered */}
-      <div className="container relative z-10 mx-auto px-4 sm:px-6 md:px-8 text-center max-w-4xl my-auto">
+      <div className="container relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl my-auto">
+        {/* Location Label */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.75, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+        >
+
+        </motion.div>
+
         {/* Primary H1 Headline */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
+          transition={{ duration: 0.75, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h1 className="font-display text-[32px] min-[375px]:text-[35px] min-[390px]:text-[37px] sm:text-5xl md:text-6xl lg:text-[4.25rem] text-white font-medium tracking-tight mb-3.5 sm:mb-5 leading-[1.18] sm:leading-[1.16] drop-shadow-md text-balance max-w-xs min-[375px]:max-w-sm sm:max-w-xl md:max-w-3xl mx-auto">
-            Your Peaceful Mountain Stay in Ella
+          <h1 className="font-display text-[38px] min-[375px]:text-[42px] sm:text-6xl md:text-7xl lg:text-[5rem] text-[#F8F5EE] font-normal tracking-[-0.01em] leading-[1.08] mb-5 sm:mb-6 drop-shadow-[0_2px_16px_rgba(0,0,0,0.32)] text-balance max-w-sm sm:max-w-2xl md:max-w-4xl mx-auto">
+            Your Peaceful Escape in Tahiti
           </h1>
         </motion.div>
 
-        {/* Concise, readable description */}
+        {/* Subtitle */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.35 }}
+          transition={{ duration: 0.75, delay: 0.34, ease: [0.22, 1, 0.36, 1] }}
         >
-          <p className="font-sans text-[16px] sm:text-base md:text-lg text-off-white/95 max-w-[340px] sm:max-w-xl md:max-w-2xl mx-auto mb-7 sm:mb-10 font-light leading-relaxed drop-shadow-sm text-pretty">
-            Discover the beauty of Ella at Ella Sun Star Guest House. Enjoy a peaceful stay in Sri Lanka&apos;s scenic hill country.
+          <p className="font-button text-sm min-[375px]:text-[15px] sm:text-base md:text-lg text-[#F8F5EE]/92 font-light leading-relaxed tracking-[0.01em] mb-9 sm:mb-11 max-w-md sm:max-w-xl mx-auto drop-shadow-[0_1px_8px_rgba(0,0,0,0.35)]">
+
           </p>
         </motion.div>
 
         {/* Call to action buttons */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 max-w-sm sm:max-w-none mx-auto w-full"
+          transition={{ duration: 0.75, delay: 0.46, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 w-full max-w-[280px] sm:max-w-none mx-auto"
         >
           <Button
             onClick={() => {
@@ -67,34 +90,34 @@ export default function Hero() {
                 window.dispatchEvent(new CustomEvent("open-booking-modal"));
               }
             }}
-            className="bg-coral-accent hover:bg-coral-accent/90 active:bg-coral-accent/95 text-white rounded-full px-8 h-[54px] sm:h-auto sm:py-6 text-base font-button font-semibold shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white/80 w-full sm:w-auto inline-flex items-center justify-center"
+            className="bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] border border-[#E6D4B7] hover:border-[#F8F5EE] rounded-[4px] px-8 h-12 sm:h-auto sm:py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 cursor-pointer w-full sm:w-auto"
           >
-            Check Availability
+            Book Your Stay
           </Button>
           <Button
             variant="outline"
-            onClick={() => router.push('/rooms')}
-            className="bg-black/20 hover:bg-white/20 text-white border-white/50 hover:border-white/70 rounded-full px-8 h-[54px] sm:h-auto sm:py-6 text-base font-button font-medium backdrop-blur-sm transition-all duration-200 cursor-pointer active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white/80 w-full sm:w-auto inline-flex items-center justify-center"
+            onClick={() => router.push("/rooms")}
+            className="bg-[#263E32]/55 hover:bg-[#263E32]/90 text-[#F8F5EE] hover:text-[#F8F5EE] border border-[#E6D4B7]/80 hover:border-[#E6D4B7] rounded-[4px] px-8 h-12 sm:h-auto sm:py-3.5 text-xs sm:text-[13px] font-button font-medium uppercase tracking-[0.14em] transition-colors duration-300 cursor-pointer w-full sm:w-auto"
           >
             Explore Our Rooms
           </Button>
         </motion.div>
       </div>
 
-      {/* Bottom subtle grounding overlay */}
-      <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-black/40 to-transparent pointer-events-none z-10" />
-
-      {/* Subtle, non-intrusive scroll indicator */}
-      <motion.div
-        className="absolute bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-20 text-white/80 hidden sm:flex flex-col items-center gap-1.5 pointer-events-none"
+      {/* Minimal Animated Scroll Arrow */}
+      <motion.button
+        type="button"
+        aria-label="Scroll down"
         style={{ opacity }}
         animate={{ y: [0, 6, 0] }}
-        transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }}
-        aria-hidden="true"
+        transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-10 p-2 text-[#E6D4B7]/90 hover:text-[#F8F5EE] transition-colors cursor-pointer"
+        onClick={() => {
+          window.scrollTo({ top: window.innerHeight * 0.85, behavior: "smooth" });
+        }}
       >
-        <span className="font-sans text-[11px] uppercase tracking-[0.2em] font-medium text-white/70">Scroll</span>
-        <ChevronDown className="w-4 h-4 opacity-70" />
-      </motion.div>
+        <ArrowDown className="w-5 h-5" strokeWidth={1.25} aria-hidden="true" />
+      </motion.button>
     </section>
   );
 }

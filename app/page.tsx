@@ -5,27 +5,36 @@ import WelcomeStory from "@/components/home/WelcomeStory";
 import RoomsPreview from "@/components/home/RoomsPreview";
 import SharedSpaces from "@/components/home/SharedSpaces";
 import LocalFlavors from "@/components/home/LocalFlavors";
+import PropertyGallery from "@/components/home/PropertyGallery";
 import GuestReviews from "@/components/home/GuestReviews";
+import HomepageFAQ from "@/components/home/HomepageFAQ";
 import FinalCTA from "@/components/home/FinalCTA";
 
 export const metadata: Metadata = {
-  title: "Ella Sun Star Guest House | Mountain Views in Ella",
+  title: "L'Escale Vanille | Accommodation Near Tahiti Airport",
   description:
-    "Stay at Ella Sun Star Guest House in Sri Lanka. Enjoy spacious rooms, mountain-view balconies, breakfast, free Wi-Fi and peaceful hillside surroundings.",
+    "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
-    title: "Ella Sun Star Guest House | Mountain Views in Ella",
+    title: "L'Escale Vanille | Accommodation Near Tahiti Airport",
     description:
-      "Discover spacious accommodation, mountain views, breakfast, and a peaceful stay in Ella, Sri Lanka.",
-    url: "https://ellasunstar.com",
-    siteName: "Ella Sun Star Guest House",
+      "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
+    siteName: "L'Escale Vanille - 500m de l'aéroport",
     images: [
       {
-        url: "/images/ella_sun_star_exterior.jpg",
+        url: "/images/secret_bay_exterior.jpg",
         width: 1200,
         height: 630,
-        alt: "Mountain scenery viewed from Ella Sun Star Guest House",
+        alt: "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",
       },
     ],
+    type: "website",
   },
 };
 
@@ -38,7 +47,9 @@ export default function Home() {
       <RoomsPreview />
       <SharedSpaces />
       <LocalFlavors />
+      <PropertyGallery />
       <GuestReviews />
+      <HomepageFAQ />
       <FinalCTA />
     </div>
   );

@@ -2,26 +2,80 @@ import type { Metadata } from "next";
 import AboutContent from "@/components/about/AboutContent";
 
 export const metadata: Metadata = {
-  title: "About Us | Ella Sun Star Guest House, Ella",
+  title: {
+    absolute: "About L'Escale Vanille | Accommodation in Tahiti",
+  },
   description:
-    "Learn about Ella Sun Star Guest House, a 3-star mountain-view guest house in Uva Karandagolla, Ella, Sri Lanka. Spacious suites, private balconies, and warm hospitality.",
+    "Discover L'Escale Vanille, our peaceful self-catering apartments, comfortable facilities and convenient location in Fa'a'ā, Tahiti, French Polynesia.",
+  alternates: {
+    canonical: "/about",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
-    title: "About Us | Ella Sun Star Guest House, Ella",
+    title: "About L'Escale Vanille | Accommodation in Tahiti",
     description:
-      "Learn about Ella Sun Star Guest House, a 3-star mountain-view guest house in Uva Karandagolla, Ella, Sri Lanka. Spacious suites, private balconies, and warm hospitality.",
-    url: "https://ellasunstar.com/about",
-    siteName: "Ella Sun Star Guest House",
+      "Discover L'Escale Vanille, our peaceful self-catering apartments, comfortable facilities and convenient location in Fa'a'ā, Tahiti, French Polynesia.",
+    siteName: "L'Escale Vanille - 500m de l'aéroport",
+    type: "website",
     images: [
       {
-        url: "/images/ella_sun_star_exterior.jpg",
+        url: "/images/secret_bay_garden.webp",
         width: 1200,
-        height: 630,
-        alt: "About Ella Sun Star Guest House in Uva Karandagolla, Ella",
+        height: 900,
+        alt: "Tropical garden and apartments at L'Escale Vanille in Fa'a'ā, Tahiti",
       },
     ],
   },
 };
 
+const aboutStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "/",
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "About",
+          "item": "/about",
+        },
+      ],
+    },
+    {
+      "@type": "AboutPage",
+      "name": "About L'Escale Vanille | Accommodation in Tahiti",
+      "description":
+        "Discover L'Escale Vanille, our peaceful self-catering apartments, comfortable facilities and convenient location in Fa'a'ā, Tahiti, French Polynesia.",
+      "url": "/about",
+      "about": {
+        "@type": "LodgingBusiness",
+        "name": "L'Escale Vanille - 500m de l'aéroport",
+        "url": "/",
+      },
+    },
+  ],
+};
+
 export default function AboutPage() {
-  return <AboutContent />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(aboutStructuredData),
+        }}
+      />
+      <AboutContent />
+    </>
+  );
 }

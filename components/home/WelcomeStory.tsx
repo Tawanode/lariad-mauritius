@@ -1,112 +1,62 @@
-"use client";
-
-import { useState } from "react";
-import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 
 export default function WelcomeStory() {
-  const [showMore, setShowMore] = useState(false);
-
   return (
-    <section className="py-24 bg-off-white overflow-hidden">
-      <div className="container mx-auto px-4 md:px-8">
-        <div className="flex flex-col lg:flex-row items-center gap-16 lg:gap-24">
-          
-          {/* Text Content */}
-          <motion.div 
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="flex-1 space-y-6"
-          >
+    <section
+      aria-labelledby="welcome-heading"
+      className="bg-[#F8F5EE] py-12 md:py-24 lg:py-28"
+    >
+      <div className="max-w-[1240px] mx-auto px-5 sm:px-6 md:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-16 items-center">
+          {/* Written Content */}
+          <div className="lg:col-span-6 space-y-5">
             <div>
-              <p className="font-sans text-palm-green uppercase tracking-widest text-sm font-semibold mb-3">
-                Ella Sun Star Guest House
+              <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+                FA&apos;A&apos;Ā, TAHITI
               </p>
-              <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-deep-charcoal leading-tight">
-                A Peaceful Mountain Retreat in Ella
+              <h2
+                id="welcome-heading"
+                className="font-display text-[32px] sm:text-[40px] lg:text-[50px] text-[#232923] font-normal leading-[1.12] tracking-[-0.01em]"
+              >
+                Your Home Away from Home in Tahiti
               </h2>
             </div>
-            
-            <div className="space-y-4 font-sans text-base md:text-lg text-deep-charcoal/75 leading-relaxed font-light">
-              <p>
-                Welcome to Ella Sun Star Guest House, a welcoming accommodation nestled in the scenic hills of Uva Karandagolla, Ella, Sri Lanka.
-              </p>
-              <p>
-                Surrounded by lush greenery and panoramic highland scenery, our guest house offers a relaxing alternative to the busy atmosphere of central Ella. Spacious rooms, comfortable furnishings, and private outdoor spaces create an inviting environment for travelers looking to slow down and enjoy the natural beauty of Sri Lanka.
-              </p>
 
-              {showMore && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.4 }}
-                  className="space-y-4 pt-1"
-                >
-                  <p>
-                    Wake up to beautiful mountain views, enjoy breakfast before heading out to explore, and return to a quiet setting after a day of sightseeing and hiking.
-                  </p>
-                  <p>
-                    Whether you are traveling as a couple, with family, or with a small group of friends, Ella Sun Star Guest House offers a practical base for discovering the region&apos;s hiking trails, caves, railway landmarks, and local attractions.
-                  </p>
-                  <p className="font-normal text-deep-charcoal">
-                    Our focus is on comfort, privacy, scenic surroundings, and friendly Sri Lankan hospitality.
-                  </p>
-                </motion.div>
-              )}
+            <div className="space-y-4 font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
+              <p>
+                Tucked along a quiet residential lane in Fa&apos;a&apos;ā, Tahiti, L&apos;Escale Vanille offers self-catering accommodation just 500 metres from Tahiti-Faa&apos;a International Airport. Hosted by Francky and Tevahine, our welcoming holiday apartments pair calm island surroundings with effortless convenience for overnight transit passengers and longer Tahiti stays alike.
+              </p>
+              <p>
+                Each air-conditioned apartment features a private bathroom, a practical kitchenette for simple meals, free Wi-Fi, and access to our peaceful tropical garden and private on-site parking.
+              </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowMore(!showMore)}
-                className="font-sans text-sm font-medium text-palm-green hover:text-coral-accent inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            <div className="pt-2">
+              <Link
+                href="/about"
+                className="font-button text-sm font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-1 inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
               >
-                {showMore ? (
-                  <>
-                    Show less <ChevronUp className="w-4 h-4" />
-                  </>
-                ) : (
-                  <>
-                    Read more about our retreat <ChevronDown className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-
-              <div className="w-full sm:w-auto">
-                <Link href="/about">
-                  <Button className="bg-palm-green hover:bg-palm-green/90 text-white rounded-full px-8 py-5 text-sm font-button inline-flex items-center gap-2 shadow-sm">
-                    Discover the Guest House
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-              </div>
+                Discover L&apos;Escale Vanille
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
             </div>
-          </motion.div>
+          </div>
 
-          {/* Image Content */}
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 1, ease: "easeOut" }}
-            className="flex-1 relative w-full aspect-[4/5] md:aspect-[3/4] lg:aspect-[4/5] rounded-2xl overflow-hidden shadow-2xl"
-          >
-            <Image
-              src="/images/ella_sun_star_balcony.jpg"
-              alt="Private balcony overlooking the green hills of Ella at Ella Sun Star Guest House"
-              fill
-              className="object-cover transition-transform duration-700 hover:scale-105"
-            />
-            {/* Decorative element */}
-            <div className="absolute -bottom-6 -left-6 w-32 h-32 bg-warm-sand rounded-full -z-10 blur-2xl opacity-60" />
-            <div className="absolute -top-6 -right-6 w-40 h-40 bg-palm-green rounded-full -z-10 blur-3xl opacity-30" />
-          </motion.div>
+          {/* Authentic Property Photography */}
+          <div className="lg:col-span-6">
+            <div className="relative w-full aspect-[4/3] sm:aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30">
+              <Image
+                src="/images/secret_bay_balcony.jpg"
+                alt="Covered outdoor walkway and tropical greenery at L'Escale Vanille in Fa'a'ā, Tahiti"
+                fill
+                loading="lazy"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </div>
+          </div>
         </div>
       </div>
     </section>

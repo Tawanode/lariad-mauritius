@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useBookingModal } from "@/components/global/BookingContext";
+import { propertyDetails } from "@/data/content";
 
 export default function FloatingCTA() {
   const { scrollY } = useScroll();
@@ -38,10 +39,10 @@ export default function FloatingCTA() {
           Check Availability
         </Button>
         <a
-          href="tel:+94774260499"
+          href={`tel:${propertyDetails.phoneRaw}`}
           className="w-12 h-12 bg-palm-green text-white rounded-full flex items-center justify-center shadow-xl hover:bg-palm-green/90 transition-colors shrink-0"
-          title="Call +94 77 426 0499"
-          aria-label="Call +94 77 426 0499"
+          title={`Call ${propertyDetails.phone}`}
+          aria-label={`Call ${propertyDetails.phone}`}
         >
           <Phone className="w-5 h-5" />
         </a>

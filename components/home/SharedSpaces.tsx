@@ -1,125 +1,92 @@
-"use client";
-
-import { useEffect, useRef } from "react";
 import Image from "next/image";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
-gsap.registerPlugin(ScrollTrigger);
+const advantages = [
+  {
+    title: "Convenient Airport Location",
+    description:
+      "Set just 500 metres from Tahiti-Faa'a International Airport, our accommodation in Fa'a'ā lets you step off your flight and settle in within minutes—ideal for late arrivals and early island departures.",
+    image: "/images/tahiti_faaa_airport.png",
+    alt: "Aerial view of Tahiti-Faa'a International Airport and coastal lagoon near L'Escale Vanille",
+    href: "/experiences",
+    linkLabel: "Plan Your Arrival",
+  },
+  {
+    title: "Peaceful Island Setting",
+    description:
+      "Tucked on a calm residential street away from busy road noise, L'Escale Vanille surrounds guests with lush tropical greenery, shaded garden seating, and attentive care from hosts Francky and Tevahine.",
+    image: "/images/secret_bay_garden.jpg",
+    alt: "Lush tropical garden and outdoor seating area at L'Escale Vanille in Tahiti",
+    href: "/about",
+    linkLabel: "About L'Escale Vanille",
+  },
+  {
+    title: "Comfortable Self-Catering Accommodation",
+    description:
+      "Every air-conditioned apartment includes a private bathroom, free high-speed Wi-Fi, and a practical kitchenette so you can prepare fresh market produce and enjoy independent holiday living at your own pace.",
+    image: "/images/secret_bay_kitchen.jpg",
+    alt: "Practical self-catering kitchenette and sunlit dining corner inside L'Escale Vanille",
+    href: "/rooms",
+    linkLabel: "Explore Our Apartments",
+  },
+];
 
 export default function SharedSpaces() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const imagesRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Title parallax
-      gsap.to(titleRef.current, {
-        y: 80,
-        ease: "none",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top bottom",
-          end: "bottom top",
-          scrub: true,
-        },
-      });
-
-      // Images stagger animation
-      const images = imagesRef.current?.children;
-      if (images) {
-        gsap.fromTo(
-          images,
-          { y: 80, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            stagger: 0.2,
-            duration: 1,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top center+=100",
-              end: "center center",
-              toggleActions: "play none none reverse",
-            },
-          }
-        );
-      }
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
-    <section ref={sectionRef} className="py-24 bg-warm-sand/20 relative overflow-hidden">
-      <div className="container mx-auto px-4 md:px-8">
-        <div className="text-center mb-16 relative z-10" ref={titleRef}>
-          <span className="font-sans text-palm-green uppercase tracking-widest text-sm font-semibold mb-2 block">
-            Guest House Experience
-          </span>
-          <h2 className="font-display text-4xl md:text-5xl lg:text-6xl text-deep-charcoal mb-4">
-            Why Choose Ella Sun Star Guest House?
+    <section
+      aria-labelledby="why-stay-heading"
+      className="bg-[#F8F5EE] py-12 md:py-24 lg:py-28"
+    >
+      <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-10 md:mb-14">
+          <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+            COMFORT &amp; CONVENIENCE
+          </p>
+          <h2
+            id="why-stay-heading"
+            className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-4"
+          >
+            Why Stay at L&apos;Escale Vanille?
           </h2>
-          <p className="font-sans text-base md:text-lg text-deep-charcoal/70 font-light max-w-2xl mx-auto leading-relaxed">
-            Nestled in the scenic hills of Uva Karandagolla, enjoy spacious mountain-view accommodation, fresh breakfast, and a peaceful retreat away from the town bustle.
+          <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
+            Thoughtfully designed stays in Fa&apos;a&apos;ā combining immediate airport access, tranquil garden surroundings, and the independence of self-catering apartments.
           </p>
         </div>
 
-        <div ref={imagesRef} className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 max-w-6xl mx-auto relative z-20">
-          
-          {/* Card 1 */}
-          <div className="group relative rounded-2xl overflow-hidden aspect-[4/5] md:mt-12">
-            <Image
-              src="/images/ella_sun_star_balcony.jpg"
-              alt="Private mountain-view balcony terrace at Ella Sun Star Guest House"
-              fill
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-deep-charcoal/85 via-deep-charcoal/25 to-transparent opacity-85" />
-            <div className="absolute bottom-0 left-0 right-0 p-6">
-              <h3 className="font-display text-2xl text-white mb-2">Panoramic Mountain Views</h3>
-              <p className="font-sans text-off-white/80 text-sm font-light transform translate-y-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                Take in sweeping vistas of the green hills of Ella from your private balcony or terrace.
-              </p>
-            </div>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 lg:gap-8">
+          {advantages.map((card) => (
+            <article key={card.title} className="group flex flex-col">
+              <div className="relative w-full aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30">
+                <Image
+                  src={card.image}
+                  alt={card.alt}
+                  fill
+                  loading="lazy"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
+              </div>
 
-          {/* Card 2 */}
-          <div className="group relative rounded-2xl overflow-hidden aspect-[4/5]">
-            <Image
-              src="/images/junior_suite_mountain_view.jpg"
-              alt="Spacious Junior Suite accommodation at Ella Sun Star Guest House"
-              fill
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-deep-charcoal/85 via-deep-charcoal/25 to-transparent opacity-85" />
-            <div className="absolute bottom-0 left-0 right-0 p-6">
-              <h3 className="font-display text-2xl text-white mb-2">Spacious Suites & Rooms</h3>
-              <p className="font-sans text-off-white/80 text-sm font-light transform translate-y-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                Comfortable sleeping configurations with King & Queen beds, en-suite bathrooms, and relaxing spaces.
-              </p>
-            </div>
-          </div>
+              <h3 className="font-display text-[26px] sm:text-[28px] text-[#232923] font-normal leading-[1.2] mt-5 mb-2.5">
+                {card.title}
+              </h3>
 
-          {/* Card 3 */}
-          <div className="group relative rounded-2xl overflow-hidden aspect-[4/5] md:mt-24">
-            <Image
-              src="/images/cooking_classes.jpg"
-              alt="Breakfast served at Ella Sun Star Guest House"
-              fill
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-deep-charcoal/85 via-deep-charcoal/25 to-transparent opacity-85" />
-            <div className="absolute bottom-0 left-0 right-0 p-6">
-              <h3 className="font-display text-2xl text-white mb-2">Start Your Day with Local Flavours</h3>
-              <p className="font-sans text-off-white/80 text-sm font-light transform translate-y-4 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-                Enjoy fresh breakfast featuring local Sri Lankan or Asian-inspired options before heading out to hike.
+              <p className="font-button text-[15px] text-[#62685F] leading-[1.68] font-normal mb-4">
+                {card.description}
               </p>
-            </div>
-          </div>
 
+              <div className="mt-auto pt-1">
+                <Link
+                  href={card.href}
+                  className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+                >
+                  {card.linkLabel}
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          ))}
         </div>
       </div>
     </section>

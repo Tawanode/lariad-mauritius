@@ -1,27 +1,91 @@
 import type { Metadata } from "next";
 import RoomsContent from "@/components/rooms/RoomsContent";
+import { rooms } from "@/data/content";
 
 export const metadata: Metadata = {
-  title: "Rooms & Suites | Ella Sun Star Guest House, Ella",
+  title: "Self-Catering Apartments in Tahiti | L'Escale Vanille",
   description:
-    "Discover comfortable mountain-view accommodation at Ella Sun Star Guest House in Ella, Sri Lanka. Junior Suite and Family Room options with private balconies.",
+    "Discover studio and one-bedroom holiday apartments in Fa'a'ā, Tahiti, with private bathrooms and kitchenettes, just 500 metres from Tahiti Airport.",
+  alternates: {
+    canonical: "/rooms",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
-    title: "Rooms & Suites | Ella Sun Star Guest House, Ella",
+    title: "Self-Catering Apartments in Tahiti | L'Escale Vanille",
     description:
-      "Discover comfortable mountain-view accommodation at Ella Sun Star Guest House in Ella, Sri Lanka. Junior Suite and Family Room options with private balconies.",
-    url: "https://ellasunstar.com/rooms",
-    siteName: "Ella Sun Star Guest House",
+      "Discover studio and one-bedroom holiday apartments in Fa'a'ā, Tahiti, with private bathrooms and kitchenettes, just 500 metres from Tahiti Airport.",
+    siteName: "L'Escale Vanille - 500m de l'aéroport",
     images: [
       {
-        url: "/images/junior_suite_mountain_view.jpg",
+        url: "/images/secret_bay_double_room.jpg",
         width: 1200,
         height: 630,
-        alt: "Junior Suite with Mountain View at Ella Sun Star Guest House",
+        alt: "Self-catering apartment at L'Escale Vanille in Fa'a'ā, Tahiti",
       },
     ],
+    type: "website",
   },
 };
 
+const roomsStructuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "/",
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Rooms & Accommodation",
+          "item": "/rooms",
+        },
+      ],
+    },
+    {
+      "@type": "ItemList",
+      "name": "Self-Catering Apartments at L'Escale Vanille",
+      "itemListElement": rooms.map((room, index) => ({
+        "@type": "ListItem",
+        "position": index + 1,
+        "item": {
+          "@type": "Apartment",
+          "name": room.name,
+          "description": room.description,
+          "image": room.image,
+          "url": `/rooms#${room.id}`,
+          "occupancy": {
+            "@type": "QuantitativeValue",
+            "maxValue": room.id === "studio-apartment" ? 2 : 4,
+            "unitText": "guests",
+          },
+          "amenityFeature": room.amenities.map((amenity) => ({
+            "@type": "LocationFeatureSpecification",
+            "name": amenity,
+            "value": true,
+          })),
+        },
+      })),
+    },
+  ],
+};
+
 export default function RoomsPage() {
-  return <RoomsContent />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(roomsStructuredData) }}
+      />
+      <RoomsContent />
+    </>
+  );
 }

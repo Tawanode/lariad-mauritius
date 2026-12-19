@@ -1,457 +1,420 @@
-"use client";
+import { Suspense } from "react";
+import Link from "next/link";
+import {
+  ChevronRight,
+  MessageCircle,
+  Phone,
+  MapPin,
+  Clock,
+  CigaretteOff,
+  PawPrint,
+  ShieldCheck,
+  Car,
+  Languages,
+  ExternalLink,
+  ArrowRight,
+} from "lucide-react";
+import { propertyDetails } from "@/data/content";
+import { getTahitiTodayIso } from "@/lib/contact-enquiry";
+import ContactEnquiryForm from "@/components/contact/ContactEnquiryForm";
+import ContactLocationMap from "@/components/contact/ContactLocationMap";
+import ContactFAQ from "@/components/contact/ContactFAQ";
 
-import React, { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { motion } from "framer-motion";
-import { MapPin, Phone, MessageCircle, Send, CheckCircle2, ExternalLink, Calendar } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { useBookingModal } from "@/components/global/BookingContext";
+const QUICK_WHATSAPP_URL = `https://wa.me/${propertyDetails.phoneDigits}?text=${encodeURIComponent(
+  "Hello, I have an enquiry for L'Escale Vanille."
+)}`;
 
-const FAQS = [
+const POLICIES = [
   {
-    question: "What type of accommodation is Ella Sun Star Guest House?",
-    answer: "Ella Sun Star Guest House (also known as Sun Star - Ella Hotel) is a 3-star mountain-view guest house and boutique bed-and-breakfast located in Uva Karandagolla, Ella, Sri Lanka, known for spacious rooms, private balconies, and peaceful surroundings."
+    icon: Clock,
+    title: "Check-in & Check-out",
+    description:
+      "Check-in and check-out are flexible upon request and arranged in advance. Please share your expected arrival time when enquiring so we can confirm availability for your schedule.",
   },
   {
-    question: "Where is the property located?",
-    answer: "The property is located at 12th Mile Post, Uva Karandagolla, Ella, Sri Lanka. It is situated in a relaxed hillside setting outside central Ella, offering a quiet alternative away from town noise, with convenient local transport to all area attractions."
+    icon: CigaretteOff,
+    title: "Smoking Policy",
+    description:
+      "All apartments are strictly non-smoking to keep interiors fresh for every guest. Designated outdoor smoking areas are available on the property.",
   },
   {
-    question: "What room configurations are available?",
-    answer: "We offer spacious accommodation including our Junior Suite with Mountain View (featuring one King bed and one Queen bed, accommodating up to 4 adults with a private balcony) and Family Room options with private facilities."
+    icon: PawPrint,
+    title: "Pet Policy",
+    description:
+      "Pets are allowed upon prior request and approval. Additional charges may apply, so please mention your pet before confirming a reservation.",
   },
   {
-    question: "Are private bathrooms and hot water available?",
-    answer: "Yes. All rooms include private attached en-suite bathrooms equipped with hot-water showers, towels, and complimentary toiletries where provided."
+    icon: ShieldCheck,
+    title: "House Rules",
+    description:
+      "No minimum age requirement for check-in. Bachelor/bachelorette parties and loud events are strictly prohibited to preserve the quiet residential neighbourhood.",
   },
   {
-    question: "Is Wi-Fi and parking available on-site?",
-    answer: "Yes. Complimentary Wi-Fi is available for staying guests, and on-site private parking is available according to confirmed property conditions."
+    icon: Car,
+    title: "Parking & Arrival Arrangements",
+    description:
+      "Free private on-site parking and bicycle parking are available for guests. Airport shuttle service and car or scooter rental assistance can be enquired about in advance (subject to confirmation).",
   },
   {
-    question: "Are breakfast and dining options offered?",
-    answer: "Yes. Guests can enjoy freshly prepared breakfast featuring local or Asian-inspired options. Guests can also enquire about Sri Lankan meals and dining options during their stay."
+    icon: Languages,
+    title: "Reservations & Languages",
+    description:
+      "Direct enquiries are handled in English and French. For modification requests, cancellation terms, or specific stay conditions, please contact us directly before booking.",
   },
-  {
-    question: "How far are nearby landmarks like Ella Rock, Ravana's Cave, and Nine Arch Bridge?",
-    answer: "Ravana's Cave is approximately 3.1 km away; Ella Rock distance varies from approx. 2.2 km to 4.6 km depending on the hiking route; and the Demodara Nine Arch Bridge is approximately 12 km away. Local transport can be easily arranged."
-  },
-  {
-    question: "How can I check rates and make a reservation?",
-    answer: "You can enquire directly via phone or WhatsApp at +94 77 426 0499, use our online Check Availability modal, or reserve through verified partner listings on Booking.com, Agoda, and Airbnb."
-  }
 ];
 
-function ContactFormInner() {
-  const searchParams = useSearchParams();
-  const roomParam = searchParams.get("room") || "";
-
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [roomType, setRoomType] = useState("Junior Suite with Mountain View");
-  const [checkIn, setCheckIn] = useState("");
-  const [checkOut, setCheckOut] = useState("");
-  const [adults, setAdults] = useState("2");
-  const [childrenCount, setChildrenCount] = useState("0");
-  const [message, setMessage] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-
-  useEffect(() => {
-    if (roomParam === "junior-suite-mountain-view") {
-      setRoomType("Junior Suite with Mountain View");
-    } else if (roomParam === "family-room") {
-      setRoomType("Family Room");
-    }
-  }, [roomParam]);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    const inquiryText = `*New Stay Inquiry — Ella Sun Star Guest House*
-
-*Guest Name:* ${name}
-*Email:* ${email}
-*Phone:* ${phone || "Not provided"}
-*Selected Room:* ${roomType}
-*Check-in Date:* ${checkIn || "Flexible"}
-*Check-out Date:* ${checkOut || "Flexible"}
-*Guests:* ${adults} Adults, ${childrenCount} Children
-
-*Message / Special Requests:*
-${message || "No special requests"}`;
-
-    const encoded = encodeURIComponent(inquiryText);
-    const whatsappUrl = `https://wa.me/94774260499?text=${encoded}`;
-
-    setSubmitted(true);
-    window.open(whatsappUrl, "_blank");
-  };
-
-  return (
-    <div className="bg-white p-8 md:p-12 rounded-3xl shadow-sm border border-warm-sand/30">
-      <h2 className="font-display text-3xl text-deep-charcoal mb-2">
-        Enquire About Your Stay
-      </h2>
-      <p className="font-sans text-sm text-deep-charcoal/70 mb-8 font-light leading-relaxed">
-        Planning a visit to Ella? Contact Ella Sun Star Guest House to enquire about room options, travel dates, breakfast arrangements, and your upcoming stay.
-      </p>
-
-      {submitted ? (
-        <div className="p-6 rounded-2xl bg-palm-green/10 border border-palm-green/20 text-center space-y-3">
-          <CheckCircle2 className="w-10 h-10 text-palm-green mx-auto" />
-          <h3 className="font-heading text-xl text-deep-charcoal font-semibold">Inquiry Prepared</h3>
-          <p className="font-sans text-sm text-deep-charcoal/70">
-            Thank you, {name}! Your inquiry has been forwarded to Ella Sun Star Guest House (+94 77 426 0499). We will get back to you shortly regarding room options and current availability.
-          </p>
-          <Button
-            onClick={() => setSubmitted(false)}
-            variant="outline"
-            className="rounded-full font-button text-xs mt-2"
-          >
-            Send Another Inquiry
-          </Button>
-        </div>
-      ) : (
-        <form className="space-y-6" onSubmit={handleSubmit}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="fullName" className="text-deep-charcoal font-medium">Full Name</Label>
-              <Input
-                id="fullName"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your full name"
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-deep-charcoal font-medium">Email Address</Label>
-              <Input
-                id="email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@example.com"
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="phone" className="text-deep-charcoal font-medium">Phone Number (Optional)</Label>
-              <Input
-                id="phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+94 7X XXX XXXX"
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="roomCategory" className="text-deep-charcoal font-medium">Preferred Room Category</Label>
-              <select
-                id="roomCategory"
-                value={roomType}
-                onChange={(e) => setRoomType(e.target.value)}
-                className="w-full bg-off-white/50 border border-warm-sand/50 focus:border-palm-green focus:outline-none focus:ring-1 focus:ring-palm-green h-12 rounded-xl text-sm px-3 text-deep-charcoal"
-              >
-                <option value="Junior Suite with Mountain View">Junior Suite with Mountain View (King & Queen Bed)</option>
-                <option value="Family Room">Family Room (Multiple Bed Layout)</option>
-                <option value="General Room Inquiry">General Mountain-View Accommodation Inquiry</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="checkIn" className="text-deep-charcoal font-medium text-xs sm:text-sm">Check-in Date</Label>
-              <Input
-                id="checkIn"
-                type="date"
-                value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl text-sm px-2"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="checkOut" className="text-deep-charcoal font-medium text-xs sm:text-sm">Check-out Date</Label>
-              <Input
-                id="checkOut"
-                type="date"
-                value={checkOut}
-                onChange={(e) => setCheckOut(e.target.value)}
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl text-sm px-2"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="adults" className="text-deep-charcoal font-medium text-xs sm:text-sm">Adults</Label>
-              <Input
-                id="adults"
-                type="number"
-                min="1"
-                max="10"
-                value={adults}
-                onChange={(e) => setAdults(e.target.value)}
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl text-sm"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="children" className="text-deep-charcoal font-medium text-xs sm:text-sm">Children</Label>
-              <Input
-                id="children"
-                type="number"
-                min="0"
-                max="8"
-                value={childrenCount}
-                onChange={(e) => setChildrenCount(e.target.value)}
-                className="bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green h-12 rounded-xl text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="message" className="text-deep-charcoal font-medium">Message or Special Requests</Label>
-            <Textarea
-              id="message"
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Tell us about your trip dates, preferred bed configuration, breakfast preferences, or transportation questions..."
-              className="min-h-[140px] bg-off-white/50 border-warm-sand/50 focus-visible:ring-palm-green rounded-xl"
-            />
-          </div>
-
-          <Button
-            type="submit"
-            className="w-full sm:w-auto bg-palm-green hover:bg-palm-green/90 text-white rounded-full px-10 py-6 text-lg font-button flex items-center justify-center gap-2 shadow-md cursor-pointer"
-          >
-            Send Inquiry
-            <Send className="w-5 h-5" />
-          </Button>
-        </form>
-      )}
-    </div>
-  );
-}
-
 export default function ContactContent() {
-  const { openBookingModal } = useBookingModal();
+  const initialTodayIso = getTahitiTodayIso();
 
   return (
-    <div className="min-h-screen bg-off-white pt-32 pb-12">
-      <div className="container mx-auto px-4 md:px-8">
+    <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">
+      {/* 1. Breadcrumb & Minimal Text-Only Intro */}
+      <section className="bg-[#F8F5EE] pt-24 sm:pt-28 pb-8 md:pb-12">
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+          <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
+            <ol className="flex items-center gap-2 font-button text-xs sm:text-[13px] text-[#62685F]">
+              <li>
+                <Link
+                  href="/"
+                  className="hover:text-[#263E32] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+                >
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true">
+                <ChevronRight className="w-3.5 h-3.5 text-[#62685F]/70" />
+              </li>
+              <li>
+                <span aria-current="page" className="font-medium text-[#263E32]">
+                  Contact &amp; Reservations
+                </span>
+              </li>
+            </ol>
+          </nav>
 
-        {/* Header */}
-        <div className="text-center mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-4"
-          >
-
-            <h1 className="font-display text-4xl sm:text-6xl text-deep-charcoal">
-              Contact Ella Sun Star Guest House
-            </h1>
-            <p className="font-sans text-base sm:text-lg text-deep-charcoal/70 max-w-3xl mx-auto font-light leading-relaxed">
-              Planning a visit to Ella? Contact Ella Sun Star Guest House to enquire about room options, travel dates, breakfast arrangements, and your upcoming stay. Our peaceful hillside setting offers a relaxing place to unwind while discovering the beauty of Sri Lanka.
+          <div className="max-w-[860px] mx-auto text-center">
+            <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+              WE&apos;RE HERE TO HELP
             </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <a href="tel:+94774260499">
-                <Button className="bg-palm-green hover:bg-palm-green/90 text-white rounded-full px-6 py-2.5 font-button text-sm cursor-pointer shadow-xs inline-flex items-center gap-2">
-                  <Phone className="w-4 h-4" />
-                  Call the Guest House
-                </Button>
-              </a>
-              <Button
-                onClick={openBookingModal}
-                className="bg-coral-accent hover:bg-coral-accent/90 text-white rounded-full px-6 py-2.5 font-button text-sm cursor-pointer shadow-xs inline-flex items-center gap-2"
-              >
-                <Calendar className="w-4 h-4" />
-                Check Availability
-              </Button>
-              <a
-                href="https://www.google.com/search?kgmid=%2Fg%2F11zhn4frx2"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="outline" className="rounded-full px-6 py-2.5 font-button text-sm border-warm-sand bg-white text-deep-charcoal hover:bg-warm-sand/30 cursor-pointer inline-flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-palm-green" />
-                  Get Directions
-                </Button>
-              </a>
-            </div>
-          </motion.div>
+            <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
+              Contact &amp; Reservations
+            </h1>
+            <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.7] max-w-2xl mx-auto">
+              Get in touch with L&apos;Escale Vanille in Fa&apos;a&apos;ā, Tahiti
+              for accommodation enquiries, reservations, and arrival information.
+            </p>
+          </div>
         </div>
+      </section>
 
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-24 mb-6">
+      {/* 2. Quick Contact Methods */}
+      <section
+        aria-labelledby="quick-contact-heading"
+        className="bg-[#F8F5EE] pb-12 md:pb-16"
+      >
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+          <h2 id="quick-contact-heading" className="sr-only">
+            Contact Us
+          </h2>
 
-          {/* Contact Information & Map */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2, duration: 0.8 }}
-            className="w-full lg:w-1/3 space-y-10"
-          >
-            <div>
-              <h2 className="font-display text-3xl text-deep-charcoal mb-6">Contact Information</h2>
-              <ul className="space-y-6 font-sans text-deep-charcoal/80">
-                <li className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-warm-sand/30 flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5 text-palm-green" />
-                  </div>
-                  <div>
-                    <span className="block font-semibold mb-1 text-deep-charcoal">Address</span>
-                    12th Mile Post, Uva Karandagolla<br />Ella, Sri Lanka
-                  </div>
-                </li>
-                <li className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-warm-sand/30 flex items-center justify-center shrink-0">
-                    <Phone className="w-5 h-5 text-palm-green" />
-                  </div>
-                  <div>
-                    <span className="block font-semibold mb-1 text-deep-charcoal">Telephone Link</span>
-                    <a
-                      href="tel:+94774260499"
-                      className="text-palm-green hover:text-coral-accent font-medium transition-colors"
-                    >
-                      +94 77 426 0499
-                    </a>
-                  </div>
-                </li>
-                <li className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-full bg-warm-sand/30 flex items-center justify-center shrink-0">
-                    <MessageCircle className="w-5 h-5 text-palm-green" />
-                  </div>
-                  <div>
-                    <span className="block font-semibold mb-1 text-deep-charcoal">WhatsApp Enquiries</span>
-                    <a
-                      href="https://wa.me/94774260499"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-palm-green hover:text-coral-accent font-medium transition-colors"
-                    >
-                      +94 77 426 0499
-                    </a>
-                  </div>
-                </li>
-              </ul>
-            </div>
-
-            <div className="mt-8">
-              <h2 className="font-display text-2xl text-deep-charcoal mb-4">Location & Directions</h2>
-              <div className="w-full h-[320px] rounded-2xl overflow-hidden shadow-sm border border-warm-sand/30 bg-warm-sand/20 relative">
-                {/* Embed Map for Karandagolla / Ella, Sri Lanka */}
-                <iframe
-                  src="https://maps.google.com/maps?q=Karandagolla,+Ella,+Sri+Lanka&t=&z=13&ie=UTF8&iwloc=&output=embed"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  className="absolute inset-0"
-                  suppressHydrationWarning
-                  title="Ella Sun Star Guest House Location Map"
-                ></iframe>
-              </div>
-              <div className="mt-3 flex items-center justify-between">
-                <p className="font-sans text-xs text-deep-charcoal/60 font-light">
-                  12th Mile Post, Uva Karandagolla, Ella
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            {/* WhatsApp */}
+            <a
+              href={QUICK_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-col justify-between rounded-[6px] border border-[#E6D4B7]/85 bg-white p-6 transition-colors hover:border-[#263E32]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
+            >
+              <div>
+                <MessageCircle
+                  className="w-7 h-7 text-[#263E32] mb-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <h3 className="font-display text-[24px] lg:text-[26px] text-[#232923] font-normal leading-[1.2] mb-1.5">
+                  WhatsApp
+                </h3>
+                <p className="font-button text-sm text-[#62685F] leading-[1.6] mb-4">
+                  Message us directly for stay enquiries, flexible arrivals, or
+                  general questions.
                 </p>
-                <a
-                  href="https://www.google.com/search?kgmid=%2Fg%2F11zhn4frx2"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-sans text-xs font-semibold text-palm-green hover:text-coral-accent inline-flex items-center gap-1 transition-colors"
-                >
-                  Get Directions <ExternalLink className="w-3 h-3" />
-                </a>
               </div>
-            </div>
+              <span className="inline-flex items-center gap-1.5 font-button text-xs sm:text-[13px] font-semibold text-[#263E32] group-hover:underline underline-offset-4">
+                <span>{propertyDetails.phone}</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </span>
+            </a>
 
-            {/* Verified Online Partner References */}
-            <div className="p-5 rounded-2xl bg-white border border-warm-sand/30 shadow-xs space-y-3">
-              <h3 className="font-heading text-base font-semibold text-deep-charcoal">
-                Verified Booking Channels
-              </h3>
-              <p className="font-sans text-xs text-deep-charcoal/70">
-                You can also review guest feedback and reserve your stay on our official partner listings:
-              </p>
-              <div className="flex flex-col gap-2 font-sans text-xs">
-                <a
-                  href="https://www.booking.com/hotel/lk/sun-star-guest-house.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-palm-green hover:text-coral-accent inline-flex items-center justify-between py-1 border-b border-neutral-100"
-                >
-                  <span>Booking.com (Rated 10/10)</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://www.airbnb.com/rooms/1514239694655668643"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-palm-green hover:text-coral-accent inline-flex items-center justify-between py-1 border-b border-neutral-100"
-                >
-                  <span>Airbnb (Superhost Host)</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-                <a
-                  href="https://www.agoda.com/sun-star-guest-house/hotel/ella-lk.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-palm-green hover:text-coral-accent inline-flex items-center justify-between py-1"
-                >
-                  <span>Agoda Listing</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+            {/* Call Us */}
+            <a
+              href={`tel:${propertyDetails.phoneRaw}`}
+              className="group flex flex-col justify-between rounded-[6px] border border-[#E6D4B7]/85 bg-white p-6 transition-colors hover:border-[#263E32]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
+            >
+              <div>
+                <Phone
+                  className="w-7 h-7 text-[#263E32] mb-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <h3 className="font-display text-[24px] lg:text-[26px] text-[#232923] font-normal leading-[1.2] mb-1.5">
+                  Call Us
+                </h3>
+                <p className="font-button text-sm text-[#62685F] leading-[1.6] mb-4">
+                  Speak with L&apos;Escale Vanille directly by phone in English
+                  or French.
+                </p>
               </div>
-            </div>
+              <span className="inline-flex items-center gap-1.5 font-button text-xs sm:text-[13px] font-semibold text-[#263E32] group-hover:underline underline-offset-4">
+                <span>{propertyDetails.phone}</span>
+              </span>
+            </a>
 
-          </motion.div>
-
-          {/* Contact Form */}
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.8 }}
-            className="w-full lg:w-2/3"
-          >
-            <Suspense fallback={<div className="bg-white p-12 rounded-3xl animate-pulse h-96" />}>
-              <ContactFormInner />
-            </Suspense>
-
-            {/* FAQs */}
-            <div className="mt-16 w-full">
-              <h2 className="font-display text-3xl sm:text-4xl text-deep-charcoal mb-8">
-                Frequently Asked Questions
-              </h2>
-              <Accordion className="w-full">
-                {FAQS.map((faq, index) => (
-                  <AccordionItem key={index} value={`item-${index}`} className="border-warm-sand/30">
-                    <AccordionTrigger className="text-left font-sans text-base sm:text-lg text-deep-charcoal hover:text-palm-green hover:no-underline">
-                      {faq.question}
-                    </AccordionTrigger>
-                    <AccordionContent className="font-sans text-deep-charcoal/70 leading-relaxed text-sm sm:text-base">
-                      {faq.answer}
-                    </AccordionContent>
-                  </AccordionItem>
-                ))}
-              </Accordion>
-            </div>
-          </motion.div>
+            {/* Directions */}
+            <a
+              href={propertyDetails.googleMapsDirectionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex flex-col justify-between rounded-[6px] border border-[#E6D4B7]/85 bg-white p-6 transition-colors hover:border-[#263E32]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
+            >
+              <div>
+                <MapPin
+                  className="w-7 h-7 text-[#263E32] mb-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+                <h3 className="font-display text-[24px] lg:text-[26px] text-[#232923] font-normal leading-[1.2] mb-1.5">
+                  Find Us
+                </h3>
+                <p className="font-button text-sm text-[#62685F] leading-[1.6] mb-4">
+                  2 Aroa Aline, 98702 Faa&apos;a, Tahiti &mdash; 500 m from
+                  Tahiti-Faa&apos;a Airport.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 font-button text-xs sm:text-[13px] font-semibold text-[#263E32] group-hover:underline underline-offset-4">
+                <span>Get Directions</span>
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </span>
+            </a>
+          </div>
         </div>
+      </section>
 
-      </div>
+      {/* 3. Enquiry Form Section */}
+      <section
+        id="enquiry-form"
+        aria-labelledby="enquiry-form-heading"
+        className="bg-[#F8F5EE] pb-14 md:pb-20 lg:pb-24 scroll-mt-24"
+      >
+        <div className="max-w-[880px] mx-auto px-5 sm:px-6 md:px-8">
+          <div className="text-center max-w-xl mx-auto mb-8 md:mb-10">
+            <h2
+              id="enquiry-form-heading"
+              className="font-display text-[32px] sm:text-[42px] lg:text-[46px] text-[#232923] font-normal leading-[1.12] mb-3"
+            >
+              Enquire About Your Stay
+            </h2>
+            <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+              Choose an accommodation enquiry to share dates and guests, or
+              select a general enquiry for a quick question.
+            </p>
+          </div>
+
+          <Suspense
+            fallback={
+              <div className="bg-white rounded-[6px] border border-[#E6D4B7]/85 p-8 md:p-10 min-h-[420px]" />
+            }
+          >
+            <ContactEnquiryForm initialTodayIso={initialTodayIso} />
+          </Suspense>
+        </div>
+      </section>
+
+      {/* 4. Property Policies & Arrival Info */}
+      <section
+        aria-labelledby="policies-heading"
+        className="bg-white border-y border-[#E6D4B7]/60 py-14 md:py-20"
+      >
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+          <div className="max-w-[680px] mx-auto text-center mb-10 md:mb-12">
+            <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+              PROPERTY POLICIES
+            </p>
+            <h2
+              id="policies-heading"
+              className="font-display text-[32px] sm:text-[40px] lg:text-[46px] text-[#232923] font-normal leading-[1.12] mb-3"
+            >
+              Good to Know Before Your Stay
+            </h2>
+            <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+              Review important accommodation information and house guidelines
+              before arranging your reservation.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            {POLICIES.map((policy) => {
+              const Icon = policy.icon;
+              return (
+                <div
+                  key={policy.title}
+                  className="rounded-[6px] border border-[#E6D4B7]/75 bg-[#F8F5EE]/55 p-6 space-y-3"
+                >
+                  <Icon
+                    className="w-6 h-6 text-[#263E32]"
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-display text-[24px] text-[#232923] font-normal leading-[1.2]">
+                    {policy.title}
+                  </h3>
+                  <p className="font-button text-sm sm:text-[15px] text-[#62685F] leading-[1.7]">
+                    {policy.description}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-8 text-center">
+            <Link
+              href="/rooms"
+              className="inline-flex items-center gap-2 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#263E32] hover:text-[#1C2F26] underline underline-offset-4 decoration-[#263E32]/40 hover:decoration-[#263E32] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+            >
+              <span>View Apartments &amp; Capacities</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Location & Directions */}
+      <section
+        id="contact-location"
+        aria-labelledby="location-heading"
+        className="bg-[#F8F5EE] py-14 md:py-20 scroll-mt-24"
+      >
+        <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="lg:col-span-5 space-y-5">
+              <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium">
+                LOCATION &amp; DIRECTIONS
+              </p>
+              <h2
+                id="location-heading"
+                className="font-display text-[32px] sm:text-[42px] lg:text-[46px] text-[#232923] font-normal leading-[1.12]"
+              >
+                Visit L&apos;Escale Vanille
+              </h2>
+              <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.75]">
+                Located on a quiet residential street in Fa&apos;a&apos;ā,
+                approximately 500 metres from Tahiti-Faa&apos;a International
+                Airport. Walking suitability depends on luggage and arrival time,
+                so feel free to ask about transport options when enquiring.
+              </p>
+
+              <address className="not-italic space-y-2.5 pt-1 font-button text-sm sm:text-[15px] text-[#232923]">
+                <div className="flex items-start gap-2.5">
+                  <MapPin
+                    className="w-4 h-4 text-[#263E32] shrink-0 mt-1"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <strong className="font-medium block">
+                      {propertyDetails.name}
+                    </strong>
+                    {propertyDetails.address}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Phone
+                    className="w-4 h-4 text-[#263E32] shrink-0"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                  <a
+                    href={`tel:${propertyDetails.phoneRaw}`}
+                    className="hover:text-[#263E32] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+                  >
+                    {propertyDetails.phone}
+                  </a>
+                </div>
+              </address>
+
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 pt-2">
+                <a
+                  href={propertyDetails.googleMapsDirectionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-7 py-3.5 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F5EE]"
+                >
+                  <span>Get Directions</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                </a>
+                <Link
+                  href="/experiences"
+                  className="inline-flex items-center justify-center sm:justify-start gap-1.5 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#263E32] hover:text-[#1C2F26] underline underline-offset-4 decoration-[#263E32]/40 hover:decoration-[#263E32] transition-colors py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+                >
+                  <span>Explore Nearby Attractions</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              <ContactLocationMap
+                address={propertyDetails.address}
+                directionsUrl={propertyDetails.googleMapsDirectionsUrl}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Frequently Asked Questions */}
+      <section
+        aria-labelledby="contact-faq-heading"
+        className="bg-white border-t border-[#E6D4B7]/60 py-14 md:py-20"
+      >
+        <ContactFAQ />
+      </section>
+
+      {/* 7. Compact Final Communication Strip */}
+      <section
+        aria-labelledby="final-contact-heading"
+        className="bg-[#E6D4B7] py-12 md:py-16"
+      >
+        <div className="max-w-[740px] mx-auto px-5 sm:px-6 text-center">
+          <h2
+            id="final-contact-heading"
+            className="font-display text-[32px] sm:text-[40px] text-[#263E32] font-normal leading-[1.12] mb-2.5"
+          >
+            Still Have a Question?
+          </h2>
+          <p className="font-button text-[15px] sm:text-base text-[#263E32]/85 leading-[1.65] mb-6">
+            Reach out to L&apos;Escale Vanille directly by WhatsApp or phone for
+            assistance with your stay in Fa&apos;a&apos;ā.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+            <a
+              href={QUICK_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-7 py-3.5 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#E6D4B7]"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>WhatsApp Us</span>
+            </a>
+            <a
+              href={`tel:${propertyDetails.phoneRaw}`}
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-[4px] border border-[#263E32]/55 hover:border-[#263E32] hover:bg-[#263E32]/8 px-7 py-3.5 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#E6D4B7]"
+            >
+              <Phone className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Call Property</span>
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

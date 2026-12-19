@@ -1,134 +1,88 @@
-"use client";
-
-import { useState } from "react";
-import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, ZoomIn } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { gallery } from "@/data/content";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-
-const CATEGORIES = ["All", "Property", "Rooms", "Views", "Dining", "Experiences"];
+import GalleryGrid from "@/components/gallery/GalleryGrid";
+import RoomBookingButton from "@/components/rooms/RoomBookingButton";
 
 export default function GalleryContent() {
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [selectedImage, setSelectedImage] = useState<{ src: string; alt: string } | null>(null);
-
-  const filteredGallery = activeCategory === "All" 
-    ? gallery 
-    : gallery.filter(img => img.category === activeCategory);
-
   return (
-    <div className="min-h-screen bg-off-white pt-32 pb-12">
-      <div className="container mx-auto px-4 md:px-8">
-        
-        {/* Header */}
-        <div className="text-center mb-16">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-4"
-          >
-            <span className="font-sans text-palm-green uppercase tracking-widest text-xs sm:text-sm font-semibold">
-              UVA KARANDAGOLLA • ELLA, SRI LANKA
-            </span>
-            <h1 className="font-display text-4xl sm:text-5xl md:text-6xl text-deep-charcoal">
-              A Glimpse of Ella Sun Star Guest House
-            </h1>
-            <p className="font-sans text-base sm:text-lg text-deep-charcoal/70 max-w-2xl mx-auto font-light leading-relaxed">
-              Explore photographs of Ella Sun Star Guest House, its accommodation, mountain-view balconies, and the beautiful surroundings of Ella, Sri Lanka.
+    <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">
+      {/* Compact Breadcrumb & Text-Only Intro */}
+      <section className="pt-24 sm:pt-28 pb-8 md:pb-10">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-8">
+          <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
+            <ol className="flex items-center gap-2 font-button text-xs sm:text-[13px] text-[#62685F]">
+              <li>
+                <Link
+                  href="/"
+                  className="hover:text-[#263E32] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+                >
+                  Home
+                </Link>
+              </li>
+              <li aria-hidden="true">
+                <ChevronRight className="w-3.5 h-3.5 text-[#62685F]/70" />
+              </li>
+              <li>
+                <span aria-current="page" className="font-medium text-[#263E32]">
+                  Gallery
+                </span>
+              </li>
+            </ol>
+          </nav>
+
+          <div className="max-w-[840px] mx-auto text-center">
+            <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+              FA&apos;A&apos;Ā, TAHITI
             </p>
-          </motion.div>
+            <h1 className="font-display text-[36px] min-[390px]:text-[40px] sm:text-[48px] lg:text-[60px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
+              A Glimpse of L&apos;Escale Vanille
+            </h1>
+            <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.7] font-normal max-w-2xl mx-auto">
+              Discover our self-catering apartments, peaceful surroundings and the beauty of Tahiti through our carefully curated photo collection.
+            </p>
+          </div>
         </div>
+      </section>
 
-        {/* Filters */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="flex flex-wrap justify-center gap-2.5 sm:gap-4 mb-16"
-        >
-          {CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`px-5 sm:px-6 py-2 rounded-full font-button text-xs sm:text-sm transition-all duration-300 cursor-pointer ${
-                activeCategory === category 
-                  ? "bg-palm-green text-white shadow-md" 
-                  : "bg-white text-deep-charcoal hover:bg-warm-sand/40 border border-warm-sand/30"
-              }`}
+      {/* Filterable Editorial Gallery & Fullscreen Lightbox */}
+      <section
+        aria-label="Photo gallery"
+        className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-8 pb-14 md:pb-20"
+      >
+        <GalleryGrid items={gallery} />
+      </section>
+
+      {/* Compact Accommodation CTA */}
+      <section
+        aria-labelledby="gallery-cta-heading"
+        className="bg-[#F8F5EE] border-t border-[#E6D4B7]/65 py-14 md:py-20"
+      >
+        <div className="max-w-[720px] mx-auto px-5 sm:px-6 text-center">
+          <h2
+            id="gallery-cta-heading"
+            className="font-display text-[32px] sm:text-[40px] lg:text-[44px] text-[#232923] font-normal leading-[1.12] mb-3"
+          >
+            Picture Yourself Here
+          </h2>
+          <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal mb-7">
+            Explore our apartments and find your ideal stay in Tahiti.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 max-w-[280px] sm:max-w-none mx-auto">
+            <Link
+              href="/rooms"
+              className="w-full sm:w-auto bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] rounded-[4px] px-7 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F5EE]"
             >
-              {category}
-            </button>
-          ))}
-        </motion.div>
-
-        {/* Masonry Grid */}
-        <motion.div layout className="columns-1 md:columns-2 lg:columns-3 gap-6 space-y-6">
-          <AnimatePresence>
-            {filteredGallery.map((item, index) => (
-              <motion.div
-                layout
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.4 }}
-                key={item.src + index}
-                className="relative break-inside-avoid rounded-2xl overflow-hidden group cursor-pointer shadow-sm hover:shadow-md transition-shadow"
-                onClick={() => setSelectedImage({ src: item.src, alt: item.alt })}
-              >
-                <div className="relative w-full overflow-hidden">
-                  <Image
-                    src={item.src}
-                    alt={item.alt}
-                    width={800}
-                    height={600}
-                    className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-deep-charcoal/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-6 text-center">
-                    <ZoomIn className="w-10 h-10 text-white mb-2" />
-                    <p className="font-sans text-xs sm:text-sm text-white font-medium drop-shadow-md">
-                      {item.alt}
-                    </p>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </motion.div>
-
-        {/* Lightbox Dialog */}
-        <Dialog open={!!selectedImage} onOpenChange={() => setSelectedImage(null)}>
-          <DialogContent className="max-w-[95vw] max-h-[95vh] p-0 bg-transparent border-none shadow-none overflow-hidden flex flex-col items-center justify-center">
-            <DialogTitle className="sr-only">
-              {selectedImage?.alt || "Image Viewer"}
-            </DialogTitle>
-            <button 
-              onClick={() => setSelectedImage(null)}
-              className="absolute top-4 right-4 z-50 p-2 bg-black/60 text-white rounded-full hover:bg-black/80 transition-colors cursor-pointer"
-              aria-label="Close image viewer"
-            >
-              <X className="w-6 h-6" />
-            </button>
-            {selectedImage && (
-              <div className="relative w-full h-[85vh] flex flex-col items-center justify-center">
-                <div className="relative w-full h-full">
-                  <Image
-                    src={selectedImage.src}
-                    alt={selectedImage.alt}
-                    fill
-                    className="object-contain"
-                    quality={100}
-                  />
-                </div>
-                <div className="mt-2 px-4 py-2 bg-black/70 rounded-full text-white font-sans text-xs sm:text-sm max-w-lg text-center backdrop-blur-sm">
-                  {selectedImage.alt}
-                </div>
-              </div>
-            )}
-          </DialogContent>
-        </Dialog>
-
-      </div>
+              Explore Our Apartments
+            </Link>
+            <RoomBookingButton
+              label="Check Availability"
+              variant="outline-dark"
+              className="w-full sm:w-auto"
+            />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -1,27 +1,37 @@
-# Ella Sun Star Guest House — Website
+# L'Escale Vanille - 500m de l'aéroport — Self-Catering Holiday Apartments in Faa'a, Tahiti
 
-Digital presence for **Ella Sun Star Guest House** (also known as *Sun Star - Ella Hotel*), a 3-star mountain-view guest house and boutique bed-and-breakfast located in Uva Karandagolla, Ella, Sri Lanka.
+Digital presence for **L'Escale Vanille - 500m de l'aéroport**, self-catering holiday apartments in Faa'a, Tahiti, French Polynesia, located just 500 m from Tahiti-Faa'a International Airport.
 
 ## Property Information
-- **Property Name:** Ella Sun Star Guest House
-- **Alternative Display Name:** Sun Star - Ella Hotel
-- **Property Category:** 3-Star Guest House / Boutique Bed-and-Breakfast
-- **Address:** 12th Mile Post, Uva Karandagolla, Ella, Sri Lanka
-- **Telephone:** +94 77 426 0499 (`tel:+94774260499`)
-- **Country:** Sri Lanka
-- **Currency:** Sri Lankan Rupees (LKR / Rs.)
-- **Google Business Reference:** [Google Search Reference](https://www.google.com/search?kgmid=%2Fg%2F11zhn4frx2)
-- **Booking Reference:** [Booking.com Listing](https://www.booking.com/hotel/lk/sun-star-guest-house.html)
-- **Agoda Reference:** [Agoda Listing](https://www.agoda.com/sun-star-guest-house/hotel/ella-lk.html)
-- **Airbnb Reference:** [Airbnb Listing](https://www.airbnb.com/rooms/1514239694655668643)
+- **Property Name:** L'Escale Vanille - 500m de l'aéroport
+- **Property Type:** Self-Catering Holiday Apartments (License 4801DTO-MT)
+- **Hosts:** Francky and Tevahine
+- **Location:** Faa'a, Tahiti, French Polynesia
+- **Address:** 2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia (500 m from Tahiti-Faa'a International Airport)
+- **Phone / WhatsApp:** +689 89 73 55 76 (`tel:+68989735576` / `https://wa.me/68989735576`)
+- **Languages Spoken:** English and French
+- **Guest Rating:** 8.2/10 "Very Good" across 184 reviews on Booking.com (9.3/10 Staff, 9.1/10 Location), 4.7/5 on Google Hotels
+- **Check-in / Check-out:** Flexible – on request
+- **House Rules:** No minimum age for check-in; strictly no bachelor/bachelorette or loud parties; non-smoking apartments; pets allowed upon request (additional charges may apply).
 
-## Website Architecture
-1. **Home (`/`)** — 3-Star Hero with mountain parallax, verified property highlights, property overview story with expandable description, accommodations preview, local experiences preview, authentic reviews with platform scores (Booking.com 10/10, Airbnb Superhost), and stay inquiry CTA.
-2. **Rooms & Suites (`/rooms`)** — Detailed overview of Junior Suite with Mountain View (King and Queen bed, private balcony) and Family Room, verified amenities categorized by area, and room-specific inquiry triggers.
-3. **Experiences & Things to Do (`/experiences`)** — Guide to Ella's hill-country attractions including Ella Rock hiking (2.2–4.6 km), Ravana's Cave (approx. 3.1 km), Demodara Nine Arch Bridge (approx. 12 km), Ravana Falls, live weather widget, and suggested day itinerary.
-4. **Gallery (`/gallery`)** — Filterable photo gallery (Property, Rooms, Views, Dining, Experiences) with fullscreen lightbox modal and authentic alt tags.
-5. **About Us (`/about`)** — Introduction to the mountain retreat, Uva Karandagolla hillside setting, breakfast and dining options, and verified location details.
-6. **Contact & Directions (`/contact`)** — Working inquiry form with pre-filled WhatsApp routing (`+94 77 426 0499`), direct call button, Google directions link, interactive map, and FAQs.
+## Accommodation Categories
+- **Self-Catering Studio Apartment:** Sleeps 2 guests, features 1 double bed, air conditioning, private bathroom with shower, kitchenette for simple meals, complimentary toiletries, and free Wi-Fi.
+- **One-Bedroom Holiday Apartment:** Sleeps up to 4 guests, features 1 double bed and 2 sofa beds, air conditioning, private bathroom with bath/shower, kitchenette, complimentary toiletries, and free Wi-Fi.
+
+## Facilities & Amenities
+- **Apartments:** Self-catering kitchenette in each apartment, air conditioning, private bathrooms, free high-speed Wi-Fi, complimentary toiletries and towels.
+- **Shared Spaces:** Tropical garden with outdoor seating and lounging space.
+- **Connectivity & Parking:** Free Wi-Fi throughout the property, free private on-site parking, and bicycle parking.
+- **Guest Services:** Weekly housekeeping, private and express check-in/check-out, local recommendations for Tahiti & Moorea excursions.
+- **Transport & Safety:** Airport shuttle service to/from Tahiti-Faa'a International Airport, car and scooter rental assistance, 24/7 CCTV outside the property and in common areas.
+
+## Nearby Landmarks & Access
+- Tahiti-Faa'a International Airport: 500 m (~7-min walk)
+- Papeete Town Center: ~7 km
+- Marché de Papeete: ~7 km
+- Vaima Shopping Center: ~7 km
+- Fautaua Waterfall: ~12 km
+- Point Venus, Mahina: ~20 km
 
 ## Getting Started
 

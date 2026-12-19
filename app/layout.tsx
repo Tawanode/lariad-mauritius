@@ -5,16 +5,15 @@ import { SmoothScroll } from "@/components/global/SmoothScroll";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingCTA from "@/components/global/FloatingCTA";
+import { BookingProvider } from "@/components/global/BookingContext";
 
 const fontDisplay = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-display",
 });
 
 const fontHeading = Playfair_Display({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   variable: "--font-heading",
 });
 
@@ -25,38 +24,43 @@ const fontSans = Inter({
 
 const fontButton = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["300", "400", "500", "600"],
   variable: "--font-button",
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ellasunstar.com"),
-  title: "Ella Sun Star Guest House | Mountain Views in Ella",
+  title: {
+    default: "L'Escale Vanille | Accommodation Near Tahiti Airport",
+    template: "%s | L'Escale Vanille - 500m de l'aéroport",
+  },
   description:
-    "Stay at Ella Sun Star Guest House in Sri Lanka. Enjoy spacious rooms, mountain-view balconies, breakfast, free Wi-Fi and peaceful hillside surroundings.",
+    "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
   keywords: [
-    "Ella Sun Star Guest House",
-    "Sun Star - Ella Hotel",
-    "Guest house in Ella, Sri Lanka",
-    "Ella accommodation with mountain views",
-    "Family guest house in Ella",
-    "Mountain-view rooms in Ella",
-    "Ella bed and breakfast",
-    "Accommodation near Ella Rock",
-    "Sri Lankan guest house"
+    "L'Escale Vanille",
+    "accommodation near Tahiti Airport",
+    "self-catering apartments in Tahiti",
+    "accommodation in Fa'a'ā",
+    "holiday apartments in French Polynesia",
+    "accommodation near Papeete",
   ],
+  alternates: {
+    canonical: "/",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
   openGraph: {
-    title: "Ella Sun Star Guest House | Mountain Views in Ella",
+    title: "L'Escale Vanille | Accommodation Near Tahiti Airport",
     description:
-      "Discover spacious accommodation, mountain views, breakfast, and a peaceful stay in Ella, Sri Lanka.",
-    url: "https://ellasunstar.com",
-    siteName: "Ella Sun Star Guest House",
+      "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
+    siteName: "L'Escale Vanille - 500m de l'aéroport",
     images: [
       {
-        url: "/images/ella_sun_star_exterior.jpg",
+        url: "/images/secret_bay_exterior.jpg",
         width: 1200,
         height: 630,
-        alt: "Mountain scenery viewed from Ella Sun Star Guest House",
+        alt: "L'Escale Vanille - Self-Catering Apartments in Fa'a'ā, Tahiti",
       },
     ],
     locale: "en_US",
@@ -64,44 +68,79 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Ella Sun Star Guest House",
-    description: "Enjoy spacious rooms, scenic mountain views, and a relaxing stay in Ella, Sri Lanka.",
-    images: ["/images/ella_sun_star_exterior.jpg"],
+    title: "L'Escale Vanille | Accommodation Near Tahiti Airport",
+    description:
+      "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Self-catering apartments with private bathrooms, air conditioning, free Wi-Fi and parking 500 m from Tahiti-Faa'a Airport.",
+    images: ["/images/secret_bay_exterior.jpg"],
   },
 };
 
-const jsonLd = {
+const lodgingJsonLd = {
   "@context": "https://schema.org",
-  "@type": "Hotel",
-  "name": "Ella Sun Star Guest House",
-  "alternateName": "Sun Star - Ella Hotel",
+  "@type": ["LodgingBusiness", "Apartment"],
+  "name": "L'Escale Vanille - 500m de l'aéroport",
+  "alternateName": "L'Escale Vanille Faa'a Tahiti",
   "description":
-    "3-star mountain-view guest house offering spacious accommodation, private balconies, complimentary Wi-Fi, private parking, and warm local hospitality in Uva Karandagolla, Ella, Sri Lanka.",
+    "Self-catering holiday apartments in Faa'a, Tahiti, French Polynesia, located just 500 m (about a 7-minute walk) from Tahiti-Faa'a International Airport. Run by hosts Francky and Tevahine, the property offers air-conditioned apartments with private bathrooms and kitchenettes, free Wi-Fi, free private on-site parking, and a tropical garden. Licence 4801DTO-MT.",
   "address": {
     "@type": "PostalAddress",
-    "streetAddress": "12th Mile Post, Uva Karandagolla",
-    "addressLocality": "Ella",
-    "postalCode": "90091",
-    "addressCountry": "LK"
+    "streetAddress": "2 Aroa Aline",
+    "addressLocality": "Faa'a",
+    "addressRegion": "Tahiti",
+    "postalCode": "98702",
+    "addressCountry": "PF",
   },
-  "telephone": "+94774260499",
-  "image": "/images/ella_sun_star_exterior.jpg",
-  "priceRange": "LKR",
-  "starRating": {
-    "@type": "Rating",
-    "ratingValue": "3"
-  },
+  "telephone": "+68989735576",
+  "image": "/images/secret_bay_exterior.jpg",
   "amenityFeature": [
-    { "@type": "LocationFeatureSpecification", "name": "Mountain Views", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Private Balcony or Terrace", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Free Wi-Fi", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Free Private Parking", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Private En-Suite Bathrooms", "value": true },
-    { "@type": "LocationFeatureSpecification", "name": "Breakfast Service", "value": true }
-  ]
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Air conditioning",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Private bathroom",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Self-catering kitchenette",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Free Wi-Fi",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Free private on-site parking",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Bicycle parking",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Weekly housekeeping",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Tropical garden & outdoor seating",
+      "value": true,
+    },
+    {
+      "@type": "LocationFeatureSpecification",
+      "name": "Airport shuttle service",
+      "value": true,
+    }
+  ],
+  "hasMap": "https://www.google.com/maps/search/?api=1&query=2+Aroa+Aline+98702+Faa%27a+Tahiti+French+Polynesia",
 };
-
-import { BookingProvider } from "@/components/global/BookingContext";
 
 export default function RootLayout({
   children,
@@ -109,22 +148,23 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${fontSans.variable} ${fontDisplay.variable} ${fontHeading.variable} ${fontButton.variable} h-full antialiased overflow-x-hidden`}
-      suppressHydrationWarning
-    >
+    <html lang="en" className={`${fontDisplay.variable} ${fontHeading.variable} ${fontSans.variable} ${fontButton.variable}`} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(lodgingJsonLd) }}
         />
       </head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col font-sans bg-off-white text-deep-charcoal selection:bg-palm-green selection:text-white overflow-x-hidden w-full">
+      <body
+        suppressHydrationWarning
+        className="antialiased bg-off-white text-deep-charcoal selection:bg-palm-green/20 selection:text-palm-green min-h-screen flex flex-col font-sans"
+      >
         <BookingProvider>
           <SmoothScroll>
             <Navbar />
-            <main className="flex-1 overflow-x-hidden w-full">{children}</main>
+            <main className="flex-grow flex flex-col">
+              {children}
+            </main>
             <Footer />
             <FloatingCTA />
           </SmoothScroll>

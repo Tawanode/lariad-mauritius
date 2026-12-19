@@ -12,225 +12,280 @@ export interface Room {
 
 export const rooms: Room[] = [
   {
-    id: "junior-suite-mountain-view",
-    name: "Junior Suite with Mountain View",
-    description: "Enjoy a spacious suite with a comfortable sleeping arrangement and scenic mountain surroundings. Designed for families or small groups, this room offers space to relax indoors and enjoy the outdoors from its private balcony or terrace.",
-    capacity: "Up to 4 Adults",
-    size: "Spacious Suite with Balcony",
-    bedConfig: "1 King Bed & 1 Queen Bed",
-    image: "/images/junior_suite_mountain_view.jpg",
+    id: "studio-apartment",
+    name: "Self-Catering Studio Apartment",
+    description: "A bright self-catering studio apartment ideal for couples or solo travelers. Features a comfortable double bed, air conditioning, a private bathroom with shower and a kitchenette for simple meals",
+    capacity: "Sleeps 2 Guests",
+    size: "Studio Apartment",
+    bedConfig: "1 Double Bed",
+    image: "/images/secret_bay_double_room.jpg",
     amenities: [
-      "1 King Bed & 1 Queen Bed",
-      "Private en-suite bathroom",
-      "Hot-water shower",
-      "Private balcony or terrace",
-      "Scenic mountain views",
-      "Outdoor seating space",
-      "Free Wi-Fi",
-      "Electric kettle",
-      "Fan",
-      "Clothes rack or wardrobe",
-      "Towels & free toiletries"
+      "1 Double bed with fresh linens",
+      "Private bathroom with shower",
+      "Air conditioning",
+      "Kitchenette for simple meals",
+      "Complimentary toiletries & towels",
+      "Free high-speed Wi-Fi",
     ],
-    price: "Rates in LKR • Enquire for Dates"
+    price: "Studio • Best Direct Rate",
   },
   {
-    id: "family-room",
-    name: "Family Room",
-    description: "A comfortable accommodation option for families and small groups, offering a practical layout, private facilities, and space to unwind after exploring the Ella region.",
-    capacity: "Families & Small Groups",
-    size: "Spacious Family Layout",
-    bedConfig: "Multiple Bed Configuration",
-    image: "/images/deluxe_family_room.jpg",
+    id: "one-bedroom-apartment",
+    name: "One-Bedroom Holiday Apartment",
+    description: "Perfect for small families or groups, our self-catering one-bedroom apartment sleeps up to 4 guests with 1 double bed and 2 sofa beds, a private bathroom with bath/shower and a fully equipped kitchenette",
+    capacity: "Sleeps up to 4 Guests",
+    size: "One-Bedroom Layout",
+    bedConfig: "1 Double Bed + 2 Sofa Beds",
+    image: "/images/secret_bay_family_room.jpg",
     amenities: [
-      "Comfortable family bedding",
-      "Private en-suite bathroom",
-      "Hot-water shower",
-      "Scenic hill & garden views",
-      "Seating area",
-      "Free Wi-Fi",
-      "Electric kettle",
-      "Fan",
-      "Clothes rack or wardrobe",
-      "Towels & free toiletries"
+      "1 Double bed & 2 sofa beds (sleeps up to 4)",
+      "Private bathroom with bath/shower",
+      "Air conditioning",
+      "Kitchenette for simple meals",
+      "Complimentary toiletries & towels",
+      "Free high-speed Wi-Fi",
     ],
-    price: "Rates in LKR • Enquire for Dates"
-  }
+    price: "One-Bedroom • Best Direct Rate",
+  },
 ];
 
 export const categorizedAmenities = {
-  internet: ["Free Wi-Fi"],
-  kitchen: [
-    "Electric kettle",
-    "Tea and coffee preparation (where confirmed)",
-    "Dining facilities (where provided)"
+  sharedKitchenGarden: [
+    "Self-catering kitchenette in each apartment",
+    "Tropical garden with palm trees and outdoor seating",
+    "Relaxing lounging space to unwind after your flight",
+
   ],
-  bathroom: [
-    "Private en-suite bathroom",
-    "Hot-water shower",
-    "Towels",
-    "Free toiletries (where provided)"
+  connectivityParking: [
+    "Free high-speed Wi-Fi throughout all apartments & common areas",
+    "Free private on-site parking for guest vehicles",
+    "Dedicated on-site bicycle parking"
   ],
-  parking: [
-    "On-site private parking (subject to confirmed availability and conditions)"
+  guestServices: [
+    "Weekly housekeeping for a fresh, comfortable stay",
+    "Private & express check-in and check-out service",
+    "Local recommendations for Tahiti & Moorea excursions"
   ],
-  rooms: [
-    "Seating area (where provided)",
-    "Private balcony or terrace (where provided)",
-    "Outdoor furniture (where provided)",
-    "Dining table (where provided)",
-    "Fan",
-    "Clothes rack or wardrobe",
-    "Writing desk (where provided)",
-    "Lockbox or safe (where provided)"
-  ],
-  outdoors: [
-    "Mountain scenery",
-    "Private outdoor relaxation space",
-    "Outdoor dining area (where available)"
-  ],
-  dining: [
-    "Breakfast service",
-    "Local and Asian breakfast options",
-    "Sri Lankan meals (where confirmed by the property)"
-  ],
-  services: [
-    "Local sightseeing information",
-    "Assistance with transportation arrangements (where offered)"
+  transportSafety: [
+    "Airport shuttle service to/from Tahiti-Faa'a International Airport (500 m)",
+    "Car and scooter rental assistance",
+    "24/7 CCTV surveillance outside the property & in common areas",
+
   ]
 };
 
 export const amenitiesList = [
-  "Panoramic Mountain Views",
-  "Private Balcony or Terrace",
-  "Complimentary Breakfast Options",
-  "Free Wi-Fi",
-  "On-Site Private Parking",
-  "Attached Bathrooms with Hot Water",
-  "Spacious Family-Friendly Suites",
-  "Electric Kettle & Tea Preparation",
-  "Warm Local Sri Lankan Hospitality"
+  "Self-Catering Apartments with Air Conditioning & Private Bathrooms",
+  "Kitchenette in Each Apartment for Simple Meals",
+  "Tropical Garden with Outdoor Seating & Lounging Spaces",
+  "Free High-Speed Wi-Fi Throughout the Property",
+  "Free Private On-Site Parking & Bicycle Parking",
+  "500 m (about a 7-minute walk) from Tahiti-Faa'a International Airport",
+  "Easy Access to Papeete Town Center & Tahiti's West Coast",
+  "Weekly Housekeeping & Express Check-In / Check-Out",
+  "24/7 CCTV Security, Key Access & Airport Shuttle Assistance"
 ];
 
 export const experiences = [
   {
-    id: "ella-rock",
-    title: "Ella Rock Hiking",
-    description: "Discover a popular hiking destination known for its scenic hill-country views. Published route distance varies between approx. 2.2 km to 4.6 km depending on the starting trail and route taken.",
-    image: "/images/ella_hiking.jpg",
-    distance: "2.2 – 4.6 km",
-    type: "Hiking & Adventure"
+    id: "tahiti-faa-a-airport",
+    title: "Tahiti-Faa'a International Airport",
+    description: "Just 500 m from the apartments — about a 7-minute walk — making arrivals and departures effortless.",
+    image: "/images/tahiti_faaa_airport.webp",
+    distance: "500 m (~7-min walk)",
+    type: "International Airport",
   },
   {
-    id: "ravanas-cave",
-    title: "Ravana's Cave",
-    description: "Explore a well-known local cave steeped in regional history and legends, situated in the hills near the Karandagolla area.",
-    image: "/images/Kithal-Ella-Falls-4.jpg",
-    distance: "Approx. 3.1 km",
-    type: "History & Legend"
+    id: "papeete-town-center",
+    title: "Papeete Town Center",
+    description: "Discover the capital's waterfront, shops, cafés, and restaurants a short drive from Faa'a.",
+    image: "/images/papeete_town_marina.webp",
+    distance: "~7 km (12-min drive)",
   },
   {
-    id: "demodara-nine-arch-bridge",
-    title: "Demodara Nine Arch Bridge",
-    description: "Visit the iconic colonial-era railway bridge surrounded by lush green tea valleys, one of the most celebrated landmarks in the Ella region.",
-    image: "/images/Train_crossing_Nine_Arch_Bridge.jpg",
-    distance: "Approx. 12 km (route verification)",
-    type: "Iconic Landmark"
+    id: "marche-de-papeete",
+    title: "Marché de Papeete",
+    description: "Tahiti's vibrant central market for fresh produce, black pearls, vanilla, and local crafts.",
+    image: "/images/marche_papeete.webp",
+    distance: "~7 km (12-min drive)",
+
   },
   {
-    id: "ella-town",
-    title: "Ella Town Centre & Cafes",
-    description: "Explore restaurants, cafes, shops, and local services. Ella Sun Star Guest House is situated outside the busiest part of Ella in Uva Karandagolla, with local transport convenient for travel.",
-    image: "/images/ella_centre.jpg",
-    distance: "Short transport ride",
-    type: "Town & Dining"
+    id: "vaima-shopping-center",
+    title: "Vaima Shopping Center",
+    description: "Shops, restaurants, and duty-free boutiques in the heart of Papeete.",
+    image: "/images/vaima_shopping.webp",
+    distance: "~7 km (12-min drive)",
+
   },
   {
-    id: "ella-spice-garden",
-    title: "Ella Spice Garden",
-    description: "Discover native spices, Sri Lankan culinary herbs, and informative garden tours showcasing the agricultural heritage of the hill country.",
-    image: "/images/cooking_classes.jpg",
-    distance: "Route verification pending",
-    type: "Nature & Culture"
+    id: "point-venus",
+    title: "Point Venus, Mahina",
+    description: "Historic lighthouse site and black sand beach on Tahiti's north-east coast.",
+    image: "/images/pointe_venus.webp",
+    distance: "~20 km (30-min drive)",
+
   },
   {
-    id: "ella-railway-station",
-    title: "Ella Railway Station",
-    description: "Access Sri Lanka's renowned scenic railway network connecting Ella through the misty mountains, tea estates, and highland passes.",
-    image: "/images/ella_railway_station.jpg",
-    distance: "Town Centre Rail Link",
-    type: "Scenic Railway"
-  },
-  {
-    id: "ravana-falls",
-    title: "Ravana Falls",
-    description: "Admire one of Sri Lanka's most celebrated waterfalls cascading over steep rocks, easily accessible along the scenic valley road below Ella.",
-    image: "/images/Kithal-Ella-Falls-4.jpg",
-    distance: "Scenic Valley Route",
-    type: "Waterfalls & Nature"
-  },
-  {
-    id: "little-adams-peak",
-    title: "Little Adam's Peak",
-    description: "A rewarding, accessible hike through green tea estates opening into sweeping panoramic views over the Ella Gap and mountain ranges.",
-    image: "/images/Little_Adams_Peak.jpg",
-    distance: "Nearby Scenic Trail",
-    type: "Panoramas & Trails"
+    id: "fautaua-waterfall",
+    title: "Fautaua Waterfall",
+    description: "A scenic hike through a lush Tahitian valley to one of the island's most impressive waterfalls.",
+    image: "/images/fautaua_waterfall.webp",
+    distance: "~12 km (20-min drive)",
+
   }
 ];
 
-export const gallery = [
-  { src: "/images/ella_sun_star_exterior.jpg", alt: "Mountain-view exterior of Ella Sun Star Guest House in Uva Karandagolla, Ella", category: "Property" },
-  { src: "/images/ella_sun_star_balcony.jpg", alt: "Private balcony overlooking the green hills of Ella at Ella Sun Star Guest House", category: "Property" },
-  { src: "/images/junior_suite_mountain_view.jpg", alt: "Junior suite with King and Queen beds at Ella Sun Star Guest House", category: "Rooms" },
-  { src: "/images/deluxe_family_room.jpg", alt: "Comfortable Family Room accommodation at Ella Sun Star Guest House", category: "Rooms" },
-  { src: "/images/sun_star_bathroom.png", alt: "Private attached bathroom with hot-water shower at Ella Sun Star Guest House", category: "Rooms" },
-  { src: "/images/cooking_classes.jpg", alt: "Breakfast served at Ella Sun Star Guest House in Ella, Sri Lanka", category: "Dining" },
-  { src: "/images/Train_crossing_Nine_Arch_Bridge.jpg", alt: "Train crossing Demodara Nine Arch Bridge near Ella", category: "Experiences" },
-  { src: "/images/Little_Adams_Peak.jpg", alt: "Panoramic view from Little Adam's Peak near Ella, Sri Lanka", category: "Views" },
-  { src: "/images/tea_plantations_ella.jpg", alt: "Green hill-country tea plantation scenery around Ella", category: "Views" },
-  { src: "/images/Kithal-Ella-Falls-4.jpg", alt: "Ravana Falls scenic attraction in the Ella area", category: "Views" },
-  { src: "/images/ella_railway_station.jpg", alt: "Historic Ella Railway Station in Sri Lanka", category: "Experiences" },
-  { src: "/images/ella_centre.jpg", alt: "Ella town center with local dining and cafes", category: "Experiences" }
+export interface GalleryItem {
+  id: string;
+  src: string;
+  alt: string;
+  caption: string;
+  category: string;
+  featured?: boolean;
+}
+
+export const gallery: GalleryItem[] = [
+  {
+    id: "property-exterior",
+    src: "/images/secret_bay_exterior.webp",
+    alt: "Tropical exterior and garden approach of L'Escale Vanille surrounded by palm trees in Fa'a'ā, Tahiti",
+    caption: "Property Exterior & Tropical Setting",
+    category: "Property & Exterior",
+    featured: true,
+  },
+  {
+    id: "studio-bedroom",
+    src: "/images/secret_bay_double_room.webp",
+    alt: "Double bed and bright garden-facing window inside the Self-Catering Studio Apartment at L'Escale Vanille",
+    caption: "Studio Apartment — Bedroom",
+    category: "Studio Apartment",
+  },
+  {
+    id: "one-bedroom-layout",
+    src: "/images/secret_bay_family_room.webp",
+    alt: "One-Bedroom Holiday Apartment featuring sleeping arrangements for up to four guests at L'Escale Vanille",
+    caption: "One-Bedroom Apartment — Sleeping Area",
+    category: "One-Bedroom Apartment",
+  },
+  {
+    id: "private-bathroom",
+    src: "/images/secret_bay_bathroom.webp",
+    alt: "Private en-suite bathroom with hot-water shower, vanity, and fresh towels at L'Escale Vanille",
+    caption: "Private Apartment Bathroom",
+    category: "Facilities & Amenities",
+  },
+  {
+    id: "private-kitchenette",
+    src: "/images/secret_bay_kitchen.webp",
+    alt: "Practical self-catering kitchenette and dining space equipped for simple meals at L'Escale Vanille",
+    caption: "Self-Catering Kitchenette & Dining",
+    category: "Facilities & Amenities",
+  },
+  {
+    id: "covered-walkway",
+    src: "/images/secret_bay_balcony.webp",
+    alt: "Covered outdoor terrace walkway framed by lush greenery overlooking the calm residential grounds",
+    caption: "Covered Outdoor Terrace",
+    category: "Property & Exterior",
+  },
+  {
+    id: "tropical-garden",
+    src: "/images/secret_bay_garden.webp",
+    alt: "Shaded tropical garden and outdoor seating area surrounded by palms at L'Escale Vanille",
+    caption: "Tropical Garden & Seating",
+    category: "Property & Exterior",
+  },
+  {
+    id: "tahiti-point-venus",
+    src: "/images/pointe_venus.webp",
+    alt: "Historic lighthouse overlooking the black-sand beach and bay at Point Venus in Mahina, Tahiti",
+    caption: "Point Venus, Mahina — Tahiti Coast",
+    category: "Tahiti Experiences",
+    featured: true,
+  },
+  {
+    id: "tahiti-papeete-waterfront",
+    src: "/images/papeete_town_marina.webp",
+    alt: "Papeete waterfront and marina framed by green volcanic hills in Tahiti, French Polynesia",
+    caption: "Papeete Town Center & Waterfront",
+    category: "Tahiti Experiences",
+  },
+  {
+    id: "tahiti-marche-papeete",
+    src: "/images/marche_papeete.webp",
+    alt: "Vendors and visitors exploring produce, vanilla, and local crafts inside Marché de Papeete",
+    caption: "Marché de Papeete",
+    category: "Tahiti Experiences",
+  },
+  {
+    id: "tahiti-vaima-shopping",
+    src: "/images/vaima_shopping.webp",
+    alt: "Vaima Shopping Center arcade with shops and cafés in central Papeete, Tahiti",
+    caption: "Vaima Shopping Center, Papeete",
+    category: "Tahiti Experiences",
+  },
+  {
+    id: "tahiti-fautaua-waterfall",
+    src: "/images/fautaua_waterfall.webp",
+    alt: "Fautaua Waterfall plunging down a lush green volcanic cliffside in Tahiti, French Polynesia",
+    caption: "Fautaua Waterfall Valley",
+    category: "Tahiti Experiences",
+  },
 ];
 
 export const reviews = [
   {
-    name: "Verified Traveler",
-    location: "Booking.com Review",
+    name: "Clean & Comfortable Apartments",
+    location: "Google Guest Review",
     rating: 5,
-    score: "10/10",
-    text: "The mountain views from our private balcony were absolutely stunning! The suite was spacious, spotlessly clean, and having both a King and Queen bed was perfect for our stay. The host was exceptionally warm and helpful, and breakfast in the morning was fresh and delicious. A peaceful gem outside the busy town center."
+    score: "5.0 / 5.0 Star Stay",
+    text: "Well-maintained, exceptionally clean apartments with reliable air conditioning and spotless private bathrooms. Everything felt fresh, welcoming, and thoughtfully prepared after a long flight to Tahiti."
   },
   {
-    name: "Hill Country Explorer",
-    location: "Airbnb Guest Review",
+    name: "Quiet Yet Convenient Location",
+    location: "Google Guest Review",
     rating: 5,
-    score: "Superhost Stay",
-    text: "Ella Sun Star Guest House in Uva Karandagolla was a wonderful place to relax. Peaceful hillside setting, comfortable beds, reliable hot water, and helpful guidance for visiting Ravana's Cave, Ella Rock, and the Nine Arch Bridge. Truly welcoming Sri Lankan hospitality!"
+    score: "Perfect Location Near the Airport",
+    text: "Tucked in a quiet residential area of Faa'a, yet only 500 m from Tahiti-Faa'a International Airport. The perfect balance between peaceful rest and travel convenience."
   },
   {
-    name: "Family Stay",
-    location: "Booking.com Review",
+    name: "Warm & Attentive Hosts",
+    location: "Google Guest Review",
     rating: 5,
-    score: "10/10 Exceptional",
-    text: "Clean, quiet, and comfortable rooms with wonderful green mountain views. The host went out of his way to make sure we had everything we needed and helped arrange local transport. We loved sitting on the terrace with Ceylon tea every evening."
+    score: "Attentive & Caring Hosts",
+    text: "Francky and Tevahine are incredibly attentive, kind, and helpful, making our Tahiti stay completely effortless. From local tips to airport transfers, staying at L'Escale Vanille felt like visiting family."
   }
 ];
 
 export const propertyDetails = {
-  name: "Ella Sun Star Guest House",
-  altName: "Sun Star - Ella Hotel",
-  category: "3-star guest house / boutique bed-and-breakfast",
-  starRating: 3,
-  address: "12th Mile Post, Uva Karandagolla, Ella, Sri Lanka",
-  phone: "+94 77 426 0499",
-  phoneRaw: "+94774260499",
-  country: "Sri Lanka",
-  currency: "Sri Lankan Rupees (LKR / Rs.)",
-  googleSearchUrl: "https://www.google.com/search?kgmid=%2Fg%2F11zhn4frx2",
-  bookingUrl: "https://www.booking.com/hotel/lk/sun-star-guest-house.html",
-  agodaUrl: "https://www.agoda.com/sun-star-guest-house/hotel/ella-lk.html",
-  airbnbUrl: "https://www.airbnb.com/rooms/1514239694655668643",
-  whatsAppUrl: "https://wa.me/94774260499"
+  name: "L'Escale Vanille - 500m de l'aéroport",
+  altName: "L'Escale Vanille Faa'a Tahiti",
+  tagline: "Self-catering holiday apartments in Faa'a, Tahiti — just 500 m from Tahiti-Faa'a International Airport",
+  propertyType: "Self-Catering Holiday Apartments (License 4801DTO-MT)",
+  totalRooms: 2,
+  rating: "8.2/10 'Very Good' across 184 reviews on Booking.com (9.3/10 Staff, 9.1/10 Location), 4.7/5 on Google Hotels",
+  phone: "+689 89 73 55 76",
+  phoneRaw: "+68989735576",
+  phoneDigits: "68989735576",
+  whatsAppUrl: "https://wa.me/68989735576",
+  address: "2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia",
+  shortAddress: "2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia",
+  locality: "2 Aroa Aline",
+  city: "Faa'a",
+  region: "Tahiti, French Polynesia",
+  postalCode: "98702",
+  country: "French Polynesia",
+  googleMapsDirectionsUrl: "https://www.google.com/maps/search/?api=1&query=2+Aroa+Aline+98702+Faa%27a+Tahiti+French+Polynesia",
+  checkIn: "Flexible – on request",
+  checkOut: "Flexible – on request",
+  languages: "English and French",
+  houseRules: [
+    "No minimum age for check-in",
+    "Strictly no bachelor/bachelorette or loud parties",
+    "Non-smoking apartments (designated outdoor smoking areas provided)",
+    "Pets allowed upon request (additional charges may apply)",
+    "Quiet residential atmosphere — please respect fellow travelers and neighbors",
+    "Free private on-site parking and bicycle parking"
+  ]
 };
