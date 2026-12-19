@@ -38,6 +38,7 @@ yarn-error.log*
 # env files (commit .env.example template only)
 .env*
 !.env.example
+.dev.vars*
 
 # vercel
 .vercel

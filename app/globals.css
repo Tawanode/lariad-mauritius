@@ -1,8 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant data-open (&:where([data-open], [data-state="open"]));
+@custom-variant data-closed (&:where([data-closed], [data-state="closed"]));
 
 @theme inline {
   --color-background: var(--background);

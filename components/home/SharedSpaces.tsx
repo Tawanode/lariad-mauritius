@@ -7,7 +7,7 @@ const advantages = [
     title: "Convenient Airport Location",
     description:
       "Set just 500 metres from Tahiti-Faa'a International Airport, our accommodation in Fa'a'ā lets you step off your flight and settle in within minutes—ideal for late arrivals and early island departures.",
-    image: "/images/tahiti_faaa_airport.png",
+    image: "/images/tahiti_faaa_airport.webp",
     alt: "Aerial view of Tahiti-Faa'a International Airport and coastal lagoon near L'Escale Vanille",
     href: "/experiences",
     linkLabel: "Plan Your Arrival",

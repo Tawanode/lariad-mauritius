@@ -121,6 +121,30 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.current_admin_role\(\)\s+from\s+public/i);
     assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.is_active_admin\(\)\s+from\s+public/i);
     assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.has_property_access\(uuid\)\s+from\s+public/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.can_publish_content\(\)\s+from\s+public/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.can_access_storage_path\(text\)\s+from\s+public/i);
     assert.match(combined, /revoke\s+all\s+on\s+function\s+private\.publish_cms_page\(uuid,\s*text\)\s+from\s+public/i);
+  });
+
+  it("includes explicit least-privilege grants and column exclusions for anon", () => {
+    assert.match(combined, /grant\s+usage\s+on\s+schema\s+public\s+to\s+anon,\s*authenticated/i);
+    assert.match(combined, /revoke\s+all\s+on\s+all\s+tables\s+in\s+schema\s+public\s+from\s+anon/i);
+    // Verify smoobu_account_id is NOT granted to anon on properties
+    const propertiesGrantMatch = combined.match(
+      /grant\s+select\s*\(([\s\S]*?)\)\s*on\s+public\.properties\s+to\s+anon/i
+    );
+    assert.ok(propertiesGrantMatch, "Missing column-level anon SELECT grant on properties");
+    assert.equal(/smoobu_account_id/i.test(propertiesGrantMatch[1]), false);
+    assert.equal(/archived_at/i.test(propertiesGrantMatch[1]), false);
+
+    // Verify draft_title / draft_description are NOT granted to anon on seo_metadata
+    const seoGrantMatch = combined.match(
+      /grant\s+select\s*\(([\s\S]*?)\)\s*on\s+public\.seo_metadata\s+to\s+anon/i
+    );
+    assert.ok(seoGrantMatch, "Missing column-level anon SELECT grant on seo_metadata");
+    assert.equal(/draft_title|draft_description/i.test(seoGrantMatch[1]), false);
+
+    // Verify public-media writes require publish permission
+    assert.match(combined, /bucket_id\s*=\s*'public-media'\s+and\s+private\.can_publish_content\(\)/i);
   });
 });
