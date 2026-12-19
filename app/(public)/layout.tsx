@@ -2,80 +2,78 @@ import { SmoothScroll } from "@/components/global/SmoothScroll";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingCTA from "@/components/global/FloatingCTA";
+import { getSiteUrl } from "@/lib/env";
+import {
+  getPrimaryPublishedProperty,
+  getPublishedBrandSettings,
+  getPublishedNavigation,
+} from "@/lib/repositories";
 
-const lodgingJsonLd = {
-  "@context": "https://schema.org",
-  "@type": ["LodgingBusiness", "Apartment"],
-  "name": "L'Escale Vanille - 500m de l'aéroport",
-  "alternateName": "L'Escale Vanille Faa'a Tahiti",
-  "description":
-    "Self-catering holiday apartments in Faa'a, Tahiti, French Polynesia, located just 500 m (about a 7-minute walk) from Tahiti-Faa'a International Airport. Run by hosts Francky and Tevahine, the property offers air-conditioned apartments with private bathrooms and kitchenettes, free Wi-Fi, free private on-site parking, and a tropical garden. Licence 4801DTO-MT.",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "2 Aroa Aline",
-    "addressLocality": "Faa'a",
-    "addressRegion": "Tahiti",
-    "postalCode": "98702",
-    "addressCountry": "PF",
-  },
-  "telephone": "+68989735576",
-  "image": "/images/lescale-vanille-exterior.webp",
-  "amenityFeature": [
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Air conditioning",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Private bathroom",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Self-catering kitchenette",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Free Wi-Fi",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Free private on-site parking",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Bicycle parking",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Weekly housekeeping",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Tropical garden & outdoor seating",
-      "value": true,
-    },
-    {
-      "@type": "LocationFeatureSpecification",
-      "name": "Airport shuttle service",
-      "value": true,
-    },
-  ],
-  "hasMap":
-    "https://www.google.com/maps/search/?api=1&query=2+Aroa+Aline+98702+Faa%27a+Tahiti+French+Polynesia",
-};
+export const dynamic = "force-dynamic";
 
-export default function PublicLayout({
+export default async function PublicLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const [navigation, brand, primaryProperty] = await Promise.all([
+    getPublishedNavigation(),
+    getPublishedBrandSettings(),
+    getPrimaryPublishedProperty(),
+  ]);
+
+  const siteUrl = getSiteUrl().origin;
+  const fullAddress = primaryProperty
+    ? [
+        primaryProperty.addressLine,
+        [primaryProperty.postalCode, primaryProperty.city]
+          .filter(Boolean)
+          .join(" "),
+        primaryProperty.region,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia";
+
+  const lodgingJsonLd = {
+    "@context": "https://schema.org",
+    "@type": ["LodgingBusiness", "Apartment"],
+    name: primaryProperty?.legalName ?? brand.siteName,
+    url: siteUrl,
+    description:
+      primaryProperty?.fullDescription ??
+      primaryProperty?.shortDescription ??
+      brand.tagline,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: primaryProperty?.addressLine ?? "2 Aroa Aline",
+      addressLocality: primaryProperty?.city ?? "Faa'a",
+      addressRegion: primaryProperty?.region ?? "Tahiti",
+      postalCode: primaryProperty?.postalCode ?? "98702",
+      addressCountry: primaryProperty?.countryCode ?? "PF",
+    },
+    ...(primaryProperty?.phone ? { telephone: primaryProperty.phone } : {}),
+    ...(primaryProperty?.heroImage
+      ? {
+          image: primaryProperty.heroImage.url.startsWith("http")
+            ? primaryProperty.heroImage.url
+            : `${siteUrl}${primaryProperty.heroImage.url}`,
+        }
+      : {}),
+    ...(primaryProperty?.amenities && primaryProperty.amenities.length > 0
+      ? {
+          amenityFeature: primaryProperty.amenities.map((amenity) => ({
+            "@type": "LocationFeatureSpecification",
+            name: amenity.name,
+            value: true,
+          })),
+        }
+      : {}),
+    ...(primaryProperty?.googleMapsUrl
+      ? { hasMap: primaryProperty.googleMapsUrl }
+      : {}),
+  };
+
   return (
     <>
       <script
@@ -83,9 +81,18 @@ export default function PublicLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(lodgingJsonLd) }}
       />
       <SmoothScroll>
-        <Navbar />
+        <Navbar
+          navLinks={navigation.header}
+          propertyAddress={fullAddress}
+          brandName={brand.brandName}
+        />
         <main className="flex-grow flex flex-col">{children}</main>
-        <Footer />
+        <Footer
+          exploreLinks={navigation.footerExplore}
+          legalLinks={navigation.footerLegal}
+          brand={brand}
+          primaryProperty={primaryProperty}
+        />
         <FloatingCTA />
       </SmoothScroll>
     </>

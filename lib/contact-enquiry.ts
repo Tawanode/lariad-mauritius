@@ -1,15 +1,20 @@
 export type EnquiryType = "accommodation" | "general";
 
-export type RoomOptionId =
-  | "studio-apartment"
-  | "one-bedroom-apartment"
-  | "help-me-choose";
+export type RoomOptionId = string;
 
 export interface RoomOption {
   id: RoomOptionId;
   name: string;
   label: string;
   maxGuests: number;
+}
+
+export interface PropertyEnquiryOption {
+  slug: string;
+  name: string;
+  phone: string;
+  phoneDigits: string;
+  rooms: RoomOption[];
 }
 
 export interface ContactEnquiryInput {
@@ -94,6 +99,102 @@ export function buildRoomOptionsFromData(
       maxGuests: 4,
     },
   ];
+}
+
+export function buildRoomOptionsForProperty(
+  roomItems: ReadonlyArray<{ slug: string; name: string; maxGuests: number }>
+): RoomOption[] {
+  const maxAcrossProperty = roomItems.reduce(
+    (max, room) => (room.maxGuests > max ? room.maxGuests : max),
+    4
+  );
+
+  const options: RoomOption[] = roomItems.map((room) => ({
+    id: room.slug,
+    name: room.name,
+    label: `${room.name} (up to ${room.maxGuests} ${room.maxGuests === 1 ? "guest" : "guests"})`,
+    maxGuests: room.maxGuests,
+  }));
+
+  options.push({
+    id: "help-me-choose",
+    name: "Help Me Choose",
+    label: "Help Me Choose (not sure yet)",
+    maxGuests: maxAcrossProperty,
+  });
+
+  return options;
+}
+
+/**
+ * Strictly validates `?property=` and `?room=` query parameters against published
+ * properties. Rejects cross-property room mismatches cleanly without leaking drafts.
+ */
+export function resolvePropertyAndRoomSelection(
+  properties: ReadonlyArray<PropertyEnquiryOption>,
+  propertyParam: string | null | undefined,
+  roomParam: string | null | undefined
+): {
+  propertySlug: string;
+  roomId: RoomOptionId;
+  roomMismatchRejected: boolean;
+} {
+  const defaultProperty = properties[0];
+  if (!defaultProperty) {
+    return {
+      propertySlug: "lescale-vanille",
+      roomId: resolveInitialRoomId(roomParam ?? null),
+      roomMismatchRejected: false,
+    };
+  }
+
+  const normalizedProp = propertyParam?.trim().toLowerCase() ?? "";
+  const matchedProperty = normalizedProp
+    ? properties.find((p) => p.slug.toLowerCase() === normalizedProp) ?? defaultProperty
+    : defaultProperty;
+
+  const normalizedRoom = roomParam?.trim().toLowerCase() ?? "";
+  if (!normalizedRoom) {
+    return {
+      propertySlug: matchedProperty.slug,
+      roomId: "help-me-choose",
+      roomMismatchRejected: false,
+    };
+  }
+
+  const exactRoom = matchedProperty.rooms.find(
+    (r) => r.id.toLowerCase() === normalizedRoom
+  );
+  if (exactRoom) {
+    return {
+      propertySlug: matchedProperty.slug,
+      roomId: exactRoom.id,
+      roomMismatchRejected: false,
+    };
+  }
+
+  // Only allow fuzzy fallback when the room is not explicitly claimed by another property
+  const claimedByOther = properties.some(
+    (p) =>
+      p.slug !== matchedProperty.slug &&
+      p.rooms.some((r) => r.id.toLowerCase() === normalizedRoom)
+  );
+  if (claimedByOther) {
+    return {
+      propertySlug: matchedProperty.slug,
+      roomId: "help-me-choose",
+      roomMismatchRejected: true,
+    };
+  }
+
+  const partialRoom = matchedProperty.rooms.find(
+    (r) => r.id !== "help-me-choose" && r.id.toLowerCase().includes(normalizedRoom)
+  );
+  return {
+    propertySlug: matchedProperty.slug,
+    roomId: partialRoom ? partialRoom.id : "help-me-choose",
+    roomMismatchRejected: !partialRoom && normalizedRoom !== "help-me-choose",
+  };
 }
 
 export function resolveInitialRoomId(roomParam: string | null): RoomOptionId {
@@ -263,10 +364,12 @@ export function validateContactEnquiry(
 export function buildWhatsAppEnquiry(
   input: ContactEnquiryInput,
   phoneDigits: string = DEFAULT_WHATSAPP_DIGITS,
-  options: ReadonlyArray<RoomOption> = ROOM_OPTIONS
+  options: ReadonlyArray<RoomOption> = ROOM_OPTIONS,
+  propertyName: string = "L'Escale Vanille"
 ): { message: string; url: string } {
   const cleanDigits =
     phoneDigits.replace(/\D/g, "") || DEFAULT_WHATSAPP_DIGITS;
+  const safePropertyName = propertyName.trim() || "L'Escale Vanille";
 
   const fullName = input.fullName.trim();
   const email = input.email.trim();
@@ -276,7 +379,7 @@ export function buildWhatsAppEnquiry(
   const lines: string[] = [];
 
   if (input.enquiryType === "general") {
-    lines.push("Hello, I have a general enquiry for L'Escale Vanille.");
+    lines.push(`Hello, I have a general enquiry for ${safePropertyName}.`);
     lines.push("");
     lines.push(`Name: ${fullName}`);
     if (email) {
@@ -301,7 +404,7 @@ export function buildWhatsAppEnquiry(
       isValidIsoDate(checkIn) && isValidIsoDate(checkOut) && checkOut > checkIn;
 
     lines.push(
-      "Hello, I would like to enquire about staying at L'Escale Vanille."
+      `Hello, I would like to enquire about staying at ${safePropertyName}.`
     );
     lines.push("");
     lines.push(`Name: ${fullName}`);

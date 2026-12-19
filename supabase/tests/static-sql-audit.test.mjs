@@ -147,4 +147,21 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     // Verify public-media writes require publish permission
     assert.match(combined, /bucket_id\s*=\s*'public-media'\s+and\s+private\.can_publish_content\(\)/i);
   });
+
+  it("enforces Phase 2 media source safety, published-snapshot immutability, global scope isolation, and idempotent seeding", () => {
+    assert.match(combined, /chk_media_assets_source_bucket_visibility/i);
+    assert.match(combined, /storage_path\s+not\s+like\s+'%\.\.%'/i);
+    assert.match(combined, /private\.is_storage_object_referenced_published\s*\(/i);
+    assert.match(combined, /revoke\s+insert,\s*update,\s*delete\s+on[\s\S]*public\.cms_publications/i);
+
+    const seedPath = path.join(
+      MIGRATIONS_DIR,
+      "20261220001100_seed_initial_lescale_vanille_content.sql"
+    );
+    const seedSql = fs.readFileSync(seedPath, "utf8");
+    assert.match(seedSql, /on conflict do nothing/i);
+    assert.equal(/on conflict[\s\S]*do update/i.test(seedSql), false, "Seed migration must not overwrite client edits");
+    assert.equal(/\b(truncate|delete\s+from)\b/i.test(seedSql), false, "Seed migration must be non-destructive");
+    assert.equal(/insert\s+into\s+public\.bookable_units/i.test(seedSql), false, "Seed must not fabricate bookable_units");
+  });
 });

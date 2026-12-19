@@ -15,6 +15,7 @@ export const experiences = [
       "Discover the capital's waterfront, shops, cafés, and restaurants a short drive from Faa'a.",
     image: "/images/papeete_town_marina.webp",
     distance: "~7 km (12-min drive)",
+    type: "Town Center & Waterfront",
   },
   {
     id: "marche-de-papeete",
@@ -23,6 +24,7 @@ export const experiences = [
       "Tahiti's vibrant central market for fresh produce, black pearls, vanilla, and local crafts.",
     image: "/images/marche_papeete.webp",
     distance: "~7 km (12-min drive)",
+    type: "Local Market & Crafts",
   },
   {
     id: "vaima-shopping-center",
@@ -31,6 +33,7 @@ export const experiences = [
       "Shops, restaurants, and duty-free boutiques in the heart of Papeete.",
     image: "/images/vaima_shopping.webp",
     distance: "~7 km (12-min drive)",
+    type: "Shopping & Dining",
   },
   {
     id: "point-venus",
@@ -39,6 +42,7 @@ export const experiences = [
       "Historic lighthouse site and black sand beach on Tahiti's north-east coast.",
     image: "/images/pointe_venus.webp",
     distance: "~20 km (30-min drive)",
+    type: "Lighthouse & Black-Sand Beach",
   },
   {
     id: "fautaua-waterfall",
@@ -47,5 +51,6 @@ export const experiences = [
       "A scenic hike through a lush Tahitian valley to one of the island's most impressive waterfalls.",
     image: "/images/fautaua_waterfall.webp",
     distance: "~12 km (20-min drive)",
+    type: "Valley & Waterfall Hike",
   },
 ];

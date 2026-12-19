@@ -1,5 +1,13 @@
 import type { Metadata } from "next";
 import ContactContent from "@/components/contact/ContactContent";
+import { getPublishedProperties } from "@/lib/repositories";
+import {
+  buildRoomOptionsForProperty,
+  DEFAULT_WHATSAPP_DIGITS,
+  type PropertyEnquiryOption,
+} from "@/lib/contact-enquiry";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -31,64 +39,82 @@ export const metadata: Metadata = {
   },
 };
 
-const contactStructuredData = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "/",
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Contact & Reservations",
-          "item": "/contact",
-        },
-      ],
-    },
-    {
-      "@type": "ContactPage",
-      "name": "Contact & Reservations | L'Escale Vanille, Tahiti",
-      "description":
-        "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
-      "url": "/contact",
-      "mainEntity": {
-        "@type": "LodgingBusiness",
-        "name": "L'Escale Vanille - 500m de l'aéroport",
-        "url": "/",
-        "telephone": "+68989735576",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "2 Aroa Aline",
-          "addressLocality": "Faa'a",
-          "addressRegion": "Tahiti",
-          "postalCode": "98702",
-          "addressCountry": "PF",
-        },
-        "geo": {
-          "@type": "GeoCoordinates",
-          "latitude": -17.5639439,
-          "longitude": -149.6113579,
-        },
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "contactType": "reservations",
-          "telephone": "+68989735576",
-          "availableLanguage": ["English", "French"],
-        },
-        "hasMap":
-          "https://www.google.com/maps/search/?api=1&query=2+Aroa+Aline+98702+Faa%27a+Tahiti+French+Polynesia",
-      },
-    },
-  ],
-};
+export default async function ContactPage() {
+  const { properties } = await getPublishedProperties();
+  const primary = properties[0] ?? null;
 
-export default function ContactPage() {
+  const enquiryProperties: PropertyEnquiryOption[] = properties.map((p) => ({
+    slug: p.slug,
+    name: p.name,
+    phone: p.phone ?? "+689 89 73 55 76",
+    phoneDigits: p.phoneDigits ?? DEFAULT_WHATSAPP_DIGITS,
+    rooms: buildRoomOptionsForProperty(
+      p.rooms.map((r) => ({
+        slug: r.slug,
+        name: r.name,
+        maxGuests: r.maxGuests,
+      }))
+    ),
+  }));
+
+  const contactStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Contact & Reservations",
+            item: "/contact",
+          },
+        ],
+      },
+      {
+        "@type": "ContactPage",
+        name: "Contact & Reservations | L'Escale Vanille, Tahiti",
+        description:
+          "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
+        url: "/contact",
+        mainEntity: {
+          "@type": "LodgingBusiness",
+          name: primary?.legalName ?? "L'Escale Vanille - 500m de l'aéroport",
+          url: "/",
+          telephone: primary?.phone ?? "+68989735576",
+          address: {
+            "@type": "PostalAddress",
+            streetAddress: primary?.addressLine ?? "2 Aroa Aline",
+            addressLocality: primary?.city ?? "Faa'a",
+            addressRegion: primary?.region ?? "Tahiti",
+            postalCode: primary?.postalCode ?? "98702",
+            addressCountry: primary?.countryCode ?? "PF",
+          },
+          ...(primary?.latitude !== null &&
+          primary?.longitude !== null &&
+          primary?.latitude !== undefined &&
+          primary?.longitude !== undefined
+            ? {
+                geo: {
+                  "@type": "GeoCoordinates",
+                  latitude: primary.latitude,
+                  longitude: primary.longitude,
+                },
+              }
+            : {}),
+          contactPoint: {
+            "@type": "ContactPoint",
+            contactType: "reservations",
+            telephone: primary?.phone ?? "+68989735576",
+            availableLanguage: ["English", "French"],
+          },
+          ...(primary?.googleMapsUrl ? { hasMap: primary.googleMapsUrl } : {}),
+        },
+      },
+    ],
+  };
+
   return (
     <>
       <script
@@ -97,7 +123,9 @@ export default function ContactPage() {
           __html: JSON.stringify(contactStructuredData),
         }}
       />
-      <ContactContent />
+      <ContactContent
+        properties={enquiryProperties.length > 0 ? enquiryProperties : undefined}
+      />
     </>
   );
 }

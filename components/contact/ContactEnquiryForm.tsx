@@ -14,17 +14,19 @@ import {
   buildWhatsAppEnquiry,
   getRoomOption,
   getTahitiTodayIso,
-  resolveInitialRoomId,
+  resolvePropertyAndRoomSelection,
   validateContactEnquiry,
   type ContactEnquiryErrorField,
   type ContactEnquiryErrors,
   type ContactEnquiryInput,
   type EnquiryType,
+  type PropertyEnquiryOption,
   type RoomOptionId,
 } from "@/lib/contact-enquiry";
 
 interface ContactEnquiryFormProps {
   initialTodayIso: string;
+  properties?: PropertyEnquiryOption[];
 }
 
 interface PreparedState {
@@ -49,23 +51,58 @@ const INPUT_BASE_CLASS =
 
 export default function ContactEnquiryForm({
   initialTodayIso,
+  properties: propOptionsInput,
 }: ContactEnquiryFormProps) {
   const searchParams = useSearchParams();
-  const roomOptions = useMemo(() => buildRoomOptionsFromData(rooms), []);
+  const propertyOptions = useMemo<PropertyEnquiryOption[]>(() => {
+    if (propOptionsInput && propOptionsInput.length > 0) {
+      return propOptionsInput;
+    }
+    return [
+      {
+        slug: "lescale-vanille",
+        name: "L'Escale Vanille",
+        phone: propertyDetails.phone,
+        phoneDigits: propertyDetails.phoneDigits,
+        rooms: buildRoomOptionsFromData(rooms),
+      },
+    ];
+  }, [propOptionsInput]);
+
+  const initialSelection = useMemo(
+    () =>
+      resolvePropertyAndRoomSelection(
+        propertyOptions,
+        searchParams.get("property"),
+        searchParams.get("room")
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   const [enquiryType, setEnquiryType] =
     useState<EnquiryType>("accommodation");
+  const [selectedPropertySlug, setSelectedPropertySlug] = useState<string>(
+    initialSelection.propertySlug
+  );
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [roomId, setRoomId] = useState<RoomOptionId>(() =>
-    resolveInitialRoomId(searchParams.get("room"))
-  );
+  const [roomId, setRoomId] = useState<RoomOptionId>(initialSelection.roomId);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [adults, setAdults] = useState(2);
   const [childrenCount, setChildrenCount] = useState(0);
   const [message, setMessage] = useState("");
+
+  const selectedProperty = useMemo(
+    () =>
+      propertyOptions.find((p) => p.slug === selectedPropertySlug) ??
+      propertyOptions[0],
+    [propertyOptions, selectedPropertySlug]
+  );
+  const roomOptions = selectedProperty.rooms;
+  const hasMultipleProperties = propertyOptions.length >= 2;
 
   const [errors, setErrors] = useState<ContactEnquiryErrors>({});
   const [prepared, setPrepared] = useState<PreparedState | null>(null);
@@ -144,8 +181,9 @@ export default function ContactEnquiryForm({
 
     const { url } = buildWhatsAppEnquiry(
       input,
-      propertyDetails.phoneDigits,
-      roomOptions
+      selectedProperty.phoneDigits,
+      roomOptions,
+      selectedProperty.name
     );
 
     const popup = window.open(url, "_blank", "noopener,noreferrer");
@@ -388,6 +426,44 @@ export default function ContactEnquiryForm({
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {hasMultipleProperties && (
+                <div className="space-y-1.5 md:col-span-2">
+                  <label
+                    htmlFor="contact-property"
+                    className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
+                  >
+                    Property
+                  </label>
+                  <select
+                    id="contact-property"
+                    name="propertySlug"
+                    value={selectedPropertySlug}
+                    onChange={(e) => {
+                      const nextSlug = e.target.value;
+                      setSelectedPropertySlug(nextSlug);
+                      const nextProp = propertyOptions.find(
+                        (p) => p.slug === nextSlug
+                      );
+                      if (
+                        nextProp &&
+                        !nextProp.rooms.some((r) => r.id === roomId)
+                      ) {
+                        setRoomId("help-me-choose");
+                      }
+                      clearFieldError("guests");
+                      setPrepared(null);
+                    }}
+                    className={`${INPUT_BASE_CLASS} border-[#D9CEB8] pr-8`}
+                  >
+                    {propertyOptions.map((prop) => (
+                      <option key={prop.slug} value={prop.slug}>
+                        {prop.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="space-y-1.5 md:col-span-2">
                 <label
                   htmlFor="contact-room"
@@ -697,11 +773,11 @@ export default function ContactEnquiryForm({
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
               <a
-                href={`tel:${propertyDetails.phoneRaw}`}
+                href={`tel:${selectedProperty.phone.replace(/[^\d+]/g, "")}`}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-[4px] border border-[#263E32]/45 hover:border-[#263E32] px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F5EE]"
               >
                 <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>{propertyDetails.phone}</span>
+                <span>{selectedProperty.phone}</span>
               </a>
             </div>
           </div>

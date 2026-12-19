@@ -9,6 +9,9 @@ import PropertyGallery from "@/components/home/PropertyGallery";
 import GuestReviews from "@/components/home/GuestReviews";
 import HomepageFAQ from "@/components/home/HomepageFAQ";
 import FinalCTA from "@/components/home/FinalCTA";
+import { getPrimaryPublishedProperty } from "@/lib/repositories";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -40,13 +43,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Home() {
+export default async function Home() {
+  const primaryProperty = await getPrimaryPublishedProperty();
+
   return (
     <div className="flex flex-col w-full">
       <Hero />
       <Highlights />
       <WelcomeStory />
-      <RoomsPreview />
+      <RoomsPreview
+        rooms={primaryProperty?.rooms}
+        propertySlug={primaryProperty?.slug ?? "lescale-vanille"}
+      />
       <SharedSpaces />
       <LocalFlavors />
       <PropertyGallery />

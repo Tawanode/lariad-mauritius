@@ -1,8 +1,70 @@
 import Link from "next/link";
 import { Palmtree, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
 import { propertyDetails } from "@/data/content";
+import type {
+  PublicBrandSettings,
+  PublicNavigationItem,
+  PublicPropertyCard,
+} from "@/types/domain";
 
-export default function Footer() {
+const DEFAULT_EXPLORE_LINKS: PublicNavigationItem[] = [
+  { label: "Home", href: "/" },
+  { label: "Our Properties", href: "/properties" },
+  { label: "Rooms & Accommodation", href: "/rooms" },
+  { label: "Island Experiences", href: "/experiences" },
+  { label: "Gallery", href: "/gallery" },
+  { label: "About", href: "/about" },
+  { label: "Contact", href: "/contact" },
+];
+
+const DEFAULT_LEGAL_LINKS: PublicNavigationItem[] = [
+  { label: "About", href: "/about" },
+  { label: "Accommodation", href: "/rooms" },
+  { label: "Experiences", href: "/experiences" },
+  { label: "Contact & Policies", href: "/contact" },
+];
+
+interface FooterProps {
+  exploreLinks?: PublicNavigationItem[];
+  legalLinks?: PublicNavigationItem[];
+  brand?: PublicBrandSettings;
+  primaryProperty?: PublicPropertyCard | null;
+}
+
+export default function Footer({
+  exploreLinks,
+  legalLinks,
+  brand,
+  primaryProperty,
+}: FooterProps = {}) {
+  const resolvedExplore =
+    exploreLinks && exploreLinks.length > 0 ? exploreLinks : DEFAULT_EXPLORE_LINKS;
+  const resolvedLegal =
+    legalLinks && legalLinks.length > 0 ? legalLinks : DEFAULT_LEGAL_LINKS;
+  const brandName = brand?.brandName ?? "L'Escale Vanille";
+  const siteName = brand?.siteName ?? propertyDetails.name;
+  const propertyType = brand?.propertyType ?? propertyDetails.propertyType;
+  const languages = brand?.languagesLabel ?? propertyDetails.languages;
+  const tagline =
+    brand?.tagline ??
+    "Self-catering holiday apartments in Fa'a'ā, Tahiti — 500 metres from Tahiti-Faa'a International Airport.";
+
+  const addressText = primaryProperty
+    ? [
+        primaryProperty.addressLine,
+        [primaryProperty.postalCode, primaryProperty.city]
+          .filter(Boolean)
+          .join(" "),
+        primaryProperty.region,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : propertyDetails.shortAddress;
+  const phone = primaryProperty?.phone ?? propertyDetails.phone;
+  const phoneRaw = phone.replace(/[^\d+]/g, "");
+  const whatsAppUrl = primaryProperty?.whatsAppUrl ?? propertyDetails.whatsAppUrl;
+  const directionsUrl =
+    primaryProperty?.googleMapsUrl ?? propertyDetails.googleMapsDirectionsUrl;
 
   return (
     <footer className="bg-[#263E32] text-[#F8F5EE] py-14 md:py-16">
@@ -16,14 +78,14 @@ export default function Footer() {
             >
               <Palmtree className="w-6 h-6 text-[#E6D4B7] shrink-0" aria-hidden="true" />
               <span className="font-display text-2xl font-medium tracking-[0.02em] text-[#F8F5EE]">
-                L&apos;Escale Vanille
+                {brandName}
               </span>
             </Link>
             <p className="font-button text-sm text-[#F8F5EE]/80 leading-[1.68] max-w-xs">
-              Self-catering holiday apartments in Fa&apos;a&apos;ā, Tahiti &mdash; 500 metres from Tahiti-Faa&apos;a International Airport.
+              {tagline}
             </p>
             <p className="font-button text-xs text-[#E6D4B7]/90">
-              {propertyDetails.propertyType}
+              {propertyType}
             </p>
           </div>
 
@@ -33,54 +95,16 @@ export default function Footer() {
               Explore
             </h3>
             <ul className="space-y-2.5 font-button text-sm text-[#F8F5EE]/85">
-              <li>
-                <Link
-                  href="/"
-                  className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
-                >
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/rooms"
-                  className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
-                >
-                  Rooms &amp; Accommodation
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/experiences"
-                  className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
-                >
-                  Island Experiences
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/gallery"
-                  className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
-                >
-                  Gallery
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/about"
-                  className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
-                >
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/contact"
-                  className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
-                >
-                  Contact
-                </Link>
-              </li>
+              {resolvedExplore.map((item) => (
+                <li key={item.href + item.label}>
+                  <Link
+                    href={item.href}
+                    className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
 
@@ -93,34 +117,34 @@ export default function Footer() {
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#E6D4B7] shrink-0 mt-1" aria-hidden="true" />
                 <span className="leading-relaxed">
-                  {propertyDetails.name}
+                  {siteName}
                   <br />
-                  {propertyDetails.shortAddress}
+                  {addressText}
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#E6D4B7] shrink-0" aria-hidden="true" />
                 <a
-                  href={`tel:${propertyDetails.phoneRaw}`}
+                  href={`tel:${phoneRaw}`}
                   className="hover:text-[#E6D4B7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
                 >
-                  {propertyDetails.phone}
+                  {phone}
                 </a>
               </div>
               <div className="flex items-center gap-2.5">
                 <MessageCircle className="w-4 h-4 text-[#E6D4B7] shrink-0" aria-hidden="true" />
                 <a
-                  href={propertyDetails.whatsAppUrl}
+                  href={whatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-[#E6D4B7] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
                 >
-                  WhatsApp: {propertyDetails.phone}
+                  WhatsApp: {phone}
                 </a>
               </div>
               <div>
                 <a
-                  href={propertyDetails.googleMapsDirectionsUrl}
+                  href={directionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#E6D4B7] hover:underline inline-flex items-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
@@ -155,7 +179,7 @@ export default function Footer() {
               </Link>
             </div>
             <p className="font-button text-xs text-[#F8F5EE]/65">
-              Languages spoken: {propertyDetails.languages}
+              Languages spoken: {languages}
             </p>
           </div>
         </div>
@@ -163,21 +187,18 @@ export default function Footer() {
         {/* Bottom Row */}
         <div className="mt-12 pt-6 border-t border-[#E6D4B7]/15 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-button text-[#F8F5EE]/70">
           <p>
-            &copy; {new Date().getFullYear()} {propertyDetails.name}. All rights reserved.
+            &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
           </p>
           <div className="flex flex-wrap justify-center gap-6">
-            <Link href="/about" className="hover:text-[#E6D4B7] transition-colors">
-              About
-            </Link>
-            <Link href="/rooms" className="hover:text-[#E6D4B7] transition-colors">
-              Accommodation
-            </Link>
-            <Link href="/experiences" className="hover:text-[#E6D4B7] transition-colors">
-              Experiences
-            </Link>
-            <Link href="/contact" className="hover:text-[#E6D4B7] transition-colors">
-              Contact &amp; Policies
-            </Link>
+            {resolvedLegal.map((item) => (
+              <Link
+                key={item.href + item.label}
+                href={item.href}
+                className="hover:text-[#E6D4B7] transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
           </div>
         </div>
       </div>

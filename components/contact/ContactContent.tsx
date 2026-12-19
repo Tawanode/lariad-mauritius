@@ -15,7 +15,10 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { propertyDetails } from "@/data/content";
-import { getTahitiTodayIso } from "@/lib/contact-enquiry";
+import {
+  getTahitiTodayIso,
+  type PropertyEnquiryOption,
+} from "@/lib/contact-enquiry";
 import ContactEnquiryForm from "@/components/contact/ContactEnquiryForm";
 import ContactLocationMap from "@/components/contact/ContactLocationMap";
 import ContactFAQ from "@/components/contact/ContactFAQ";
@@ -63,7 +66,11 @@ const POLICIES = [
   },
 ];
 
-export default function ContactContent() {
+export default function ContactContent({
+  properties,
+}: {
+  properties?: PropertyEnquiryOption[];
+} = {}) {
   const initialTodayIso = getTahitiTodayIso();
 
   return (
@@ -224,7 +231,10 @@ export default function ContactContent() {
               <div className="bg-white rounded-[6px] border border-[#E6D4B7]/85 p-8 md:p-10 min-h-[420px]" />
             }
           >
-            <ContactEnquiryForm initialTodayIso={initialTodayIso} />
+            <ContactEnquiryForm
+              initialTodayIso={initialTodayIso}
+              properties={properties}
+            />
           </Suspense>
         </div>
       </section>

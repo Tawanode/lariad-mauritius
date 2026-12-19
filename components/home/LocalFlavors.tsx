@@ -39,7 +39,11 @@ export default function LocalFlavors() {
               <div className="relative w-full aspect-[4/3] rounded-[6px] overflow-hidden bg-[#F8F5EE] mb-4">
                 <Image
                   src={destination.image}
-                  alt={`${destination.title} — ${destination.type} near L'Escale Vanille in Tahiti`}
+                  alt={
+                    destination.type
+                      ? `${destination.title} — ${destination.type} near L'Escale Vanille in Tahiti`
+                      : `${destination.title} near L'Escale Vanille in Tahiti`
+                  }
                   fill
                   loading="lazy"
                   sizes="(max-width: 768px) 100vw, 33vw"
@@ -52,9 +56,11 @@ export default function LocalFlavors() {
                   <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                   {destination.distance}
                 </span>
-                <span className="font-button text-xs text-[#62685F]">
-                  {destination.type}
-                </span>
+                {destination.type ? (
+                  <span className="font-button text-xs text-[#62685F]">
+                    {destination.type}
+                  </span>
+                ) : null}
               </div>
 
               <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2">

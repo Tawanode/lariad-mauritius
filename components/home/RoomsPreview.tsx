@@ -9,7 +9,8 @@ import {
   Wind,
   Wifi,
 } from "lucide-react";
-import { rooms } from "@/data/content";
+import { rooms as defaultRooms } from "@/data/content";
+import type { PublicRoomSummary } from "@/types/domain";
 
 const ROOM_ALT_TEXT: Record<string, string> = {
   "studio-apartment":
@@ -18,7 +19,35 @@ const ROOM_ALT_TEXT: Record<string, string> = {
     "Spacious One-Bedroom Holiday Apartment with double bed and sofa beds at L'Escale Vanille near Tahiti-Faa'a Airport",
 };
 
-export default function RoomsPreview() {
+interface RoomsPreviewProps {
+  rooms?: PublicRoomSummary[];
+  propertySlug?: string;
+}
+
+export default function RoomsPreview({
+  rooms: dbRooms,
+  propertySlug = "lescale-vanille",
+}: RoomsPreviewProps = {}) {
+  const displayRooms =
+    dbRooms && dbRooms.length > 0
+      ? dbRooms.map((r) => ({
+          id: r.slug,
+          name: r.name,
+          description: r.shortDescription ?? "",
+          capacity: `Sleeps up to ${r.maxGuests} ${r.maxGuests === 1 ? "Guest" : "Guests"}`,
+          bedConfig: r.bedConfiguration ?? "Double Bed",
+          image: r.heroImage?.url ?? "/images/lescale-vanille-studio-bedroom.webp",
+          alt: r.heroImage?.alt || ROOM_ALT_TEXT[r.slug] || `${r.name} at L'Escale Vanille in Fa'a'ā, Tahiti`,
+        }))
+      : defaultRooms.map((r) => ({
+          id: r.id,
+          name: r.name,
+          description: r.description,
+          capacity: r.capacity,
+          bedConfig: r.bedConfig,
+          image: r.image,
+          alt: ROOM_ALT_TEXT[r.id] || `${r.name} at L'Escale Vanille in Fa'a'ā, Tahiti`,
+        }));
 
   return (
     <section
@@ -41,24 +70,31 @@ export default function RoomsPreview() {
               Choose between our bright studio apartment for solo travellers and couples, or our spacious one-bedroom layout designed for families and small groups.
             </p>
           </div>
-          <Link
-            href="/rooms"
-            className="group font-button text-sm font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-1 inline-flex items-center gap-2 transition-colors shrink-0 self-start md:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
-          >
-            View All Accommodation
-            <ArrowRight
-              className="w-4 h-4 transition-transform group-hover:translate-x-1"
-              aria-hidden="true"
-            />
-          </Link>
+          <div className="flex flex-wrap items-center gap-5 shrink-0 self-start md:self-auto">
+            <Link
+              href="/properties"
+              className="font-button text-sm font-medium text-[#62685F] hover:text-[#263E32] border-b border-transparent hover:border-[#263E32]/40 pb-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+            >
+              Our Properties
+            </Link>
+            <Link
+              href="/rooms"
+              className="group font-button text-sm font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-1 inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
+            >
+              View All Accommodation
+              <ArrowRight
+                className="w-4 h-4 transition-transform group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+          </div>
         </div>
 
         <div className="space-y-14 lg:space-y-20">
-          {rooms.map((room, index) => {
+          {displayRooms.map((room, index) => {
             const isEven = index % 2 === 0;
-            const altText =
-              ROOM_ALT_TEXT[room.id] ||
-              `${room.name} at L'Escale Vanille in Fa'a'ā, Tahiti`;
+            const altText = room.alt;
+            const roomHref = `/properties/${propertySlug}/rooms/${room.id}`;
 
             return (
               <article
@@ -71,7 +107,10 @@ export default function RoomsPreview() {
                     isEven ? "lg:order-1" : "lg:order-2"
                   }`}
                 >
-                  <div className="relative w-full aspect-[4/3] rounded-[6px] overflow-hidden group bg-[#F8F5EE]">
+                  <Link
+                    href={roomHref}
+                    className="relative block w-full aspect-[4/3] rounded-[6px] overflow-hidden group bg-[#F8F5EE]"
+                  >
                     <Image
                       src={room.image}
                       alt={altText}
@@ -80,7 +119,7 @@ export default function RoomsPreview() {
                       sizes="(max-width: 1024px) 100vw, 58vw"
                       className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                     />
-                  </div>
+                  </Link>
                 </div>
 
                 {/* Content */}
@@ -90,7 +129,12 @@ export default function RoomsPreview() {
                   }`}
                 >
                   <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-[1.18]">
-                    {room.name}
+                    <Link
+                      href={roomHref}
+                      className="hover:text-[#263E32] transition-colors"
+                    >
+                      {room.name}
+                    </Link>
                   </h3>
 
                   <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">

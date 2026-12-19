@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import GalleryContent from "@/components/gallery/GalleryContent";
-import { gallery } from "@/data/content";
+import { getPublishedGalleryData } from "@/lib/repositories";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -32,43 +34,35 @@ export const metadata: Metadata = {
   },
 };
 
-const galleryStructuredData = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "/",
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Gallery",
-          "item": "/gallery",
-        },
-      ],
-    },
-    {
-      "@type": "ImageGallery",
-      "name": "L'Escale Vanille Photo Gallery",
-      "description":
-        "Curated photographs of L'Escale Vanille self-catering apartments, private facilities, tropical gardens, and nearby Tahiti attractions in Fa'a'ā, French Polynesia.",
-      "url": "/gallery",
-      "associatedMedia": gallery.map((item) => ({
-        "@type": "ImageObject",
-        "contentUrl": item.src,
-        "name": item.caption,
-        "description": item.alt,
-      })),
-    },
-  ],
-};
+export default async function GalleryPage() {
+  const { items, properties } = await getPublishedGalleryData();
 
-export default function GalleryPage() {
+  const galleryStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+          { "@type": "ListItem", position: 2, name: "Gallery", item: "/gallery" },
+        ],
+      },
+      {
+        "@type": "ImageGallery",
+        name: "L'Escale Vanille Photo Gallery",
+        description:
+          "Curated photographs of L'Escale Vanille self-catering apartments, private facilities, tropical gardens, and nearby Tahiti attractions in Fa'a'ā, French Polynesia.",
+        url: "/gallery",
+        associatedMedia: items.map((item) => ({
+          "@type": "ImageObject",
+          contentUrl: item.src,
+          name: item.caption,
+          description: item.alt,
+        })),
+      },
+    ],
+  };
+
   return (
     <>
       <script
@@ -77,7 +71,19 @@ export default function GalleryPage() {
           __html: JSON.stringify(galleryStructuredData),
         }}
       />
-      <GalleryContent />
+      <GalleryContent
+        items={items.map((item) => ({
+          id: item.id,
+          src: item.src,
+          alt: item.alt,
+          caption: item.caption,
+          category: item.categoryName,
+          featured: item.featured,
+          propertySlug: item.propertySlug,
+          propertyName: item.propertyName,
+        }))}
+        properties={properties}
+      />
     </>
   );
 }

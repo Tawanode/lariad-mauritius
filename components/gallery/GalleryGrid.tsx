@@ -16,27 +16,41 @@ const ORDERED_CATEGORIES = [
   "Tahiti Experiences",
 ];
 
-interface GalleryGridProps {
-  items: GalleryItem[];
+export interface GalleryGridItem extends GalleryItem {
+  propertySlug?: string | null;
+  propertyName?: string | null;
 }
 
-export default function GalleryGrid({ items }: GalleryGridProps) {
+interface GalleryGridProps {
+  items: GalleryGridItem[];
+  properties?: Array<{ slug: string; name: string }>;
+}
+
+export default function GalleryGrid({ items, properties }: GalleryGridProps) {
   const [activeCategory, setActiveCategory] = useState<string>(ALL_CATEGORY);
+  const [activePropertySlug, setActivePropertySlug] = useState<string>("all");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const lastOpenedIdRef = useRef<string | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const touchStartXRef = useRef<number | null>(null);
 
+  const showPropertyFilter = Boolean(properties && properties.length >= 2);
+
+  const propertyFilteredItems = useMemo(() => {
+    if (!showPropertyFilter || activePropertySlug === "all") return items;
+    return items.filter((item) => item.propertySlug === activePropertySlug);
+  }, [activePropertySlug, items, showPropertyFilter]);
+
   // Build available non-empty categories preserving defined order
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const item of items) {
+    for (const item of propertyFilteredItems) {
       counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
     }
 
     const result: { label: string; count: number }[] = [
-      { label: ALL_CATEGORY, count: items.length },
+      { label: ALL_CATEGORY, count: propertyFilteredItems.length },
     ];
 
     for (const cat of ORDERED_CATEGORIES) {
@@ -52,12 +66,12 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
     }
 
     return result;
-  }, [items]);
+  }, [propertyFilteredItems]);
 
   const filteredItems = useMemo(() => {
-    if (activeCategory === ALL_CATEGORY) return items;
-    return items.filter((item) => item.category === activeCategory);
-  }, [activeCategory, items]);
+    if (activeCategory === ALL_CATEGORY) return propertyFilteredItems;
+    return propertyFilteredItems.filter((item) => item.category === activeCategory);
+  }, [activeCategory, propertyFilteredItems]);
 
   const activePhoto =
     lightboxIndex !== null ? filteredItems[lightboxIndex] ?? null : null;
@@ -140,6 +154,53 @@ export default function GalleryGrid({ items }: GalleryGridProps) {
 
   return (
     <div>
+      {/* Property Filter Controls (shown only when >= 2 published properties share gallery) */}
+      {showPropertyFilter && properties ? (
+        <div
+          role="group"
+          aria-label="Filter gallery photographs by property"
+          className="mb-4 flex flex-wrap items-center justify-center gap-2"
+        >
+          <button
+            type="button"
+            aria-pressed={activePropertySlug === "all"}
+            onClick={() => {
+              setActivePropertySlug("all");
+              setActiveCategory(ALL_CATEGORY);
+              setLightboxIndex(null);
+            }}
+            className={cn(
+              "rounded-[4px] px-4 py-1.5 font-button text-xs font-medium transition-colors cursor-pointer",
+              activePropertySlug === "all"
+                ? "bg-[#263E32] text-[#F8F5EE]"
+                : "border border-[#D9CEB8] text-[#232923] hover:border-[#263E32]"
+            )}
+          >
+            All Properties
+          </button>
+          {properties.map((prop) => (
+            <button
+              key={prop.slug}
+              type="button"
+              aria-pressed={activePropertySlug === prop.slug}
+              onClick={() => {
+                setActivePropertySlug(prop.slug);
+                setActiveCategory(ALL_CATEGORY);
+                setLightboxIndex(null);
+              }}
+              className={cn(
+                "rounded-[4px] px-4 py-1.5 font-button text-xs font-medium transition-colors cursor-pointer",
+                activePropertySlug === prop.slug
+                  ? "bg-[#263E32] text-[#F8F5EE]"
+                  : "border border-[#D9CEB8] text-[#232923] hover:border-[#263E32]"
+              )}
+            >
+              {prop.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {/* Category Filter Controls */}
       <div
         role="group"

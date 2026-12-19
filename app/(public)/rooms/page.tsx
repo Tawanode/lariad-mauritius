@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import RoomsContent from "@/components/rooms/RoomsContent";
-import { rooms } from "@/data/content";
+import { getPrimaryPublishedProperty } from "@/lib/repositories";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
@@ -32,55 +34,53 @@ export const metadata: Metadata = {
   },
 };
 
-const roomsStructuredData = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "/",
-        },
-        {
-          "@type": "ListItem",
-          "position": 2,
-          "name": "Rooms & Accommodation",
-          "item": "/rooms",
-        },
-      ],
-    },
-    {
-      "@type": "ItemList",
-      "name": "Self-Catering Apartments at L'Escale Vanille",
-      "itemListElement": rooms.map((room, index) => ({
-        "@type": "ListItem",
-        "position": index + 1,
-        "item": {
-          "@type": "Apartment",
-          "name": room.name,
-          "description": room.description,
-          "image": room.image,
-          "url": `/rooms#${room.id}`,
-          "occupancy": {
-            "@type": "QuantitativeValue",
-            "maxValue": room.id === "studio-apartment" ? 2 : 4,
-            "unitText": "guests",
-          },
-          "amenityFeature": room.amenities.map((amenity) => ({
-            "@type": "LocationFeatureSpecification",
-            "name": amenity,
-            "value": true,
-          })),
-        },
-      })),
-    },
-  ],
-};
+export default async function RoomsPage() {
+  const primaryProperty = await getPrimaryPublishedProperty();
+  const dbRooms = primaryProperty?.rooms ?? [];
 
-export default function RoomsPage() {
+  const roomsStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: "Rooms & Accommodation",
+            item: "/rooms",
+          },
+        ],
+      },
+      {
+        "@type": "ItemList",
+        name: `Self-Catering Apartments at ${primaryProperty?.name ?? "L'Escale Vanille"}`,
+        itemListElement: dbRooms.map((room, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          item: {
+            "@type": "Apartment",
+            name: room.name,
+            description: room.shortDescription ?? undefined,
+            ...(room.heroImage ? { image: room.heroImage.url } : {}),
+            url: `/properties/${primaryProperty?.slug ?? "lescale-vanille"}/rooms/${room.slug}`,
+            occupancy: {
+              "@type": "QuantitativeValue",
+              maxValue: room.maxGuests,
+              unitText: "guests",
+            },
+            amenityFeature: room.amenities.map((amenity) => ({
+              "@type": "LocationFeatureSpecification",
+              name: amenity.name,
+              value: true,
+            })),
+          },
+        })),
+      },
+    ],
+  };
+
   return (
     <>
       <script

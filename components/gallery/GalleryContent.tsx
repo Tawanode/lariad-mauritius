@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { gallery } from "@/data/content";
-import GalleryGrid from "@/components/gallery/GalleryGrid";
+import GalleryGrid, { type GalleryGridItem } from "@/components/gallery/GalleryGrid";
 import RoomBookingButton from "@/components/rooms/RoomBookingButton";
 
-export default function GalleryContent() {
+interface GalleryContentProps {
+  items?: GalleryGridItem[];
+  properties?: Array<{ slug: string; name: string }>;
+}
+
+export default function GalleryContent({ items, properties }: GalleryContentProps = {}) {
+  const displayItems: GalleryGridItem[] = items ?? gallery;
+
   return (
     <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">
       {/* Compact Breadcrumb & Text-Only Intro */}
@@ -50,7 +57,7 @@ export default function GalleryContent() {
         aria-label="Photo gallery"
         className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-8 pb-14 md:pb-20"
       >
-        <GalleryGrid items={gallery} />
+        <GalleryGrid items={displayItems} properties={properties} />
       </section>
 
       {/* Compact Accommodation CTA */}
