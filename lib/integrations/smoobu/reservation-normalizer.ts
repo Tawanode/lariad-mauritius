@@ -78,6 +78,9 @@ export function classifyBookingSource(
   bookingType?: string | null
 ): SourceClassification {
   const combined = `${channelName ?? ""} ${bookingType ?? ""}`.toLowerCase();
+  if (combined.includes("blocked")) {
+    return "unknown";
+  }
   if (combined.includes("booking.com") || combined.includes("bookingcom")) {
     return "booking_com";
   }
@@ -108,6 +111,20 @@ function derivePaymentStatus(raw: Record<string, unknown>): string | null {
   if (paidFlag === true || paidFlag === 1 || paidFlag === "1") return "paid";
   if (prepayPaid === true || prepayPaid === 1 || prepayPaid === "1") return "deposit_paid";
   if (paidFlag === false || paidFlag === 0 || paidFlag === "0") return "unpaid";
+  return null;
+}
+
+function extractCurrency(raw: Record<string, unknown>): string | null {
+  const top = cleanText(raw.currency, 10)?.toUpperCase();
+  if (top) return top;
+  if (Array.isArray(raw.priceElements)) {
+    for (const el of raw.priceElements) {
+      if (el && typeof el === "object") {
+        const code = cleanText((el as Record<string, unknown>).currencyCode, 10)?.toUpperCase();
+        if (code) return code;
+      }
+    }
+  }
   return null;
 }
 
@@ -153,7 +170,12 @@ export function normalizeSmoobuReservation(
   if (isDeleted) status = "deleted";
   else if (isCancelled) status = "cancelled";
   else if (isBlocked) status = "blocked";
-  else if (options?.eventAction === "updateReservation") status = "modified";
+  else if (
+    options?.eventAction === "updateReservation" ||
+    bookingType?.toLowerCase().includes("modification") === true
+  ) {
+    status = "modified";
+  }
 
   const aptObj =
     rawInput.apartment && typeof rawInput.apartment === "object"
@@ -188,13 +210,15 @@ export function normalizeSmoobuReservation(
     guestLanguage: cleanText(rawInput.language, 20),
     specialRequests: cleanText(rawInput.notice, 1000),
     totalPrice: toFiniteNumber(rawInput.price),
-    currency: cleanText(rawInput.currency, 10)?.toUpperCase() ?? null,
+    currency: extractCurrency(rawInput),
     commissionIncluded: toFiniteNumber(rawInput["commission-included"]),
     prepaymentAmount: toFiniteNumber(rawInput.prepayment),
     paymentStatus: derivePaymentStatus(rawInput),
     externalCreatedAt: toIsoTimestamp(rawInput["created-at"]),
     externalUpdatedAt:
-      toIsoTimestamp(rawInput["modified-at"]) ?? toIsoTimestamp(rawInput["updated-at"]),
+      toIsoTimestamp(rawInput.modifiedAt) ??
+      toIsoTimestamp(rawInput["modified-at"]) ??
+      toIsoTimestamp(rawInput["updated-at"]),
     isDeletedExternally: isDeleted,
   };
 }

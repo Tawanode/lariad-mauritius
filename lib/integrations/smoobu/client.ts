@@ -10,6 +10,7 @@ import {
   normalizeSmoobuAccount,
 } from "./normalizers";
 import {
+  smoobuApartmentItemSchema,
   smoobuApartmentsListResponseSchema,
   smoobuBookingSchema,
   smoobuMeResponseSchema,
@@ -31,6 +32,8 @@ export interface SmoobuClientOptions {
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_BASE_BACKOFF_MS = 250;
+const MAX_INLINE_SLEEP_MS = 5000;
+const MAX_RETRY_AFTER_CAP_MS = 24 * 60 * 60 * 1000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,12 +44,12 @@ function parseRetryAfterMs(headerValue: string | null): number | null {
   const trimmed = headerValue.trim();
   const seconds = Number(trimmed);
   if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.min(5000, Math.round(seconds * 1000));
+    return Math.min(MAX_RETRY_AFTER_CAP_MS, Math.round(seconds * 1000));
   }
   const dateMs = Date.parse(trimmed);
   if (!Number.isNaN(dateMs)) {
     const delta = dateMs - Date.now();
-    if (delta >= 0) return Math.min(5000, delta);
+    if (delta >= 0) return Math.min(MAX_RETRY_AFTER_CAP_MS, delta);
   }
   return null;
 }
@@ -141,7 +144,7 @@ export class SmoobuClient {
 
         if (response.status === 429) {
           retryAfterDelayMs = parseRetryAfterMs(response.headers.get("retry-after"));
-          lastError = new SmoobuApiError(
+          const rateLimitErr = new SmoobuApiError(
             "rate_limited",
             "Smoobu API rate limit reached (429 Too Many Requests).",
             {
@@ -150,6 +153,11 @@ export class SmoobuClient {
               ...(retryAfterDelayMs !== null ? { retryAfterMs: retryAfterDelayMs } : {}),
             }
           );
+          // Do not retry early inside the request when provider asks for a long deferred wait
+          if (retryAfterDelayMs !== null && retryAfterDelayMs > MAX_INLINE_SLEEP_MS) {
+            throw rateLimitErr;
+          }
+          lastError = rateLimitErr;
         } else if (response.status >= 500) {
           lastError = new SmoobuApiError(
             "upstream_unavailable",
@@ -176,7 +184,12 @@ export class SmoobuClient {
       } catch (err) {
         clearTimeout(timer);
         if (err instanceof SmoobuApiError) {
-          if (!err.retryable) throw err;
+          if (
+            !err.retryable ||
+            (err.retryAfterMs !== undefined && err.retryAfterMs > MAX_INLINE_SLEEP_MS)
+          ) {
+            throw err;
+          }
           lastError = err;
         } else if (err instanceof Error && err.name === "AbortError") {
           lastError = new SmoobuApiError(
@@ -195,7 +208,10 @@ export class SmoobuClient {
 
       if (attempt < this.maxRetries) {
         const jitter = Math.floor(Math.random() * 60);
-        const backoff = retryAfterDelayMs ?? this.baseBackoffMs * Math.pow(2, attempt) + jitter;
+        const backoff =
+          retryAfterDelayMs !== null
+            ? Math.min(MAX_INLINE_SLEEP_MS, retryAfterDelayMs)
+            : this.baseBackoffMs * Math.pow(2, attempt) + jitter;
         await sleep(backoff);
       }
     }
@@ -226,7 +242,23 @@ export class SmoobuClient {
   }
 
   /**
-   * Read-only accommodation discovery using GET /api/apartments.
+   * Read-only accommodation detail endpoint GET /api/apartments/{id}.
+   */
+  async getAccommodationById(
+    apartmentId: string | number
+  ): Promise<DiscoveredSmoobuAccommodation | null> {
+    const safeId = encodeURIComponent(String(apartmentId).trim());
+    if (!safeId || safeId.includes("..")) return null;
+    const raw = await this.getJson(`/api/apartments/${safeId}`);
+    const parsed = smoobuApartmentItemSchema.safeParse(raw);
+    if (!parsed.success) return null;
+    return normalizeSmoobuAccommodation(parsed.data);
+  }
+
+  /**
+   * Read-only accommodation discovery using GET /api/apartments, enriched with
+   * bounded detail calls (GET /api/apartments/{id}, up to 20 accommodations) so
+   * real maxOccupancy, currency, timezone, and roomType are captured.
    */
   async listAccommodations(): Promise<DiscoveredSmoobuAccommodation[]> {
     const raw = await this.getJson("/api/apartments");
@@ -237,7 +269,22 @@ export class SmoobuClient {
         "Smoobu /api/apartments response did not match the expected contract."
       );
     }
-    return parsed.data.apartments.map(normalizeSmoobuAccommodation);
+    const baseList = parsed.data.apartments.map(normalizeSmoobuAccommodation);
+    const enriched: DiscoveredSmoobuAccommodation[] = [];
+    for (let i = 0; i < baseList.length; i += 1) {
+      const item = baseList[i];
+      if (i >= 20) {
+        enriched.push(item);
+        continue;
+      }
+      try {
+        const detail = await this.getAccommodationById(item.externalAccommodationId);
+        enriched.push(detail ?? item);
+      } catch {
+        enriched.push(item);
+      }
+    }
+    return enriched;
   }
 
   /**

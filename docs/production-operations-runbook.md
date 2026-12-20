@@ -206,6 +206,8 @@ Once the client supplies `SMOOBU_API_KEY`, `SMOOBU_API_SECRET`, `SMOOBU_WEBHOOK_
 6. **Configure Booking Engine Mode:**
    - Update each property under **Booking Engine** (`smoobu_link` recommended for mobile safety, or `smoobu_embed` after adding the approved `frame-src https://login.smoobu.com https://booking.smoobu.com` CSP rule).
 7. **Register Webhook & Enable Scheduled Sync:**
-   - Point Smoobu webhooks (`newReservation`, `updateReservation`, `cancelReservation`, `deleteReservation`) to `https://<PRODUCTION_DOMAIN>/api/webhooks/smoobu` using header `x-webhook-secret` matching `SMOOBU_WEBHOOK_SECRET`.
-   - Click **Resume Scheduled Sync** (`sync_enabled = true`) to activate 30-minute Cloudflare Cron reconciliation.
+   - Smoobu outbound webhooks do **not** support custom headers (`x-webhook-secret`) or native HMAC payload signatures. Register the path-token callback URL instead:
+     `https://<PRODUCTION_DOMAIN>/api/webhooks/smoobu/<SMOOBU_WEBHOOK_SECRET>`
+     for events `newReservation`, `updateReservation`, `cancelReservation`, and `deleteReservation`. Never log this URL in plain text or expose it publicly.
+   - Click **Resume Scheduled Sync** (`sync_enabled = true`) to activate 30-minute Cloudflare Cron reconciliation (covers any missed webhook deliveries).
 8. **Verify Booking.com Channel:** Confirm a real Booking.com test/existing booking mirrors accurately into `/admin/reservations` and `/admin/calendar` before marking Booking.com status **Channel Connection Confirmed**.

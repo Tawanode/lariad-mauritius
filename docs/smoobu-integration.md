@@ -131,3 +131,17 @@ Raw HTML/script embeds are **explicitly disallowed**. Official iframe URLs are r
 - Bounded Worker execution: maximum 5 paginated pages per invocation, recoverable via `sync_runs` and `webhook_events` (`received` / `pending` / `processing` / `processed` / `retry_pending` / `failed` / `ignored`).
 - Scheduled Cron (`*/30 * * * *`) invokes `POST /api/cron/smoobu-sync` with `CRON_SECRET`; safely skips execution when credentials are absent or `sync_enabled = false`.
 
+
+
+## 9. Phase 6B.2 Live API & Webhook Compatibility Findings
+
+Verified read-only against the live Smoobu account (`1948116`, `Francky TAUATITI`) on 2026-12-20:
+
+- **HMAC-SHA256 Authentication:** `GET /api/me` succeeded cleanly using our Web Crypto 7-line canonical signer.
+- **Accommodation Discovery:** `GET /api/apartments` returns minimal `{ id, name }` items only. Enriched via `GET /api/apartments/{id}` (bounded up to 20 units) to retrieve `maxOccupancy`, `currency` (`XPF`), `timeZone` (`Pacific/Tahiti`), and `type.name` (`Holiday rental`).
+- **Live Reservation Payload Differences Fixed:**
+  - Modification timestamp arrives as `modifiedAt` (camelCase), not only `modified-at`.
+  - Currency arrives in `priceElements[].currencyCode` (`XPF`), not always at root `currency`.
+  - Modified bookings use `type: "modification of booking"` (mapped to `modified`).
+  - Auto-blocked dates use `channel.name: "Blocked channel auto"` (classified as `unknown` with `status: "blocked"`).
+- **Inbound Webhook Design:** Smoobu outbound webhooks do **not** support custom headers (`x-webhook-secret`) or native HMAC payload signatures. Primary callback route is `POST /api/webhooks/smoobu/<SMOOBU_WEBHOOK_SECRET>` (handled by `app/api/webhooks/smoobu/[token]/route.ts`), with constant-time comparison, per-isolate rate limiting, account ID check, minimal envelope storage, fetch-on-notification via HMAC API, and 30-minute cron reconciliation.

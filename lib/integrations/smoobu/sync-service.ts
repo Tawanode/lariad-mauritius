@@ -349,9 +349,10 @@ async function processWebhookEventsQueue(
     } catch (err) {
       const retries = Number(evt.retry_count ?? 0) + 1;
       const msg = err instanceof Error ? err.message : "Webhook processing failed.";
+      // Honor full provider Retry-After delay (even > 15m), capped only at 24h sanity bound
       const providerBackoffMs =
         err instanceof SmoobuApiError && typeof err.retryAfterMs === "number"
-          ? Math.min(err.retryAfterMs, 15 * 60_000)
+          ? Math.min(err.retryAfterMs, 24 * 60 * 60_000)
           : 0;
       const delayMs = Math.max(retries * 60_000, providerBackoffMs);
       await supabase

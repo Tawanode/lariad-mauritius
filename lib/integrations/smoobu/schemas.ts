@@ -46,6 +46,7 @@ export const smoobuBookingSchema = z
     departure: z.string().optional().nullable(),
     "created-at": z.string().optional().nullable(),
     "modified-at": z.string().optional().nullable(),
+    modifiedAt: z.string().optional().nullable(),
     "updated-at": z.string().optional().nullable(),
     apartment: z
       .object({
@@ -75,6 +76,16 @@ export const smoobuBookingSchema = z
     notice: z.string().optional().nullable(),
     price: z.union([z.number(), z.string()]).optional().nullable(),
     currency: z.string().optional().nullable(),
+    priceElements: z
+      .array(
+        z
+          .object({
+            currencyCode: z.string().optional().nullable(),
+          })
+          .passthrough()
+      )
+      .optional()
+      .nullable(),
     "commission-included": z.union([z.number(), z.string()]).optional().nullable(),
     prepayment: z.union([z.number(), z.string()]).optional().nullable(),
     "prepayment-paid": z.union([z.number(), z.string(), z.boolean()]).optional().nullable(),
@@ -99,6 +110,7 @@ export const smoobuWebhookPayloadSchema = z.object({
     .object({
       id: z.union([z.number().int(), z.string().min(1)]).optional().nullable(),
       "modified-at": z.string().optional().nullable(),
+      modifiedAt: z.string().optional().nullable(),
       "updated-at": z.string().optional().nullable(),
     })
     .passthrough()
