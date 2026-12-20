@@ -11,7 +11,9 @@ import {
 } from "./normalizers";
 import {
   smoobuApartmentsListResponseSchema,
+  smoobuBookingSchema,
   smoobuMeResponseSchema,
+  smoobuReservationsListResponseSchema,
 } from "./schemas";
 import type {
   DiscoveredSmoobuAccommodation,
@@ -214,6 +216,78 @@ export class SmoobuClient {
       );
     }
     return parsed.data.apartments.map(normalizeSmoobuAccommodation);
+  }
+
+  /**
+   * Read-only paginated reservation listing using GET /api/reservations.
+   * Caps pageSize at Smoobu's documented maximum (100).
+   */
+  async listReservations(params?: {
+    page?: number;
+    pageSize?: number;
+    arrivalFrom?: string;
+    arrivalTo?: string;
+    modifiedFrom?: string;
+    modifiedTo?: string;
+    showCancellation?: boolean;
+    excludeBlocked?: boolean;
+    includePriceElements?: boolean;
+    apartmentId?: string | number;
+  }): Promise<{
+    page: number;
+    pageCount: number;
+    totalItems: number;
+    bookings: Array<Record<string, unknown>>;
+  }> {
+    const pageSize = Math.min(100, Math.max(1, params?.pageSize ?? 50));
+    const raw = await this.getJson("/api/reservations", {
+      page: params?.page ?? 1,
+      pageSize,
+      arrivalFrom: params?.arrivalFrom,
+      arrivalTo: params?.arrivalTo,
+      modifiedFrom: params?.modifiedFrom,
+      modifiedTo: params?.modifiedTo,
+      showCancellation: params?.showCancellation ?? true,
+      excludeBlocked: params?.excludeBlocked ?? false,
+      includePriceElements: params?.includePriceElements ?? true,
+      apartmentId: params?.apartmentId,
+    });
+    const parsed = smoobuReservationsListResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new SmoobuApiError(
+        "invalid_response",
+        "Smoobu /api/reservations response did not match the expected contract."
+      );
+    }
+    return {
+      page: parsed.data.page,
+      pageCount: Math.max(1, parsed.data.page_count),
+      totalItems: parsed.data.total_items,
+      bookings: parsed.data.bookings as Array<Record<string, unknown>>,
+    };
+  }
+
+  /**
+   * Authoritative fetch-on-notification endpoint GET /api/reservations/{id}.
+   */
+  async getReservationById(
+    reservationId: string | number
+  ): Promise<Record<string, unknown>> {
+    const safeId = encodeURIComponent(String(reservationId).trim());
+    if (!safeId || safeId.includes("..")) {
+      throw new SmoobuApiError("invalid_response", "Invalid reservation identifier.");
+    }
+    const raw = await this.getJson(`/api/reservations/${safeId}`, {
+      includePriceElements: true,
+    });
+    const parsed = smoobuBookingSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new SmoobuApiError(
+        "invalid_response",
+        "Smoobu /api/reservations/{id} response did not match the expected contract."
+      );
+    }
+    return parsed.data as Record<string, unknown>;
   }
 }
 

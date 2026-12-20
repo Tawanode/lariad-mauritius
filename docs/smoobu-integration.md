@@ -107,3 +107,27 @@ Raw HTML/script embeds are **explicitly disallowed**. Official iframe URLs are r
 6. Enter the official hosted booking URL and/or embed iframe URL copied from Smoobu Dashboard → Configuration → Booking Engine.
 7. Verify `/booking?property=lescale-vanille` before switching `booking_mode` away from `enquiry_only`.
 8. Only after client approval, proceed to **Phase 5B** (reservation sync engine, webhooks, and calendar).
+
+---
+
+## 8. Phase 5B Verified Reservation API Contracts
+
+### Listing Reservations (`GET /api/reservations`)
+- **Pagination:** `page` (1-indexed), `pageSize` (max `100`). Root meta returns `page_count`, `page_size`, `total_items`, `page`, `bookings[]`.
+- **Supported Date Filters:** `arrivalFrom`/`arrivalTo`, `departureFrom`/`departureTo`, `created_from`/`created_to`, `modifiedFrom`/`modifiedTo`, `from`/`to` (note: prefer `modifiedFrom`/`arrivalFrom` overlapping windows rather than relying solely on legacy `from`/`to` behavior).
+- **Flags:** `showCancellation=true` (include cancelled bookings), `excludeBlocked=false` (preserve blocked dates explicitly), `apartmentId`, `includeRelated`, `includePriceElements=true`.
+
+### Single Reservation (`GET /api/reservations/{reservationId}`)
+- Authoritative fetch-on-notification endpoint used by the webhook processor so incoming webhook payloads are never blindly trusted for guest PII, amounts, or dates.
+
+### Webhook Envelope (`POST /api/webhooks/smoobu`)
+- Payload shape: `{ action: "newReservation" | "updateReservation" | "cancelReservation" | "deleteReservation" | ..., user: number, data: { id: number, ... } }`.
+- Endpoint stays disabled (`503`) until `SMOOBU_WEBHOOK_SECRET` is configured.
+- Uses constant-time shared secret verification (`x-webhook-secret` header or `?token=`), 64 KB body cap, Zod validation, account check, durable insert into `public.webhook_events` with deterministic `event_key` deduplication, and `202 Accepted` response.
+- Out-of-order protection prevents stale `updateReservation` or `newReservation` events from overwriting newer modifications or resurrecting `cancelled`/`deleted` reservations.
+
+### Sync Lock & Reconciliation Model
+- Account-scoped lock columns on `integration_accounts` (`sync_lock_token`, `sync_lock_expires_at` with 5-minute TTL) prevent overlapping initial, scheduled, and manual runs.
+- Bounded Worker execution: maximum 5 paginated pages per invocation, recoverable via `sync_runs` and `webhook_events` (`received` / `pending` / `processing` / `processed` / `retry_pending` / `failed` / `ignored`).
+- Scheduled Cron (`*/30 * * * *`) invokes `POST /api/cron/smoobu-sync` with `CRON_SECRET`; safely skips execution when credentials are absent or `sync_enabled = false`.
+

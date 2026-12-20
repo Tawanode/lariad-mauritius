@@ -69,8 +69,8 @@ const NAV_ITEMS: NavItem[] = [
 
   // 4. Hospitality Operations
   { module: "enquiries", label: "Enquiries", href: "/admin/enquiries", icon: MessageSquare, group: "operations" },
-  { module: "reservations", label: "Reservations", icon: CalendarRange, group: "operations", phase: "Phase 5" },
-  { module: "calendar", label: "Reservation Calendar", icon: CalendarDays, group: "operations", phase: "Phase 5" },
+  { module: "reservations", label: "Reservations", href: "/admin/reservations", icon: CalendarRange, group: "operations" },
+  { module: "calendar", label: "Reservation Calendar", href: "/admin/calendar", icon: CalendarDays, group: "operations" },
 
   // 5. System Administration
   { module: "users", label: "Users & Permissions", href: "/admin/users", icon: Users, group: "system" },

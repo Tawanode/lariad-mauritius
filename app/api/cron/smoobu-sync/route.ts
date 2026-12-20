@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { getCronSecret, isSmoobuConfigured } from "@/lib/env";
+import { runReservationSync } from "@/lib/integrations/smoobu/sync-service";
 
-/**
- * Constant-time string comparison using Web APIs (Cloudflare Workers compatible).
- */
 function timingSafeEqualString(a: string, b: string): boolean {
   const encoder = new TextEncoder();
   const aBytes = encoder.encode(a);
   const bBytes = encoder.encode(b);
   if (aBytes.length !== bBytes.length) return false;
   let diff = 0;
-  for (let i = 0; i < aBytes.length; i++) {
+  for (let i = 0; i < aBytes.length; i += 1) {
     diff |= aBytes[i] ^ bBytes[i];
   }
   return diff === 0;
@@ -18,7 +16,7 @@ function timingSafeEqualString(a: string, b: string): boolean {
 
 /**
  * Scheduled Smoobu reconciliation endpoint invoked by Cloudflare Cron Triggers.
- * Safely rejects unauthorized calls and skips execution during Phase 1.
+ * Safely skips when CRON_SECRET, Smoobu credentials, or sync_enabled are not active.
  */
 export async function POST(request: Request) {
   const cronSecret = getCronSecret();
@@ -50,14 +48,23 @@ export async function POST(request: Request) {
     );
   }
 
-  // Phase 5 will plug in the Smoobu reconciliation service + concurrency lock.
-  return NextResponse.json(
-    {
-      ok: true,
-      status: "skipped",
-      reason: "sync_engine_scheduled_for_phase_5",
-      timestamp: new Date().toISOString(),
-    },
-    { status: 200 }
-  );
+  try {
+    const summary = await runReservationSync({
+      triggerType: "scheduled",
+      useServiceRole: true,
+    });
+    return NextResponse.json(
+      {
+        ok: summary.status !== "failed",
+        ...summary,
+        timestamp: new Date().toISOString(),
+      },
+      { status: summary.status === "failed" ? 502 : 200 }
+    );
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "scheduled_sync_failed" },
+      { status: 500 }
+    );
+  }
 }

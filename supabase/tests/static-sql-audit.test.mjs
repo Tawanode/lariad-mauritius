@@ -214,4 +214,18 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.match(combined, /trg_mappings_protect_reservation_history/i);
     assert.match(combined, /grant\s+select\s*\(\s*smoobu_embed_url\s*\)\s+on\s+public\.properties\s+to\s+anon/i);
   });
+
+  it("enforces Phase 5B reservation statuses, webhook idempotency index, sync locks, and zero anon PII grants", () => {
+    assert.match(combined, /reservations_status_check/i);
+    assert.match(combined, /'deleted'/i);
+    assert.match(combined, /add\s+column\s+if\s+not\s+exists\s+sync_lock_token\s+text/i);
+    assert.match(combined, /add\s+column\s+if\s+not\s+exists\s+sync_enabled\s+boolean/i);
+    assert.match(combined, /uq_webhook_events_account_event_key/i);
+    assert.match(
+      combined,
+      /revoke\s+all\s+on\s+public\.reservations,\s*public\.reservation_notes,\s*public\.sync_runs,\s*public\.webhook_events\s+from\s+anon/i
+    );
+    assert.match(combined, /create\s+policy\s+reservations_manage_super/i);
+    assert.match(combined, /create\s+policy\s+reservation_notes_update_ops/i);
+  });
 });

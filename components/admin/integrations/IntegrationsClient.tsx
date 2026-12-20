@@ -13,6 +13,10 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { AdminIntegrationsDashboardData } from "@/lib/admin/integrations-types";
+import type {
+  AdminSyncRunItem,
+  AdminWebhookEventItem,
+} from "@/lib/admin/reservations-types";
 import type { BookingComConnectionStatus } from "@/lib/integrations/smoobu/types";
 import type { BookingMode } from "@/types/database";
 import {
@@ -23,6 +27,11 @@ import {
   updatePropertyBookingConfigAction,
   upsertAccommodationMappingAction,
 } from "@/app/(admin)/admin/integrations/actions";
+import {
+  retryWebhookEventAction,
+  toggleScheduledSyncAction,
+  triggerManualSyncAction,
+} from "@/app/(admin)/admin/reservations/actions";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import {
   FormField,
@@ -68,15 +77,23 @@ const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
 
 export function IntegrationsClient({
   data,
+  syncMonitoring,
 }: {
   data: AdminIntegrationsDashboardData;
+  syncMonitoring: {
+    syncEnabled: boolean;
+    runs: AdminSyncRunItem[];
+    webhookEvents: AdminWebhookEventItem[];
+  };
 }) {
   const router = useRouter();
   const { pushToast } = useToast();
-  const [tab, setTab] = useState<"overview" | "mapping" | "booking" | "readiness">(
-    "overview"
-  );
+  const [tab, setTab] = useState<
+    "overview" | "mapping" | "booking" | "sync" | "readiness"
+  >("overview");
   const [busy, setBusy] = useState<string | null>(null);
+  const [importFrom, setImportFrom] = useState("");
+  const [importTo, setImportTo] = useState("");
 
   // Mapping form state
   const [extId, setExtId] = useState("");
@@ -166,7 +183,7 @@ export function IntegrationsClient({
           { label: "Integrations" },
         ]}
         title="Smoobu & Direct Booking Integrations"
-        subtitle="Manage HMAC-authenticated Smoobu connectivity, accommodation unit mappings, and verified booking engine settings. Live reservation sync is scheduled for Phase 5B."
+        subtitle="Manage HMAC-authenticated Smoobu connectivity, accommodation unit mappings, verified booking engine settings, reservation sync, and webhook monitoring."
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -209,7 +226,8 @@ export function IntegrationsClient({
             { id: "overview", label: "Overview & Health" },
             { id: "mapping", label: `Accommodation Mapping (${data.stats.mappedActiveCount})` },
             { id: "booking", label: "Booking Engine" },
-            { id: "readiness", label: "Channels & Phase 5B Readiness" },
+            { id: "sync", label: `Sync & Webhooks (${syncMonitoring.runs.length})` },
+            { id: "readiness", label: "Channels & Readiness" },
           ] as const
         ).map((t) => (
           <button
@@ -615,7 +633,248 @@ export function IntegrationsClient({
         </div>
       )}
 
-      {/* Tab 4: Channels, Webhooks & Sync Readiness */}
+      {/* Tab 4: Sync & Webhooks */}
+      {tab === "sync" && (
+        <div className="space-y-5">
+          <FormSection
+            title="Reservation Synchronization Controls"
+            description="Smoobu remains the operational source of truth. Manual and scheduled sync runs mirror reservations read-only while preserving internal staff notes."
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F8F5EE]">
+              <div className="space-y-0.5 text-xs">
+                <p className="font-semibold text-[#232923]">
+                  Scheduled Reconciliation (every 30 min via Cloudflare Cron)
+                </p>
+                <p className="text-[#62685F]">
+                  Currently:{" "}
+                  <strong className="text-[#232923]">
+                    {syncMonitoring.syncEnabled ? "Enabled" : "Paused"}
+                  </strong>
+                  {!data.credentialsConfigured
+                    ? " · Skips safely until Smoobu API credentials are configured."
+                    : ""}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={async () => {
+                    setBusy("toggle-sync");
+                    const res = await toggleScheduledSyncAction(!syncMonitoring.syncEnabled);
+                    setBusy(null);
+                    if (!res.ok) {
+                      pushToast({ tone: "error", title: "Could not update", description: res.error });
+                    } else {
+                      pushToast({
+                        tone: "success",
+                        title: res.data.syncEnabled
+                          ? "Scheduled sync enabled"
+                          : "Scheduled sync paused",
+                      });
+                      router.refresh();
+                    }
+                  }}
+                  className={adminSecondaryBtnClass}
+                >
+                  {syncMonitoring.syncEnabled ? "Pause Scheduled Sync" : "Resume Scheduled Sync"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={async () => {
+                    setBusy("sync-now");
+                    const res = await triggerManualSyncAction({ triggerType: "manual" });
+                    setBusy(null);
+                    if (!res.ok) {
+                      pushToast({ tone: "error", title: "Sync failed", description: res.error });
+                    } else if (res.data.status === "skipped") {
+                      pushToast({
+                        tone: "info",
+                        title: "Sync skipped",
+                        description: res.data.reason ?? "Credentials not configured.",
+                      });
+                    } else {
+                      pushToast({
+                        tone: "success",
+                        title: `Sync ${res.data.status}`,
+                        description: `Fetched ${res.data.recordsFetched} · Created ${res.data.recordsCreated} · Updated ${res.data.recordsUpdated}`,
+                      });
+                    }
+                    router.refresh();
+                  }}
+                  className={adminPrimaryBtnClass}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${busy === "sync-now" ? "animate-spin" : ""}`} aria-hidden="true" />
+                  <span>{busy === "sync-now" ? "Syncing..." : "Sync Now"}</span>
+                </button>
+              </div>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy("initial-import");
+                const res = await triggerManualSyncAction({
+                  triggerType: "initial",
+                  dateFrom: importFrom || undefined,
+                  dateTo: importTo || undefined,
+                });
+                setBusy(null);
+                if (!res.ok) {
+                  pushToast({ tone: "error", title: "Import failed", description: res.error });
+                } else if (res.data.status === "skipped") {
+                  pushToast({
+                    tone: "info",
+                    title: "Import skipped",
+                    description: res.data.reason ?? "Credentials not configured.",
+                  });
+                } else {
+                  pushToast({
+                    tone: "success",
+                    title: `Import ${res.data.status}`,
+                    description: `Fetched ${res.data.recordsFetched} · Created ${res.data.recordsCreated} · Unmapped ${res.data.unmappedCount}`,
+                  });
+                }
+                router.refresh();
+              }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-3"
+            >
+              <FormField label="Initial Import From (arrival date)" htmlFor="import-from">
+                <input
+                  id="import-from"
+                  type="date"
+                  value={importFrom}
+                  onChange={(e) => setImportFrom(e.target.value)}
+                  className={adminInputClass}
+                />
+              </FormField>
+              <FormField label="Initial Import To (max 366 days)" htmlFor="import-to">
+                <input
+                  id="import-to"
+                  type="date"
+                  value={importTo}
+                  onChange={(e) => setImportTo(e.target.value)}
+                  className={adminInputClass}
+                />
+              </FormField>
+              <button
+                type="submit"
+                disabled={busy !== null}
+                className={`${adminSecondaryBtnClass} h-10`}
+              >
+                {busy === "initial-import" ? "Importing..." : "Run Bounded Import"}
+              </button>
+            </form>
+          </FormSection>
+
+          <FormSection title="Recent Sync Runs" description="Bounded per-run history (max 20 latest executions).">
+            {syncMonitoring.runs.length === 0 ? (
+              <p className="text-xs text-[#62685F]">No synchronization runs recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/60 text-[11px] uppercase tracking-wider text-[#62685F]">
+                      <th className="px-3 py-2">Started</th>
+                      <th className="px-3 py-2">Trigger</th>
+                      <th className="px-3 py-2">Status</th>
+                      <th className="px-3 py-2">Fetched / +New / Upd / Canc</th>
+                      <th className="px-3 py-2">Unmapped</th>
+                      <th className="px-3 py-2">Duration</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F8F5EE]">
+                    {syncMonitoring.runs.map((r) => (
+                      <tr key={r.id}>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          {new Date(r.startedAt).toLocaleString("en-GB")}
+                        </td>
+                        <td className="px-3 py-2 capitalize">{r.triggerType}</td>
+                        <td className="px-3 py-2 capitalize font-semibold">{r.status}</td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {r.recordsFetched} / +{r.recordsCreated} / {r.recordsUpdated} / {r.recordsCancelled}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">{r.unmappedCount}</td>
+                        <td className="px-3 py-2 tabular-nums">
+                          {r.durationMs !== null ? `${r.durationMs} ms` : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FormSection>
+
+          <FormSection
+            title="Inbound Webhook Event Queue"
+            description="Durable queue for Smoobu notifications (newReservation, updateReservation, cancelReservation, deleteReservation). Endpoint: POST /api/webhooks/smoobu."
+          >
+            {syncMonitoring.webhookEvents.length === 0 ? (
+              <p className="text-xs text-[#62685F]">No webhook events received yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/60 text-[11px] uppercase tracking-wider text-[#62685F]">
+                      <th className="px-3 py-2">Received</th>
+                      <th className="px-3 py-2">Action</th>
+                      <th className="px-3 py-2">Resource ID</th>
+                      <th className="px-3 py-2">Status</th>
+                      <th className="px-3 py-2">Retries</th>
+                      <th className="px-3 py-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F8F5EE]">
+                    {syncMonitoring.webhookEvents.map((e) => (
+                      <tr key={e.id}>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          {new Date(e.receivedAt).toLocaleString("en-GB")}
+                        </td>
+                        <td className="px-3 py-2 font-mono">{e.action ?? "—"}</td>
+                        <td className="px-3 py-2 font-mono">{e.externalResourceId ?? "—"}</td>
+                        <td className="px-3 py-2">
+                          <span>{e.processingStatus}</span>
+                          {e.errorMessage && (
+                            <p className="text-[10px] text-[#9E3A2A]">{e.errorMessage}</p>
+                          )}
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">{e.retryCount}</td>
+                        <td className="px-3 py-2 text-right">
+                          {(e.processingStatus === "failed" ||
+                            e.processingStatus === "retry_pending") && (
+                            <button
+                              type="button"
+                              disabled={busy !== null}
+                              onClick={async () => {
+                                setBusy(`retry-${e.id}`);
+                                const res = await retryWebhookEventAction(e.id);
+                                setBusy(null);
+                                if (!res.ok) {
+                                  pushToast({ tone: "error", title: "Retry failed", description: res.error });
+                                } else {
+                                  pushToast({ tone: "success", title: "Event queued for retry" });
+                                  router.refresh();
+                                }
+                              }}
+                              className="text-xs font-semibold text-[#263E32] hover:underline cursor-pointer"
+                            >
+                              Retry
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FormSection>
+        </div>
+      )}
+
+      {/* Tab 5: Channels, Webhooks & Sync Readiness */}
       {tab === "readiness" && (
         <div className="space-y-5">
           <FormSection
@@ -672,21 +931,21 @@ export function IntegrationsClient({
             </div>
           </FormSection>
 
-          <FormSection title="Phase 5B Webhook & Scheduled Sync Readiness">
+          <FormSection title="Webhook & Scheduled Sync Configuration">
             <ul className="space-y-2 text-xs text-[#232923]">
               <li>
                 <strong>Webhook Secret (<code>SMOOBU_WEBHOOK_SECRET</code>):</strong>{" "}
                 {data.webhookSecretConfigured ? "Configured" : "Not configured"} — public endpoint{" "}
-                <code>/api/webhooks/smoobu</code> remains inactive until Phase 5B.
+                <code>POST /api/webhooks/smoobu</code> returns <code>503</code> safely while unconfigured.
               </li>
               <li>
                 <strong>Cron Secret (<code>CRON_SECRET</code>):</strong>{" "}
                 {data.cronSecretConfigured ? "Configured" : "Not configured"} — Cloudflare Cron{" "}
-                <code>*/30 * * * *</code> currently safe no-ops in{" "}
-                <code>/api/cron/smoobu-sync</code>.
+                <code>*/30 * * * *</code> triggers{" "}
+                <code>/api/cron/smoobu-sync</code> (skips safely if credentials absent or sync paused).
               </li>
               <li>
-                <strong>Reservation Sync Engine:</strong> Scheduled for Phase 5B (zero simulated sync runs).
+                <strong>Reservation Sync Engine:</strong> Active (read-only mirror with account-scoped locking and fetch-on-notification webhook processing).
               </li>
             </ul>
           </FormSection>

@@ -23,6 +23,8 @@ import {
   canMutateContent,
 } from "@/lib/auth/roles";
 import { getAdminDashboardData } from "@/lib/admin/repositories";
+import { getAdminReservationMetrics } from "@/lib/admin/reservations-repositories";
+import { canAccessModule } from "@/lib/auth/roles";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import {
@@ -57,7 +59,11 @@ export default async function AdminDashboardPage({
 }) {
   const session = await requireAdminSession();
   const params = await searchParams;
-  const data = await getAdminDashboardData(session);
+  const showReservations = canAccessModule(session.profile.role, "reservations");
+  const [data, resMetrics] = await Promise.all([
+    getAdminDashboardData(session),
+    showReservations ? getAdminReservationMetrics() : Promise.resolve(null),
+  ]);
   const roleLabel = ROLE_LABELS[session.profile.role];
 
   const allowCreateProp = canCreateProperty(session.profile.role);
@@ -214,28 +220,135 @@ export default async function AdminDashboardPage({
             <PlugZap className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-[#232923]">
-            {data.smoobuReady ? "Credentials Present (Phase 5)" : "Not Configured"}
+            {data.smoobuReady ? "Credentials Present" : "Not Configured"}
           </p>
           <p className="text-xs text-[#62685F] leading-[1.5]">
-            Enquiry-only mode is active. Live Smoobu and Booking.com synchronization are scheduled for Phase 5.
+            {resMetrics?.lastSyncAt
+              ? `Last sync ${new Date(resMetrics.lastSyncAt).toLocaleString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })} (${resMetrics.lastSyncStatus ?? "unknown"}).`
+              : "Configure Smoobu API credentials and unit mappings to begin mirroring reservations."}
           </p>
         </div>
 
         <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F]">
-              Reservations &amp; Revenue
+              Reservations &amp; Occupancy
             </span>
             <CalendarRange className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-[#232923]">
-            Awaiting Smoobu Connection
+            {resMetrics && resMetrics.totalActiveCount > 0
+              ? `${resMetrics.totalActiveCount} Active Reservation${resMetrics.totalActiveCount === 1 ? "" : "s"}`
+              : "No Synchronized Reservations"}
           </p>
           <p className="text-xs text-[#62685F] leading-[1.5]">
-            No occupancy, revenue, or reservation metrics are shown until live channel sync is configured.
+            {resMetrics && resMetrics.occupancyPctToday !== null
+              ? `Verified occupancy today: ${resMetrics.occupancyPctToday}% (${resMetrics.currentlyStaying}/${resMetrics.mappedActiveUnitCount} mapped units).`
+              : "Occupancy requires active mapped bookable units and live Smoobu sync."}
           </p>
         </div>
       </div>
+
+      {/* Operational Reservation Metrics (authorized roles only) */}
+      {showReservations && resMetrics && (
+        <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-[#232923]">
+                Reservation Operations ({resMetrics.todayTahiti} · Pacific/Tahiti)
+              </h2>
+              <p className="text-[11px] text-[#62685F]">
+                Derived strictly from synchronized Smoobu records. Currencies are never summed across units.
+              </p>
+            </div>
+            <div className="flex gap-2 text-xs">
+              <Link href="/admin/reservations" className="font-semibold text-[#263E32] hover:underline">
+                View Reservations
+              </Link>
+              <span className="text-[#D8CBB3]">|</span>
+              <Link href="/admin/calendar" className="font-semibold text-[#263E32] hover:underline">
+                Open Calendar
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+            {[
+              { label: "Today's Arrivals", value: resMetrics.arrivalsToday },
+              { label: "Today's Departures", value: resMetrics.departuresToday },
+              { label: "Currently Staying", value: resMetrics.currentlyStaying },
+              { label: "Upcoming Confirmed", value: resMetrics.upcomingConfirmed },
+              { label: "Cancelled", value: resMetrics.cancelledCount },
+              {
+                label: "Unresolved Mappings",
+                value:
+                  session.profile.role === "super_admin"
+                    ? resMetrics.unresolvedMappings
+                    : "—",
+              },
+            ].map((m) => (
+              <div
+                key={m.label}
+                className="rounded-[4px] border border-[#F8F5EE] bg-[#F8F5EE]/60 p-3"
+              >
+                <p className="text-[10px] uppercase tracking-wider text-[#62685F]">{m.label}</p>
+                <p className="mt-1 text-lg font-semibold text-[#232923] tabular-nums">{m.value}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1 text-xs">
+            <div className="rounded-[4px] border border-[#F8F5EE] p-3 space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Active Reservations by Channel
+              </p>
+              {Object.keys(resMetrics.byChannel).length === 0 ? (
+                <p className="text-[#62685F]">No channel breakdown available yet.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(resMetrics.byChannel).map(([ch, count]) => (
+                    <span
+                      key={ch}
+                      className="rounded-[3px] border border-[#E6D4B7] bg-white px-2 py-0.5 font-medium text-[#232923]"
+                    >
+                      {ch.replace(/_/g, " ")}: {count}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-[4px] border border-[#F8F5EE] p-3 space-y-1.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Gross Booked Value (by Currency)
+              </p>
+              {Object.keys(resMetrics.grossBookedByCurrency).length === 0 ? (
+                <p className="text-[#62685F]">No financial values synchronized yet.</p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {Object.entries(resMetrics.grossBookedByCurrency).map(([cur, total]) => (
+                    <span
+                      key={cur}
+                      className="rounded-[3px] border border-[#E6D4B7] bg-white px-2 py-0.5 font-semibold text-[#232923] tabular-nums"
+                    >
+                      {total.toLocaleString("en-US", {
+                        minimumFractionDigits: 0,
+                        maximumFractionDigits: 2,
+                      })}{" "}
+                      {cur}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Recently Updated Tables & Activity */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">

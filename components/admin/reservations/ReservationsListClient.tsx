@@ -1,0 +1,572 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  CalendarRange,
+  Download,
+  RefreshCw,
+  Search,
+  AlertTriangle,
+  ExternalLink,
+} from "lucide-react";
+import type { AdminReservationListItem } from "@/lib/admin/reservations-types";
+import { reconcileUnmappedReservationsAction } from "@/app/(admin)/admin/reservations/actions";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import {
+  adminInputClass,
+  adminPrimaryBtnClass,
+  adminSecondaryBtnClass,
+  adminSelectClass,
+} from "@/components/admin/ui/FormPrimitives";
+import { useToast } from "@/components/admin/ui/ToastProvider";
+
+interface LookupProps {
+  items: AdminReservationListItem[];
+  properties: Array<{ id: string; name: string }>;
+  rooms: Array<{ id: string; name: string; propertyId: string }>;
+  units: Array<{
+    id: string;
+    propertyId: string;
+    roomCategoryId: string;
+    unitCode: string;
+    unitName: string;
+    isActive: boolean;
+  }>;
+  isSuperAdmin: boolean;
+  lastSyncAt: string | null;
+  lastSyncStatus: string | null;
+  credentialsConfigured: boolean;
+}
+
+const SOURCE_LABELS: Record<string, { label: string; cls: string }> = {
+  booking_com: {
+    label: "Booking.com",
+    cls: "bg-[#1D4ED8]/10 text-[#1E3A8A] border-[#1D4ED8]/25",
+  },
+  direct_website: {
+    label: "Direct Website",
+    cls: "bg-[#263E32]/12 text-[#263E32] border-[#263E32]/25",
+  },
+  manual: {
+    label: "Manual",
+    cls: "bg-[#B87D3B]/15 text-[#6B4214] border-[#B87D3B]/35",
+  },
+  airbnb: {
+    label: "Airbnb",
+    cls: "bg-[#BE123C]/10 text-[#881337] border-[#BE123C]/25",
+  },
+  other_channel: {
+    label: "Other Channel",
+    cls: "bg-[#6D28D9]/10 text-[#4C1D95] border-[#6D28D9]/25",
+  },
+  unknown: {
+    label: "Unknown",
+    cls: "bg-[#F8F5EE] text-[#62685F] border-[#D8CBB3]",
+  },
+};
+
+const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  confirmed: {
+    label: "Confirmed",
+    cls: "bg-[#263E32] text-[#F8F5EE] border-[#263E32]",
+  },
+  modified: {
+    label: "Modified",
+    cls: "bg-[#263E32]/12 text-[#263E32] border-[#263E32]/30",
+  },
+  cancelled: {
+    label: "Cancelled",
+    cls: "bg-[#9E3A2A]/12 text-[#9E3A2A] border-[#9E3A2A]/30",
+  },
+  blocked: {
+    label: "Blocked",
+    cls: "bg-[#62685F]/12 text-[#3F443D] border-[#62685F]/30",
+  },
+  deleted: {
+    label: "Deleted",
+    cls: "bg-[#9E3A2A]/10 text-[#6F2217] border-[#9E3A2A]/25",
+  },
+};
+
+function formatDateShort(isoDate: string): string {
+  const parts = isoDate.split("-");
+  if (parts.length !== 3) return isoDate;
+  const dt = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+  return dt.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function formatMoney(amount: number | null, currency: string | null): string {
+  if (amount === null || Number.isNaN(amount)) return "—";
+  const cur = (currency ?? "").trim().toUpperCase();
+  const formatted = amount.toLocaleString("en-US", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  });
+  return cur ? `${formatted} ${cur}` : formatted;
+}
+
+export function ReservationsListClient({
+  items,
+  properties,
+  rooms,
+  units,
+  isSuperAdmin,
+  lastSyncAt,
+  lastSyncStatus,
+  credentialsConfigured,
+}: LookupProps) {
+  const router = useRouter();
+  const { pushToast } = useToast();
+  const [q, setQ] = useState("");
+  const [propertyId, setPropertyId] = useState("");
+  const [roomCategoryId, setRoomCategoryId] = useState("");
+  const [unitId, setUnitId] = useState("");
+  const [channel, setChannel] = useState("");
+  const [status, setStatus] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [reconciling, setReconciling] = useState(false);
+
+  const filteredRooms = useMemo(
+    () => (propertyId ? rooms.filter((r) => r.propertyId === propertyId) : rooms),
+    [rooms, propertyId]
+  );
+
+  const filteredUnits = useMemo(
+    () =>
+      units.filter((u) => {
+        if (propertyId && u.propertyId !== propertyId) return false;
+        if (roomCategoryId && u.roomCategoryId !== roomCategoryId) return false;
+        return true;
+      }),
+    [units, propertyId, roomCategoryId]
+  );
+
+  const filteredItems = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    return items.filter((item) => {
+      if (propertyId && item.propertyId !== propertyId) return false;
+      if (roomCategoryId && item.roomCategoryId !== roomCategoryId) return false;
+      if (unitId && item.bookableUnitId !== unitId) return false;
+      if (channel && item.sourceClassification !== channel) return false;
+      if (status && item.status !== status) return false;
+      if (dateFrom && item.departureDate < dateFrom) return false;
+      if (dateTo && item.arrivalDate > dateTo) return false;
+      if (query) {
+        const hay = [
+          item.externalReservationId,
+          item.externalReference,
+          item.guestName,
+          item.propertyName,
+          item.unitCode,
+          item.unitName,
+          item.channelName,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+  }, [items, q, propertyId, roomCategoryId, unitId, channel, status, dateFrom, dateTo]);
+
+  const unmappedCount = useMemo(
+    () => items.filter((i) => i.mappingStatus === "unmapped").length,
+    [items]
+  );
+
+  const exportUrl = useMemo(() => {
+    const sp = new URLSearchParams();
+    if (q.trim()) sp.set("q", q.trim());
+    if (propertyId) sp.set("propertyId", propertyId);
+    if (roomCategoryId) sp.set("roomCategoryId", roomCategoryId);
+    if (unitId) sp.set("unitId", unitId);
+    if (channel) sp.set("channel", channel);
+    if (status) sp.set("status", status);
+    if (dateFrom) sp.set("dateFrom", dateFrom);
+    if (dateTo) sp.set("dateTo", dateTo);
+    const qs = sp.toString();
+    return qs ? `/api/admin/reservations/export?${qs}` : "/api/admin/reservations/export";
+  }, [q, propertyId, roomCategoryId, unitId, channel, status, dateFrom, dateTo]);
+
+  const handleReconcile = async () => {
+    setReconciling(true);
+    const res = await reconcileUnmappedReservationsAction();
+    setReconciling(false);
+    if (!res.ok) {
+      pushToast({ tone: "error", title: "Reconciliation failed", description: res.error });
+    } else {
+      pushToast({
+        tone: "success",
+        title: `Reconciled ${res.data.reconciledCount} reservation(s)`,
+      });
+      router.refresh();
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Reservations"
+        subtitle="Read-only operational mirror synchronized from Smoobu (Booking.com, Direct Website, and connected channels)."
+        actions={
+          <>
+            <Link href="/admin/calendar" className={adminSecondaryBtnClass}>
+              <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Calendar</span>
+            </Link>
+            <a href={exportUrl} className={adminSecondaryBtnClass}>
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </a>
+            {isSuperAdmin && (
+              <Link href="/admin/integrations" className={adminPrimaryBtnClass}>
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sync Controls</span>
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      {/* Freshness & Mirror Notice */}
+      <div className="rounded-[6px] border border-[#E6D4B7] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div className="text-[#232923]">
+          <span className="font-semibold">Operational Source of Truth: Smoobu.</span>{" "}
+          <span className="text-[#62685F]">
+            Modify, cancel, or adjust availability directly inside Smoobu.
+          </span>
+        </div>
+        <div className="text-[#62685F] shrink-0">
+          {lastSyncAt ? (
+            <span>
+              Last sync:{" "}
+              <strong className="text-[#232923]">
+                {new Date(lastSyncAt).toLocaleString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </strong>{" "}
+              ({lastSyncStatus ?? "unknown"})
+            </span>
+          ) : (
+            <span>
+              {credentialsConfigured
+                ? "Awaiting initial reservation sync"
+                : "Smoobu API credentials not configured"}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Unmapped Alert for Super Admin */}
+      {isSuperAdmin && unmappedCount > 0 && (
+        <div className="rounded-[6px] border border-[#B87D3B]/40 bg-[#B87D3B]/[0.08] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[#6B4214]">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">
+                {unmappedCount} unmapped reservation{unmappedCount === 1 ? "" : "s"} awaiting attribution
+              </p>
+              <p>
+                Map the external Smoobu accommodations on the Integrations page, then reconcile to assign property and unit attribution.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={reconciling}
+            onClick={handleReconcile}
+            className={adminSecondaryBtnClass}
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${reconciling ? "animate-spin" : ""}`} aria-hidden="true" />
+            <span>{reconciling ? "Reconciling..." : "Reconcile Mappings"}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+          <div className="relative md:col-span-2 xl:col-span-2">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#62685F]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search guest, external ID, reference, property, or unit..."
+              aria-label="Search reservations"
+              className={`${adminInputClass} pl-9`}
+            />
+          </div>
+          <select
+            value={channel}
+            onChange={(e) => setChannel(e.target.value)}
+            aria-label="Filter by channel"
+            className={adminSelectClass}
+          >
+            <option value="">All channels</option>
+            <option value="booking_com">Booking.com</option>
+            <option value="direct_website">Direct Website</option>
+            <option value="manual">Manual</option>
+            <option value="airbnb">Airbnb</option>
+            <option value="other_channel">Other Channel</option>
+            <option value="unknown">Unknown</option>
+          </select>
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+            aria-label="Filter by status"
+            className={adminSelectClass}
+          >
+            <option value="">All statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="modified">Modified</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="blocked">Blocked</option>
+            <option value="deleted">Deleted</option>
+          </select>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <select
+            value={propertyId}
+            onChange={(e) => {
+              setPropertyId(e.target.value);
+              setRoomCategoryId("");
+              setUnitId("");
+            }}
+            aria-label="Filter by property"
+            className={adminSelectClass}
+          >
+            <option value="">All properties</option>
+            {properties.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={roomCategoryId}
+            onChange={(e) => {
+              setRoomCategoryId(e.target.value);
+              setUnitId("");
+            }}
+            aria-label="Filter by accommodation category"
+            className={adminSelectClass}
+          >
+            <option value="">All accommodations</option>
+            {filteredRooms.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <select
+            value={unitId}
+            onChange={(e) => setUnitId(e.target.value)}
+            aria-label="Filter by bookable unit"
+            className={adminSelectClass}
+          >
+            <option value="">All bookable units</option>
+            {filteredUnits.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.unitCode} · {u.unitName}
+              </option>
+            ))}
+          </select>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            aria-label="Stay overlap from date"
+            className={adminInputClass}
+          />
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            aria-label="Stay overlap to date"
+            className={adminInputClass}
+          />
+        </div>
+      </div>
+
+      {/* Results Table / Cards */}
+      {filteredItems.length === 0 ? (
+        <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-10 text-center space-y-2">
+          <CalendarRange className="h-8 w-8 mx-auto text-[#263E32]/40" aria-hidden="true" />
+          <h2 className="text-base font-semibold text-[#232923]">
+            {items.length === 0 ? "No synchronized reservations yet" : "No reservations match your filters"}
+          </h2>
+          <p className="text-xs text-[#62685F] max-w-md mx-auto">
+            {items.length === 0
+              ? credentialsConfigured
+                ? "Connect your Smoobu accommodation mappings and run an initial import on the Integrations page."
+                : "Configure SMOOBU_API_KEY and SMOOBU_API_SECRET on the server to start mirroring Smoobu reservations."
+              : "Try clearing one or more filters or broadening the stay date range."}
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-[6px] border border-[#E6D4B7] bg-white overflow-hidden">
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/70 text-[11px] uppercase tracking-[0.06em] text-[#62685F]">
+                  <th className="py-3 px-4 font-semibold">Guest / Ref</th>
+                  <th className="py-3 px-4 font-semibold">Dates</th>
+                  <th className="py-3 px-4 font-semibold">Property / Unit</th>
+                  <th className="py-3 px-4 font-semibold">Channel</th>
+                  <th className="py-3 px-4 font-semibold">Status</th>
+                  <th className="py-3 px-4 font-semibold text-right">Gross Booked Value</th>
+                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F8F5EE]">
+                {filteredItems.map((item) => {
+                  const src = SOURCE_LABELS[item.sourceClassification] ?? SOURCE_LABELS.unknown;
+                  const st = STATUS_BADGE[item.status] ?? STATUS_BADGE.confirmed;
+                  return (
+                    <tr key={item.id} className="hover:bg-[#F8F5EE]/40 transition-colors">
+                      <td className="py-3 px-4">
+                        <Link
+                          href={`/admin/reservations/${item.id}`}
+                          className="font-semibold text-[#232923] hover:text-[#263E32] hover:underline"
+                        >
+                          {item.status === "blocked"
+                            ? "Blocked Dates"
+                            : item.guestName || "Guest Name Not Provided"}
+                        </Link>
+                        <div className="text-[11px] text-[#62685F]">
+                          #{item.externalReservationId}
+                          {item.externalReference ? ` · Ref ${item.externalReference}` : ""}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap text-[#232923]">
+                        <div>
+                          {formatDateShort(item.arrivalDate)} → {formatDateShort(item.departureDate)}
+                        </div>
+                        <div className="text-[11px] text-[#62685F]">
+                          {item.nights} night{item.nights === 1 ? "" : "s"}
+                          {item.adults !== null ? ` · ${item.adults} ad` : ""}
+                          {item.children ? `, ${item.children} ch` : ""}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        {item.mappingStatus === "unmapped" ? (
+                          <span className="inline-flex items-center gap-1 rounded-[3px] border border-[#B87D3B]/40 bg-[#B87D3B]/10 px-2 py-0.5 text-[10px] font-semibold text-[#6B4214]">
+                            Unmapped (Smoobu #{item.externalAccommodationId ?? "?"})
+                          </span>
+                        ) : (
+                          <>
+                            <div className="font-medium text-[#232923]">
+                              {item.propertyName ?? "—"}
+                            </div>
+                            <div className="text-[11px] text-[#62685F]">
+                              {item.unitCode ? `${item.unitCode} · ${item.unitName}` : item.roomCategoryName ?? "—"}
+                            </div>
+                          </>
+                        )}
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`inline-flex rounded-[3px] border px-2 py-0.5 text-[10px] font-semibold ${src.cls}`}>
+                          {item.channelName || src.label}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className={`inline-flex rounded-[3px] border px-2 py-0.5 text-[10px] font-semibold ${st.cls}`}>
+                          {st.label}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-[#232923] whitespace-nowrap">
+                        {item.status === "blocked" ? "—" : formatMoney(item.totalPrice, item.currency)}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <Link
+                          href={`/admin/reservations/${item.id}`}
+                          className="inline-flex items-center gap-1 text-[#263E32] font-semibold hover:underline"
+                        >
+                          <span>View</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile / Tablet Card Layout */}
+          <ul className="divide-y divide-[#F8F5EE] lg:hidden">
+            {filteredItems.map((item) => {
+              const src = SOURCE_LABELS[item.sourceClassification] ?? SOURCE_LABELS.unknown;
+              const st = STATUS_BADGE[item.status] ?? STATUS_BADGE.confirmed;
+              return (
+                <li key={item.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        href={`/admin/reservations/${item.id}`}
+                        className="text-sm font-semibold text-[#232923] hover:underline"
+                      >
+                        {item.status === "blocked"
+                          ? "Blocked Dates"
+                          : item.guestName || "Guest Name Not Provided"}
+                      </Link>
+                      <p className="text-[11px] text-[#62685F]">
+                        #{item.externalReservationId}
+                        {item.externalReference ? ` · ${item.externalReference}` : ""}
+                      </p>
+                    </div>
+                    <span className={`inline-flex rounded-[3px] border px-2 py-0.5 text-[10px] font-semibold shrink-0 ${st.cls}`}>
+                      {st.label}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#232923]">
+                    <span>
+                      {formatDateShort(item.arrivalDate)} → {formatDateShort(item.departureDate)} ({item.nights}n)
+                    </span>
+                    <span className={`inline-flex rounded-[3px] border px-2 py-0.5 text-[10px] font-semibold ${src.cls}`}>
+                      {item.channelName || src.label}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-[#62685F]">
+                    <span>
+                      {item.mappingStatus === "unmapped"
+                        ? `Unmapped (#${item.externalAccommodationId ?? "?"})`
+                        : `${item.propertyName ?? "—"} · ${item.unitCode ?? "—"}`}
+                    </span>
+                    <span className="font-semibold text-[#232923] tabular-nums">
+                      {item.status === "blocked" ? "—" : formatMoney(item.totalPrice, item.currency)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="border-t border-[#F8F5EE] px-4 py-2.5 text-[11px] text-[#62685F] flex justify-between">
+            <span>
+              Showing {filteredItems.length} of {items.length} reservation{items.length === 1 ? "" : "s"}
+            </span>
+            <span>Read-only mirror from Smoobu</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
