@@ -243,8 +243,8 @@ export function CalendarClient({
                 minute: "2-digit",
               })} (${lastSyncStatus ?? "unknown"})`
             : credentialsConfigured
-              ? "Awaiting initial sync"
-              : "Smoobu not configured"}
+              ? t.calendar.awaitingInitialSyncShort
+              : t.calendar.smoobuNotConfiguredShort}
         </span>
       </div>
 
@@ -331,7 +331,7 @@ export function CalendarClient({
               setRoomCategoryId("");
               setUnitId("");
             }}
-            aria-label="Filter by property"
+            aria-label={t.calendar.aria.property}
             className={adminSelectClass}
           >
             <option value="">{t.calendar.allProperties}</option>
@@ -349,7 +349,7 @@ export function CalendarClient({
               setRoomCategoryId(e.target.value);
               setUnitId("");
             }}
-            aria-label="Filter by accommodation"
+            aria-label={t.calendar.aria.room}
             className={adminSelectClass}
           >
             <option value="">{t.calendar.allAccommodations}</option>
@@ -364,7 +364,7 @@ export function CalendarClient({
             name="unitId"
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}
-            aria-label="Filter by unit"
+            aria-label={t.calendar.aria.unit}
             className={adminSelectClass}
           >
             <option value="">{t.calendar.allUnits}</option>
@@ -385,13 +385,13 @@ export function CalendarClient({
             name="channel"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
-            aria-label="Filter by channel"
+            aria-label={t.calendar.aria.channel}
             className={adminSelectClass}
           >
             <option value="">{t.calendar.allChannels}</option>
             <option value="booking_com">Booking.com</option>
             <option value="direct_website">Direct Website</option>
-            <option value="manual">Manual</option>
+            <option value="manual">Direct / Manual</option>
             <option value="airbnb">Airbnb</option>
             <option value="other_channel">Other Channel</option>
           </select>
@@ -400,7 +400,7 @@ export function CalendarClient({
             name="status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            aria-label="Filter by status"
+            aria-label={t.calendar.aria.status}
             className={adminSelectClass}
           >
             <option value="">{t.calendar.allStatuses}</option>

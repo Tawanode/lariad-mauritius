@@ -304,32 +304,38 @@ export function ReservationsListClient({
               aria-hidden="true"
             />
             <input
+              id="res-filter-search"
+              name="q"
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder={t.reservations.searchPlaceholder}
-              aria-label="Search reservations"
+              aria-label={t.reservations.aria.search}
               className={`${adminInputClass} pl-9`}
             />
           </div>
           <select
+            id="res-filter-channel"
+            name="channel"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
-            aria-label="Filter by channel"
+            aria-label={t.reservations.aria.channel}
             className={adminSelectClass}
           >
             <option value="">{t.reservations.allChannels}</option>
             <option value="booking_com">Booking.com</option>
             <option value="direct_website">Direct Website</option>
-            <option value="manual">Manual</option>
+            <option value="manual">Direct / Manual</option>
             <option value="airbnb">Airbnb</option>
             <option value="other_channel">Other Channel</option>
             <option value="unknown">Unknown</option>
           </select>
           <select
+            id="res-filter-status"
+            name="status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            aria-label="Filter by status"
+            aria-label={t.reservations.aria.status}
             className={adminSelectClass}
           >
             <option value="">{t.reservations.allStatuses}</option>
@@ -343,13 +349,15 @@ export function ReservationsListClient({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <select
+            id="res-filter-property"
+            name="propertyId"
             value={propertyId}
             onChange={(e) => {
               setPropertyId(e.target.value);
               setRoomCategoryId("");
               setUnitId("");
             }}
-            aria-label="Filter by property"
+            aria-label={t.reservations.aria.property}
             className={adminSelectClass}
           >
             <option value="">{t.reservations.allProperties}</option>
@@ -360,12 +368,14 @@ export function ReservationsListClient({
             ))}
           </select>
           <select
+            id="res-filter-room"
+            name="roomCategoryId"
             value={roomCategoryId}
             onChange={(e) => {
               setRoomCategoryId(e.target.value);
               setUnitId("");
             }}
-            aria-label="Filter by accommodation category"
+            aria-label={t.reservations.aria.room}
             className={adminSelectClass}
           >
             <option value="">{t.reservations.allAccommodations}</option>
@@ -376,9 +386,11 @@ export function ReservationsListClient({
             ))}
           </select>
           <select
+            id="res-filter-unit"
+            name="unitId"
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}
-            aria-label="Filter by bookable unit"
+            aria-label={t.reservations.aria.unit}
             className={adminSelectClass}
           >
             <option value="">{t.reservations.allUnits}</option>
@@ -389,17 +401,21 @@ export function ReservationsListClient({
             ))}
           </select>
           <input
+            id="res-filter-date-from"
+            name="dateFrom"
             type="date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            aria-label="Stay overlap from date"
+            aria-label={t.reservations.aria.dateFrom}
             className={adminInputClass}
           />
           <input
+            id="res-filter-date-to"
+            name="dateTo"
             type="date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            aria-label="Stay overlap to date"
+            aria-label={t.reservations.aria.dateTo}
             className={adminInputClass}
           />
         </div>

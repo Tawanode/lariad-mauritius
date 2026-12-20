@@ -51,8 +51,9 @@ function timingSafeEqualString(a: string, b: string): boolean {
  * pattern is a secret callback path token:
  *   POST /api/webhooks/smoobu/<SMOOBU_WEBHOOK_SECRET>
  *
- * For backward compatibility, `x-webhook-secret` header and `?token=` query
- * parameter are also accepted. All events are treated as untrusted hints;
+ * For backward compatibility, `x-webhook-secret` header is also accepted.
+ * Query-string `?token=` is intentionally rejected so secrets never leak
+ * into URL query logs. All events are treated as untrusted hints;
  * authoritative reservation data is always fetched via the HMAC-signed API.
  */
 export async function handleSmoobuWebhookRequest(
@@ -82,11 +83,9 @@ export async function handleSmoobuWebhookRequest(
     );
   }
 
-  const url = new URL(request.url);
   const providedSecret =
     (pathToken && pathToken.trim()) ||
     request.headers.get("x-webhook-secret") ||
-    url.searchParams.get("token") ||
     "";
 
   if (!providedSecret || !timingSafeEqualString(providedSecret, creds.webhookSecret)) {

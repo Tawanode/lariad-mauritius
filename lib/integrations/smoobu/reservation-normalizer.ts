@@ -90,13 +90,17 @@ export function classifyBookingSource(
   if (
     combined.includes("website") ||
     combined.includes("homepage") ||
-    combined.includes("direct") ||
     combined.includes("booking engine") ||
     combined.includes("smoobu")
   ) {
     return "direct_website";
   }
-  if (combined.includes("manual") || combined.includes("phone") || combined.includes("walk")) {
+  if (
+    combined.includes("direct") ||
+    combined.includes("manual") ||
+    combined.includes("phone") ||
+    combined.includes("walk")
+  ) {
     return "manual";
   }
   if (combined.trim().length > 0 && !combined.includes("unknown")) {

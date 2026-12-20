@@ -179,7 +179,7 @@ export default async function AdminDashboardPage({
           const card = (
             <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-2 hover:border-[#263E32]/40 transition-colors h-full">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F] truncate">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#62685F] leading-tight break-words">
                   {stat.label}
                 </span>
                 <Icon className="h-4 w-4 text-[#263E32] shrink-0" aria-hidden="true" />
@@ -210,13 +210,15 @@ export default async function AdminDashboardPage({
           </div>
           <p className="text-sm font-semibold text-[#232923]">
             {data.publishedPropertiesCount > 0
-              ? `${data.publishedPropertiesCount} live ${
-                  data.publishedPropertiesCount === 1 ? "property" : "properties"
+              ? `${data.publishedPropertiesCount} ${
+                  data.publishedPropertiesCount === 1
+                    ? t.dashboard.livePropertySingular
+                    : t.dashboard.livePropertyPlural
                 }`
-              : "No published properties yet"}
+              : t.dashboard.noPublishedProperties}
           </p>
           <p className="text-xs text-[#62685F] leading-[1.5]">
-            Published updates sync directly to public routes and the dynamic sitemap without redeployment.
+            {t.dashboard.publishedSyncDesc}
           </p>
         </div>
 
@@ -240,7 +242,7 @@ export default async function AdminDashboardPage({
                   hour: "2-digit",
                   minute: "2-digit",
                 })} (${resMetrics.lastSyncStatus ?? "unknown"}).`
-              : "Configure Smoobu API credentials and unit mappings to begin mirroring reservations."}
+              : t.dashboard.configureSmoobuDesc}
           </p>
         </div>
 
@@ -259,7 +261,7 @@ export default async function AdminDashboardPage({
           <p className="text-xs text-[#62685F] leading-[1.5]">
             {resMetrics && resMetrics.occupancyPctToday !== null
               ? `Verified occupancy today: ${resMetrics.occupancyPctToday}% (${resMetrics.currentlyStaying}/${resMetrics.mappedActiveUnitCount} mapped units).`
-              : "Occupancy requires active mapped bookable units and live Smoobu sync."}
+              : t.dashboard.occupancyNeedsUnitsDesc}
           </p>
         </div>
       </div>
@@ -273,7 +275,7 @@ export default async function AdminDashboardPage({
                 {t.dashboard.reservationOperations} ({resMetrics.todayTahiti} · Pacific/Tahiti)
               </h2>
               <p className="text-[11px] text-[#62685F]">
-                Derived strictly from synchronized Smoobu records. Currencies are never summed across units.
+                {t.dashboard.derivedFromSmoobuDesc}
               </p>
             </div>
             <div className="flex gap-2 text-xs">
@@ -318,7 +320,7 @@ export default async function AdminDashboardPage({
                 {t.dashboard.metrics.activeByChannel}
               </p>
               {Object.keys(resMetrics.byChannel).length === 0 ? (
-                <p className="text-[#62685F]">No channel breakdown available yet.</p>
+                <p className="text-[#62685F]">{t.dashboard.noChannelData}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(resMetrics.byChannel).map(([ch, count]) => (
@@ -338,7 +340,7 @@ export default async function AdminDashboardPage({
                 {t.dashboard.metrics.grossByCurrency}
               </p>
               {Object.keys(resMetrics.grossBookedByCurrency).length === 0 ? (
-                <p className="text-[#62685F]">No financial values synchronized yet.</p>
+                <p className="text-[#62685F]">{t.dashboard.noFinancialData}</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(resMetrics.grossBookedByCurrency).map(([cur, total]) => (
@@ -376,7 +378,7 @@ export default async function AdminDashboardPage({
             </Link>
           </div>
           {data.recentProperties.length === 0 ? (
-            <p className="p-5 text-xs text-[#62685F]">No accessible properties found.</p>
+            <p className="p-5 text-xs text-[#62685F]">{t.dashboard.noRecentProperties}</p>
           ) : (
             <ul className="divide-y divide-[#F8F5EE]">
               {data.recentProperties.map((prop) => (
@@ -433,7 +435,7 @@ export default async function AdminDashboardPage({
             </Link>
           </div>
           {data.recentRooms.length === 0 ? (
-            <p className="p-5 text-xs text-[#62685F]">No accommodations configured yet.</p>
+            <p className="p-5 text-xs text-[#62685F]">{t.dashboard.noRecentRooms}</p>
           ) : (
             <ul className="divide-y divide-[#F8F5EE]">
               {data.recentRooms.map((room) => (
@@ -482,11 +484,11 @@ export default async function AdminDashboardPage({
             <Clock className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
             <span>{t.dashboard.recentActivity}</span>
           </h2>
-          <span className="text-[11px] text-[#62685F]">Permitted entries</span>
+          <span className="text-[11px] text-[#62685F]">{t.dashboard.permittedEntries}</span>
         </div>
         {data.recentActivity.length === 0 ? (
           <p className="p-5 text-xs text-[#62685F]">
-            No administrative activity has been recorded for your accessible scope yet.
+            {t.dashboard.noRecentActivity}
           </p>
         ) : (
           <ul className="divide-y divide-[#F8F5EE]">

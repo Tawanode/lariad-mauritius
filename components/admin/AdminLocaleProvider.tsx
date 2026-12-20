@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ADMIN_LOCALE_COOKIE,
@@ -26,6 +26,10 @@ export function AdminLocaleProvider({
 }) {
   const router = useRouter();
   const [locale, setLocaleState] = useState<AdminLocale>(initialLocale);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const setLocale = useCallback(
     (next: AdminLocale) => {

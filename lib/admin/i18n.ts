@@ -102,6 +102,19 @@ export interface AdminDictionary {
     recentAccommodations: string;
     recentActivity: string;
     viewAll: string;
+    livePropertySingular: string;
+    livePropertyPlural: string;
+    noPublishedProperties: string;
+    publishedSyncDesc: string;
+    configureSmoobuDesc: string;
+    occupancyNeedsUnitsDesc: string;
+    derivedFromSmoobuDesc: string;
+    noChannelData: string;
+    noFinancialData: string;
+    noRecentProperties: string;
+    noRecentRooms: string;
+    noRecentActivity: string;
+    permittedEntries: string;
   };
   reservations: {
     title: string;
@@ -112,6 +125,16 @@ export interface AdminDictionary {
     sourceOfTruthTitle: string;
     sourceOfTruthDesc: string;
     searchPlaceholder: string;
+    aria: {
+      search: string;
+      channel: string;
+      status: string;
+      property: string;
+      room: string;
+      unit: string;
+      dateFrom: string;
+      dateTo: string;
+    };
     allChannels: string;
     allStatuses: string;
     allProperties: string;
@@ -176,6 +199,15 @@ export interface AdminDictionary {
     openFullDetails: string;
     close: string;
     mirrorNote: string;
+    smoobuNotConfiguredShort: string;
+    awaitingInitialSyncShort: string;
+    aria: {
+      property: string;
+      room: string;
+      unit: string;
+      channel: string;
+      status: string;
+    };
     legend: {
       bookingCom: string;
       directWebsite: string;
@@ -339,6 +371,24 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       recentAccommodations: "Recently Updated Accommodations",
       recentActivity: "Recent Administrative Activity",
       viewAll: "View all",
+      livePropertySingular: "live property",
+      livePropertyPlural: "live properties",
+      noPublishedProperties: "No published properties yet",
+      publishedSyncDesc:
+        "Published updates sync directly to public routes and the dynamic sitemap without redeployment.",
+      configureSmoobuDesc:
+        "Configure Smoobu API credentials and unit mappings to begin mirroring reservations.",
+      occupancyNeedsUnitsDesc:
+        "Occupancy requires active mapped bookable units and live Smoobu sync.",
+      derivedFromSmoobuDesc:
+        "Derived strictly from synchronized Smoobu records. Currencies are never summed across units.",
+      noChannelData: "No channel breakdown available yet.",
+      noFinancialData: "No financial values synchronized yet.",
+      noRecentProperties: "No accessible properties found.",
+      noRecentRooms: "No accommodations configured yet.",
+      noRecentActivity:
+        "No administrative activity has been recorded for your accessible scope yet.",
+      permittedEntries: "Permitted entries",
     },
     reservations: {
       title: "Reservations",
@@ -352,6 +402,16 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
         "Modify, cancel, or adjust availability directly inside Smoobu.",
       searchPlaceholder:
         "Search guest, external ID, reference, property, or unit...",
+      aria: {
+        search: "Search reservations",
+        channel: "Filter by channel",
+        status: "Filter by status",
+        property: "Filter by property",
+        room: "Filter by accommodation category",
+        unit: "Filter by bookable unit",
+        dateFrom: "Stay overlap from date",
+        dateTo: "Stay overlap to date",
+      },
       allChannels: "All channels",
       allStatuses: "All statuses",
       allProperties: "All properties",
@@ -424,6 +484,15 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       openFullDetails: "Open Full Details",
       close: "Close",
       mirrorNote: "Read-only mirror from Smoobu.",
+      smoobuNotConfiguredShort: "Smoobu not configured",
+      awaitingInitialSyncShort: "Awaiting initial sync",
+      aria: {
+        property: "Filter by property",
+        room: "Filter by accommodation",
+        unit: "Filter by unit",
+        channel: "Filter by channel",
+        status: "Filter by status",
+      },
       legend: {
         bookingCom: "Booking.com",
         directWebsite: "Direct Website",
@@ -587,6 +656,24 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       recentAccommodations: "Hébergements récemment modifiés",
       recentActivity: "Activité administrative récente",
       viewAll: "Tout voir",
+      livePropertySingular: "propriété en ligne",
+      livePropertyPlural: "propriétés en ligne",
+      noPublishedProperties: "Aucune propriété publiée",
+      publishedSyncDesc:
+        "Les modifications publiées apparaissent directement sur le site public et le plan du site sans redéploiement.",
+      configureSmoobuDesc:
+        "Configurez les identifiants API Smoobu et les correspondances d'unités pour synchroniser les réservations.",
+      occupancyNeedsUnitsDesc:
+        "Le taux d'occupation nécessite des unités réservables actives associées et une synchronisation Smoobu.",
+      derivedFromSmoobuDesc:
+        "Calculé à partir des enregistrements Smoobu synchronisés. Les devises ne sont jamais additionnées entre elles.",
+      noChannelData: "Aucune répartition par canal disponible.",
+      noFinancialData: "Aucune donnée financière synchronisée.",
+      noRecentProperties: "Aucune propriété accessible trouvée.",
+      noRecentRooms: "Aucun hébergement configuré.",
+      noRecentActivity:
+        "Aucune activité administrative enregistrée dans votre périmètre.",
+      permittedEntries: "Entrées autorisées",
     },
     reservations: {
       title: "Réservations",
@@ -600,6 +687,16 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
         "Modifiez, annulez ou ajustez les disponibilités directement dans Smoobu.",
       searchPlaceholder:
         "Rechercher un client, identifiant externe, référence, propriété ou unité...",
+      aria: {
+        search: "Rechercher des réservations",
+        channel: "Filtrer par canal",
+        status: "Filtrer par statut",
+        property: "Filtrer par propriété",
+        room: "Filtrer par catégorie d'hébergement",
+        unit: "Filtrer par unité réservable",
+        dateFrom: "Date de début du séjour",
+        dateTo: "Date de fin du séjour",
+      },
       allChannels: "Tous les canaux",
       allStatuses: "Tous les statuts",
       allProperties: "Toutes les propriétés",
@@ -672,6 +769,15 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       openFullDetails: "Ouvrir les détails",
       close: "Fermer",
       mirrorNote: "Miroir en lecture seule depuis Smoobu.",
+      smoobuNotConfiguredShort: "Smoobu non configuré",
+      awaitingInitialSyncShort: "En attente de synchronisation initiale",
+      aria: {
+        property: "Filtrer par propriété",
+        room: "Filtrer par hébergement",
+        unit: "Filtrer par unité",
+        channel: "Filtrer par canal",
+        status: "Filtrer par statut",
+      },
       legend: {
         bookingCom: "Booking.com",
         directWebsite: "Site direct",
