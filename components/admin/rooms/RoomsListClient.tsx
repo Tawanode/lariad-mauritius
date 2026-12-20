@@ -22,6 +22,7 @@ import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { EmptyState } from "@/components/admin/ui/EmptyState";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 import {
   SearchInput,
   adminPrimaryBtnClass,
@@ -269,15 +270,17 @@ export function RoomsListClient({
                           <Eye className="h-4 w-4" aria-hidden="true" />
                         </Link>
                         {room.status === "published" && room.propertySlug && (
-                          <Link
-                            href={`/properties/${room.propertySlug}/rooms/${room.slug}`}
+                          <a
+                            href={buildPublicSiteUrl(
+                              `/properties/${room.propertySlug}/rooms/${room.slug}`
+                            )}
                             target="_blank"
                             rel="noopener noreferrer"
                             title="View public room page"
                             className="rounded p-1.5 text-[#62685F] hover:bg-[#F8F5EE] hover:text-[#263E32]"
                           >
                             <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                          </Link>
+                          </a>
                         )}
                         {canPublish && room.status === "draft" && (
                           <button

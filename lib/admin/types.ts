@@ -130,7 +130,6 @@ export interface AdminDashboardData {
   archivedPropertiesCount: number;
   roomCategoriesCount: number;
   bookableUnitsCount: number;
-  mediaAssetsCount: number;
   recentProperties: AdminPropertyListItem[];
   recentRooms: AdminRoomListItem[];
   recentActivity: AdminActivityLogItem[];

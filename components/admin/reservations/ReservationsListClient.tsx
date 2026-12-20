@@ -24,6 +24,10 @@ import {
 const RES_PAGE_SIZE = 25;
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
+import {
+  CurrencyRateFootnote,
+  MonetaryAmount,
+} from "@/components/admin/ui/MonetaryAmount";
 
 interface LookupProps {
   items: AdminReservationListItem[];
@@ -103,16 +107,6 @@ function formatDateShort(isoDate: string): string {
     year: "numeric",
     timeZone: "UTC",
   });
-}
-
-function formatMoney(amount: number | null, currency: string | null): string {
-  if (amount === null || Number.isNaN(amount)) return "—";
-  const cur = (currency ?? "").trim().toUpperCase();
-  const formatted = amount.toLocaleString("en-US", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  });
-  return cur ? `${formatted} ${cur}` : formatted;
 }
 
 export function ReservationsListClient({
@@ -537,7 +531,14 @@ export function ReservationsListClient({
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-[#232923] whitespace-nowrap">
-                        {item.status === "blocked" ? "—" : formatMoney(item.totalPrice, item.currency)}
+                        {item.status === "blocked" ? (
+                          "—"
+                        ) : (
+                          <MonetaryAmount
+                            amount={item.totalPrice}
+                            currency={item.currency}
+                          />
+                        )}
                       </td>
                       <td className="py-3 px-4 text-right">
                         <Link
@@ -596,7 +597,14 @@ export function ReservationsListClient({
                         : `${item.propertyName ?? "—"} · ${item.unitCode ?? "—"}`}
                     </span>
                     <span className="font-semibold text-[#232923] tabular-nums">
-                      {item.status === "blocked" ? "—" : formatMoney(item.totalPrice, item.currency)}
+                      {item.status === "blocked" ? (
+                        "—"
+                      ) : (
+                        <MonetaryAmount
+                          amount={item.totalPrice}
+                          currency={item.currency}
+                        />
+                      )}
                     </span>
                   </div>
                 </li>
@@ -608,6 +616,7 @@ export function ReservationsListClient({
             <span>
               Showing {paginatedItems.length} of {filteredItems.length} matching ({items.length} total)
             </span>
+            <CurrencyRateFootnote />
             <span>{t.reservations.readOnlyMirrorFooter}</span>
           </div>
           {totalPages > 1 && (

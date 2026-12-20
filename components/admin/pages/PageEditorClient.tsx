@@ -61,6 +61,7 @@ import {
 } from "@/components/admin/ui/FormPrimitives";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 
 function newUuid(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -327,15 +328,15 @@ export function PageEditorClient({
               <span>Preview Tab</span>
             </Link>
             {publicPath && status === "published" && (
-              <Link
-                href={publicPath}
+              <a
+                href={buildPublicSiteUrl(publicPath)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={adminSecondaryBtnClass}
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Live</span>
-              </Link>
+              </a>
             )}
             {initialDetail.publishedVersion && (hasUnpublished || dirty) && (
               <button

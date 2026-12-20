@@ -472,7 +472,6 @@ export async function getAdminDashboardData(
     unitsRes,
     propDraftsRes,
     roomDraftsRes,
-    mediaRes,
     logsRes,
   ] = await Promise.all([
     supabase
@@ -505,10 +504,6 @@ export async function getAdminDashboardData(
     supabase
       .from("room_category_drafts")
       .select("room_category_id, has_unpublished_changes"),
-    supabase
-      .from("media_assets")
-      .select("id", { count: "exact", head: true })
-      .neq("visibility", "admin_export"),
     supabase
       .from("activity_logs")
       .select(
@@ -678,7 +673,6 @@ export async function getAdminDashboardData(
     archivedPropertiesCount,
     roomCategoriesCount: accessibleRooms.length,
     bookableUnitsCount: accessibleUnits.length,
-    mediaAssetsCount: mediaRes.count ?? 0,
     recentProperties,
     recentRooms,
     recentActivity,

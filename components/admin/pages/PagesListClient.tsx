@@ -26,6 +26,7 @@ import {
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 
 const PAGE_TYPE_LABELS: Record<string, string> = {
   home: "Homepage",
@@ -295,8 +296,8 @@ export function PagesListClient({
                           <History className="h-3.5 w-3.5" aria-hidden="true" />
                         </Link>
                         {publicPath && page.status === "published" && (
-                          <Link
-                            href={publicPath}
+                          <a
+                            href={buildPublicSiteUrl(publicPath)}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`View live ${page.title}`}
@@ -304,7 +305,7 @@ export function PagesListClient({
                             className="rounded border border-[#D8CBB3] p-1.5 text-[#263E32] hover:bg-[#F8F5EE]"
                           >
                             <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
+                          </a>
                         )}
                         {!page.isSystemPage && canPublish && page.status !== "archived" && (
                           <button

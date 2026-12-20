@@ -26,6 +26,7 @@ export interface AdminDictionary {
     expandSidebar: string;
     signOut: string;
     language: string;
+    currency: string;
     openMenu: string;
     closeMenu: string;
     groups: {
@@ -117,6 +118,14 @@ export interface AdminDictionary {
     noRecentRooms: string;
     noRecentActivity: string;
     permittedEntries: string;
+  };
+  currency: {
+    approxShort: string;
+    approxUsdNotice: string;
+    originalPrefix: string;
+    rateAsOf: string;
+    rateUnavailable: string;
+    grossValueLabel: string;
   };
   reservations: {
     title: string;
@@ -297,6 +306,7 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       expandSidebar: "Expand sidebar",
       signOut: "Sign Out",
       language: "Language",
+      currency: "Display currency",
       openMenu: "Open navigation menu",
       closeMenu: "Close navigation menu",
       groups: {
@@ -393,6 +403,14 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       noRecentActivity:
         "No administrative activity has been recorded for your accessible scope yet.",
       permittedEntries: "Permitted entries",
+    },
+    currency: {
+      approxShort: "approx.",
+      approxUsdNotice: "Approximate USD display only (stored amounts unchanged)",
+      originalPrefix: "Original",
+      rateAsOf: "ECB rate as of",
+      rateUnavailable: "Exchange rate unavailable — showing original currency amounts.",
+      grossValueLabel: "Gross Value",
     },
     reservations: {
       title: "Reservations",
@@ -584,6 +602,7 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       expandSidebar: "Développer le menu",
       signOut: "Déconnexion",
       language: "Langue",
+      currency: "Devise d'affichage",
       openMenu: "Ouvrir le menu de navigation",
       closeMenu: "Fermer le menu de navigation",
       groups: {
@@ -680,6 +699,14 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       noRecentActivity:
         "Aucune activité administrative enregistrée dans votre périmètre.",
       permittedEntries: "Entrées autorisées",
+    },
+    currency: {
+      approxShort: "env.",
+      approxUsdNotice: "Affichage USD approximatif uniquement (montants enregistrés inchangés)",
+      originalPrefix: "Original",
+      rateAsOf: "Taux BCE au",
+      rateUnavailable: "Taux de change indisponible — montants d'origine affichés.",
+      grossValueLabel: "Montant brut",
     },
     reservations: {
       title: "Réservations",

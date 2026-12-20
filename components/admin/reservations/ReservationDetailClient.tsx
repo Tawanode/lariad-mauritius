@@ -13,16 +13,10 @@ import {
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
-
-function formatMoney(amount: number | null, currency: string | null): string {
-  if (amount === null || Number.isNaN(amount)) return "—";
-  const cur = (currency ?? "").trim().toUpperCase();
-  const formatted = amount.toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  return cur ? `${formatted} ${cur}` : formatted;
-}
+import {
+  CurrencyRateFootnote,
+  MonetaryAmount,
+} from "@/components/admin/ui/MonetaryAmount";
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
@@ -301,20 +295,32 @@ export function ReservationDetailClient({
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between gap-2">
                 <dt className="text-[#62685F]">{t.reservations.detail.grossBookedValue}</dt>
-                <dd className="font-semibold text-[#232923] tabular-nums">
-                  {formatMoney(detail.totalPrice, detail.currency)}
+                <dd className="font-semibold text-[#232923] tabular-nums text-right">
+                  <MonetaryAmount
+                    amount={detail.totalPrice}
+                    currency={detail.currency}
+                    showOriginalInline
+                  />
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-[#62685F]">{t.reservations.detail.prepayment}</dt>
-                <dd className="font-medium text-[#232923] tabular-nums">
-                  {formatMoney(detail.prepaymentAmount, detail.currency)}
+                <dd className="font-medium text-[#232923] tabular-nums text-right">
+                  <MonetaryAmount
+                    amount={detail.prepaymentAmount}
+                    currency={detail.currency}
+                    showOriginalInline
+                  />
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-[#62685F]">{t.reservations.detail.commission}</dt>
-                <dd className="font-medium text-[#232923] tabular-nums">
-                  {formatMoney(detail.commissionIncluded, detail.currency)}
+                <dd className="font-medium text-[#232923] tabular-nums text-right">
+                  <MonetaryAmount
+                    amount={detail.commissionIncluded}
+                    currency={detail.currency}
+                    showOriginalInline
+                  />
                 </dd>
               </div>
               <div className="flex justify-between gap-2 border-t border-[#F8F5EE] pt-2">
@@ -324,6 +330,7 @@ export function ReservationDetailClient({
                 </dd>
               </div>
             </dl>
+            <CurrencyRateFootnote />
           </section>
 
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-2.5 text-xs">

@@ -38,6 +38,8 @@ import { canAccessModule } from "@/lib/auth/roles";
 import { signOutAdmin } from "@/app/(admin)/admin/actions";
 import { ToastProvider } from "@/components/admin/ui/ToastProvider";
 import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
+import { useAdminCurrency } from "@/components/admin/AdminCurrencyProvider";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 
 interface NavItem {
   module: AdminModule;
@@ -125,6 +127,8 @@ interface AdminShellProps {
 export default function AdminShell({ session, children }: AdminShellProps) {
   const pathname = usePathname();
   const { locale, setLocale, t } = useAdminLocale();
+  const { currency, setCurrency } = useAdminCurrency();
+  const publicSiteUrl = buildPublicSiteUrl("/");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const collapsed = useSyncExternalStore(
     subscribeSidebarCollapsed,
@@ -309,8 +313,8 @@ export default function AdminShell({ session, children }: AdminShellProps) {
       </nav>
 
       <div className="p-2.5 border-t border-[#E6D4B7]/15 space-y-1 shrink-0">
-        <Link
-          href="/"
+        <a
+          href={publicSiteUrl}
           target="_blank"
           rel="noopener noreferrer"
           title={t.shell.viewPublicSite}
@@ -320,7 +324,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         >
           {!isCollapsed && <span>{t.shell.viewPublicSite}</span>}
           <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        </Link>
+        </a>
         <button
           type="button"
           onClick={toggleCollapsed}
@@ -395,6 +399,36 @@ export default function AdminShell({ session, children }: AdminShellProps) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div
+                role="group"
+                aria-label={t.shell.currency}
+                className="inline-flex rounded-[4px] border border-[#263E32]/20 overflow-hidden text-[11px] font-semibold"
+              >
+                <button
+                  type="button"
+                  aria-pressed={currency === "XPF"}
+                  onClick={() => setCurrency("XPF")}
+                  className={`px-2 py-1 cursor-pointer transition-colors ${
+                    currency === "XPF"
+                      ? "bg-[#263E32] text-[#F8F5EE]"
+                      : "bg-white text-[#263E32] hover:bg-[#F8F5EE]"
+                  }`}
+                >
+                  XPF
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={currency === "USD"}
+                  onClick={() => setCurrency("USD")}
+                  className={`px-2 py-1 cursor-pointer transition-colors ${
+                    currency === "USD"
+                      ? "bg-[#263E32] text-[#F8F5EE]"
+                      : "bg-white text-[#263E32] hover:bg-[#F8F5EE]"
+                  }`}
+                >
+                  USD
+                </button>
+              </div>
               <div
                 role="group"
                 aria-label={t.shell.language}

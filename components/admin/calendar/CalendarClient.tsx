@@ -17,6 +17,10 @@ import {
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
+import {
+  CurrencyRateFootnote,
+  MonetaryAmount,
+} from "@/components/admin/ui/MonetaryAmount";
 
 interface CalendarClientProps {
   items: AdminReservationListItem[];
@@ -668,6 +672,19 @@ export function CalendarClient({
                 <dt className="text-[#62685F]">Nights</dt>
                 <dd className="font-semibold text-[#232923]">{selected.nights}</dd>
               </div>
+              {selected.status !== "blocked" && (
+                <div className="col-span-2 pt-2 border-t border-[#F8F5EE]">
+                  <dt className="text-[#62685F]">{t.currency.grossValueLabel}</dt>
+                  <dd className="font-semibold text-[#232923]">
+                    <MonetaryAmount
+                      amount={selected.totalPrice}
+                      currency={selected.currency}
+                      showOriginalInline
+                    />
+                  </dd>
+                  <CurrencyRateFootnote />
+                </div>
+              )}
             </dl>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-[#F8F5EE]">

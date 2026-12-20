@@ -25,6 +25,7 @@ import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { EmptyState } from "@/components/admin/ui/EmptyState";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 import {
   Pagination,
   SearchInput,
@@ -297,15 +298,15 @@ export function PropertiesListClient({
                             <Eye className="h-4 w-4" aria-hidden="true" />
                           </Link>
                           {prop.status === "published" && (
-                            <Link
-                              href={`/properties/${prop.slug}`}
+                            <a
+                              href={buildPublicSiteUrl(`/properties/${prop.slug}`)}
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Open public page"
                               className="rounded p-1.5 text-[#62685F] hover:bg-[#F8F5EE] hover:text-[#263E32]"
                             >
                               <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                            </Link>
+                            </a>
                           )}
                           {canPublish && prop.status !== "published" && prop.status !== "archived" && (
                             <button
@@ -420,14 +421,14 @@ export function PropertiesListClient({
                     Preview
                   </Link>
                   {prop.status === "published" && (
-                    <Link
-                      href={`/properties/${prop.slug}`}
+                    <a
+                      href={buildPublicSiteUrl(`/properties/${prop.slug}`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className={adminSecondaryBtnClass}
                     >
                       Public Page
-                    </Link>
+                    </a>
                   )}
                 </div>
               </div>

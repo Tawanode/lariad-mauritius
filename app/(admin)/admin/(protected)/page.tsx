@@ -5,7 +5,6 @@ import {
   Building2,
   BedDouble,
   DoorOpen,
-  Images,
   PlugZap,
   Globe,
   Plus,
@@ -13,8 +12,6 @@ import {
   ExternalLink,
   CalendarRange,
   Clock,
-  CheckCircle2,
-  FileEdit,
 } from "lucide-react";
 import { requireAdminSession } from "@/lib/auth/session";
 import {
@@ -32,6 +29,11 @@ import { getAdminReservationMetrics } from "@/lib/admin/reservations-repositorie
 import { canAccessModule } from "@/lib/auth/roles";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
+import {
+  CurrencyRateFootnote,
+  MonetaryAmount,
+} from "@/components/admin/ui/MonetaryAmount";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 import {
   adminPrimaryBtnClass,
   adminSecondaryBtnClass,
@@ -112,15 +114,15 @@ export default async function AdminDashboardPage({
                 <span>{t.dashboard.uploadMedia}</span>
               </Link>
             )}
-            <Link
-              href="/"
+            <a
+              href={buildPublicSiteUrl("/")}
               target="_blank"
               rel="noopener noreferrer"
               className={adminSecondaryBtnClass}
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.dashboard.viewPublicSite}</span>
-            </Link>
+            </a>
           </>
         }
       />
@@ -135,26 +137,14 @@ export default async function AdminDashboardPage({
         </div>
       ) : null}
 
-      {/* Real Database Counts */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+      {/* Simplified Portfolio Counts */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
           {
             label: t.dashboard.stats.properties,
             value: data.accessiblePropertiesCount,
             icon: Building2,
             href: "/admin/properties",
-          },
-          {
-            label: t.dashboard.stats.published,
-            value: data.publishedPropertiesCount,
-            icon: CheckCircle2,
-            href: "/admin/properties?status=published",
-          },
-          {
-            label: t.dashboard.stats.drafts,
-            value: data.draftPropertiesCount,
-            icon: FileEdit,
-            href: "/admin/properties?status=draft",
           },
           {
             label: t.dashboard.stats.accommodations,
@@ -167,12 +157,6 @@ export default async function AdminDashboardPage({
             value: showUnits ? data.bookableUnitsCount : "—",
             icon: DoorOpen,
             href: showUnits ? "/admin/units" : undefined,
-          },
-          {
-            label: t.dashboard.stats.mediaAssets,
-            value: data.mediaAssetsCount,
-            icon: Images,
-            href: "/admin/media",
           },
         ].map((stat) => {
           const Icon = stat.icon;
@@ -346,19 +330,22 @@ export default async function AdminDashboardPage({
               {Object.keys(resMetrics.grossBookedByCurrency).length === 0 ? (
                 <p className="text-[#62685F]">{t.dashboard.noFinancialData}</p>
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  {Object.entries(resMetrics.grossBookedByCurrency).map(([cur, total]) => (
-                    <span
-                      key={cur}
-                      className="rounded-[3px] border border-[#E6D4B7] bg-white px-2 py-0.5 font-semibold text-[#232923] tabular-nums"
-                    >
-                      {total.toLocaleString("en-US", {
-                        minimumFractionDigits: 0,
-                        maximumFractionDigits: 2,
-                      })}{" "}
-                      {cur}
-                    </span>
-                  ))}
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(resMetrics.grossBookedByCurrency).map(([cur, total]) => (
+                      <span
+                        key={cur}
+                        className="rounded-[3px] border border-[#E6D4B7] bg-white px-2 py-0.5 font-semibold text-[#232923]"
+                      >
+                        <MonetaryAmount
+                          amount={total}
+                          currency={cur}
+                          showOriginalInline
+                        />
+                      </span>
+                    ))}
+                  </div>
+                  <CurrencyRateFootnote />
                 </div>
               )}
             </div>

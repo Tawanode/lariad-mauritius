@@ -41,6 +41,7 @@ import {
 } from "@/components/admin/ui/FormPrimitives";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { buildPublicSiteUrl } from "@/lib/public-url";
 import { useUnsavedChanges } from "@/components/admin/ui/useUnsavedChanges";
 
 const MediaPickerModal = dynamic(
@@ -211,15 +212,17 @@ export function RoomEditorClient({
             </Link>
             {initialData.status === "published" &&
               initialData.propertyStatus === "published" && (
-                <Link
-                  href={`/properties/${initialData.propertySlug}/rooms/${initialData.liveSlug}`}
+                <a
+                  href={buildPublicSiteUrl(
+                    `/properties/${initialData.propertySlug}/rooms/${initialData.liveSlug}`
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={adminSecondaryBtnClass}
                 >
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>View Live</span>
-                </Link>
+                </a>
               )}
             <button
               type="button"
