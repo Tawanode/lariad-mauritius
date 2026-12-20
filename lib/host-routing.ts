@@ -7,7 +7,7 @@ export type HostAccessDecision =
   | { action: "allow" }
   | { action: "reject_404" }
   | { action: "redirect"; location: string; status: 307 }
-  | { action: "redirect_public"; pathname: string; status: 308 };
+  | { action: "redirect_public"; pathname: string; status: 301 | 308 };
 
 export function normalizeHostname(hostHeader: string | null | undefined): string {
   if (!hostHeader) return "";
@@ -57,6 +57,13 @@ export function evaluateHostAccess(input: {
       return { action: "reject_404" };
     }
     return { action: "allow" };
+  }
+
+  if (reqHost === `www.${pub}`) {
+    if (isAdminPath(pathname)) {
+      return { action: "reject_404" };
+    }
+    return { action: "redirect_public", pathname, status: 301 };
   }
 
   if (reqHost === adm) {
