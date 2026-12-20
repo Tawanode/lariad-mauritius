@@ -16,6 +16,11 @@ function applyPrivateHeaders(response: NextResponse) {
   return response;
 }
 
+const LEGACY_ROOM_REDIRECTS = new Set([
+  "/properties/lescale-vanille/rooms/studio-apartment",
+  "/properties/lescale-vanille/rooms/one-bedroom-apartment",
+]);
+
 function applyStagingNoIndex(response: NextResponse) {
   if (isStagingEnv()) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
@@ -36,6 +41,13 @@ export async function proxy(request: NextRequest) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "no-store, private");
     return response;
+  }
+
+  if (LEGACY_ROOM_REDIRECTS.has(pathname)) {
+    const destUrl = request.nextUrl.clone();
+    destUrl.pathname = "/rooms";
+    destUrl.search = "";
+    return applyStagingNoIndex(NextResponse.redirect(destUrl, 301));
   }
 
   if (!pathname.startsWith("/admin")) {

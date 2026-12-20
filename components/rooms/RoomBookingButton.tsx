@@ -24,10 +24,10 @@ function resolveEnquiryHref(roomSelection?: string, propertySlug?: string): stri
 
   if (roomSelection) {
     const normalized = roomSelection.trim().toLowerCase();
-    if (normalized.includes("studio")) {
-      params.set("room", "studio-apartment");
-    } else if (normalized.includes("one-bedroom") || normalized.includes("bedroom")) {
-      params.set("room", "one-bedroom-apartment");
+    if (normalized.includes("vanira-iti") || normalized.includes("iti")) {
+      params.set("room", "vanira-iti");
+    } else if (normalized.includes("vanira-nui") || normalized.includes("nui")) {
+      params.set("room", "vanira-nui");
     } else {
       params.set("room", normalized);
     }

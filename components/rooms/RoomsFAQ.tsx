@@ -17,10 +17,9 @@ interface RoomsFAQItem {
 const ROOMS_FAQS: RoomsFAQItem[] = [
   {
     id: "difference-between-apartments",
-    question:
-      "What is the difference between the studio and one-bedroom apartment?",
+    question: "What is the difference between Vanira Iti and Vanira Nui?",
     answer:
-      "The Self-Catering Studio Apartment is tailored for solo travellers or couples (up to 2 guests) with one double bed, whereas the One-Bedroom Holiday Apartment accommodates families or small groups of up to 4 guests with one double bed and two sofa beds.",
+      "Vanira Iti is our ground-floor apartment and Vanira Nui is our upstairs apartment. Both accommodate up to 4 guests with 1 bedroom, 1 private bathroom, and 2 double beds.",
     link: {
       href: "#compare-apartments",
       label: "Compare both apartments side by side",
@@ -30,19 +29,19 @@ const ROOMS_FAQS: RoomsFAQItem[] = [
     id: "guest-capacity",
     question: "How many guests can each apartment accommodate?",
     answer:
-      "The Self-Catering Studio Apartment sleeps up to 2 guests, and the One-Bedroom Holiday Apartment sleeps up to 4 guests.",
+      "Both Vanira Iti (Ground Floor) and Vanira Nui (Upstairs) accommodate up to 4 guests each.",
   },
   {
     id: "bed-configurations",
     question: "What bed configurations are available?",
     answer:
-      "Our Studio Apartment includes 1 double bed with fresh bed linens. Our One-Bedroom Holiday Apartment provides 1 double bed plus 2 sofa beds.",
+      "Both Vanira Iti and Vanira Nui feature 1 bedroom with 2 double beds, accommodating up to 4 guests.",
   },
   {
     id: "private-bathrooms",
     question: "Do both apartments have private bathrooms?",
     answer:
-      "Yes. Both accommodation options feature their own private bathroom equipped with a shower (plus bath/shower in the one-bedroom apartment), bath towels, and complimentary toiletries.",
+      "Yes. Both Vanira Iti and Vanira Nui include their own private bathroom.",
   },
   {
     id: "private-kitchenettes",
@@ -66,7 +65,7 @@ const ROOMS_FAQS: RoomsFAQItem[] = [
     id: "availability-enquiry",
     question: "How can guests check apartment availability and book directly?",
     answer:
-      "Select either Enquire About Studio or Enquire About Apartment on this page to open the enquiry form with your preferred apartment selected, or reach out via phone or WhatsApp at +689 89 73 55 76.",
+      "Select Enquire About Vanira Iti or Enquire About Vanira Nui on this page to open the enquiry form with your preferred apartment selected, or reach out via phone or WhatsApp at +689 89 73 55 76.",
     link: {
       href: "/contact",
       label: "Go to Contact & Enquiries",

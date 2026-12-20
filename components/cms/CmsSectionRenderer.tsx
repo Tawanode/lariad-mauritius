@@ -541,7 +541,7 @@ export function CmsSectionRenderer({
     case "room_showcase": {
       if (section.variant === "detail_header" && activeRoom) {
         return (
-          <section className={`${tone.bg} ${spacing}`}>
+          <section className={`${tone.bg} pt-24 sm:pt-28 pb-10 md:pb-12`}>
             <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 <div className="lg:col-span-6 space-y-4">

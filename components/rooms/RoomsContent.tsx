@@ -26,33 +26,33 @@ import RoomGallery, { type GalleryImageItem } from "@/components/rooms/RoomGalle
 import RoomBookingButton from "@/components/rooms/RoomBookingButton";
 import RoomsFAQ from "@/components/rooms/RoomsFAQ";
 
-const STUDIO_GALLERY: GalleryImageItem[] = [
+const VANIRA_ITI_GALLERY: GalleryImageItem[] = [
   {
     src: "/images/lescale-vanille-studio-bedroom.webp",
-    alt: "Bright Self-Catering Studio Apartment with double bed, air conditioning, and garden outlook at L'Escale Vanille",
+    alt: "Air-conditioned apartment bedroom at L'Escale Vanille in Fa'a'ā, Tahiti",
   },
   {
     src: "/images/lescale-vanille-kitchenette.webp",
-    alt: "Private kitchenette inside the Self-Catering Studio Apartment equipped for simple meals",
+    alt: "Self-catering kitchenette inside an apartment at L'Escale Vanille",
   },
   {
     src: "/images/lescale-vanille-private-bathroom.webp",
-    alt: "Private en-suite bathroom with hot-water shower and fresh towels in the Studio Apartment",
+    alt: "Private bathroom with shower at L'Escale Vanille",
   },
 ];
 
-const ONE_BEDROOM_GALLERY: GalleryImageItem[] = [
+const VANIRA_NUI_GALLERY: GalleryImageItem[] = [
   {
     src: "/images/lescale-vanille-one-bedroom-apartment.webp",
-    alt: "One-Bedroom Holiday Apartment featuring one double bed and two sofa beds for families or small groups",
+    alt: "Sleeping area inside an apartment at L'Escale Vanille in Fa'a'ā, Tahiti",
   },
   {
     src: "/images/lescale-vanille-terrace-walkway.webp",
-    alt: "Covered outdoor terrace walkway outside the One-Bedroom Holiday Apartment surrounded by tropical foliage",
+    alt: "Covered outdoor walkway surrounded by tropical foliage at L'Escale Vanille",
   },
   {
     src: "/images/lescale-vanille-tropical-garden.webp",
-    alt: "Peaceful tropical garden and shaded outdoor seating area accessible from the One-Bedroom Holiday Apartment",
+    alt: "Shared tropical garden and outdoor seating area at L'Escale Vanille",
   },
 ];
 
@@ -114,50 +114,49 @@ const FACILITY_CATEGORIES = [
 ];
 
 export default function RoomsContent() {
-  const studioRoom = rooms.find((r) => r.id === "studio-apartment") ?? rooms[0];
-  const oneBedroomRoom =
-    rooms.find((r) => r.id === "one-bedroom-apartment") ?? rooms[1];
+  const vaniraIti = rooms.find((r) => r.id === "vanira-iti") ?? rooms[0];
+  const vaniraNui = rooms.find((r) => r.id === "vanira-nui") ?? rooms[1];
 
   const comparisonRows = [
     {
-      feature: "Guest Capacity",
-      studio: studioRoom.capacity,
-      oneBedroom: oneBedroomRoom.capacity,
+      feature: "Floor Level",
+      vaniraIti: "Ground floor",
+      vaniraNui: "Upper floor (upstairs)",
     },
     {
-      feature: "Accommodation Layout",
-      studio: studioRoom.size,
-      oneBedroom: oneBedroomRoom.size,
+      feature: "Guest Capacity",
+      vaniraIti: vaniraIti.capacity,
+      vaniraNui: vaniraNui.capacity,
+    },
+    {
+      feature: "Layout",
+      vaniraIti: "1 bedroom, 1 private bathroom",
+      vaniraNui: "1 bedroom, 1 private bathroom",
     },
     {
       feature: "Bed Configuration",
-      studio: studioRoom.bedConfig,
-      oneBedroom: oneBedroomRoom.bedConfig,
-    },
-    {
-      feature: "Private Bathroom",
-      studio: "Private bathroom with shower",
-      oneBedroom: "Private bathroom with bath/shower",
+      vaniraIti: vaniraIti.bedConfig,
+      vaniraNui: vaniraNui.bedConfig,
     },
     {
       feature: "Self-Catering Facilities",
-      studio: "Private kitchenette",
-      oneBedroom: "Private kitchenette",
+      vaniraIti: "Self-catering kitchenette",
+      vaniraNui: "Self-catering kitchenette",
     },
     {
       feature: "Air Conditioning",
-      studio: "Included",
-      oneBedroom: "Included",
+      vaniraIti: "Included",
+      vaniraNui: "Included",
     },
     {
       feature: "Free High-Speed Wi-Fi",
-      studio: "Included",
-      oneBedroom: "Included",
+      vaniraIti: "Included",
+      vaniraNui: "Included",
     },
     {
-      feature: "Recommended For",
-      studio: "Solo travellers, couples & overnight transit",
-      oneBedroom: "Families & small groups up to 4 guests",
+      feature: "Ideal For",
+      vaniraIti: "Guests preferring ground-floor access (up to 4)",
+      vaniraNui: "Guests preferring an upstairs apartment (up to 4)",
     },
   ];
 
@@ -219,10 +218,10 @@ export default function RoomsContent() {
         </div>
       </nav>
 
-      {/* 3. Studio Apartment Showcase */}
+      {/* 3. Vanira Iti (Ground Floor Apartment) Showcase */}
       <section
-        id={studioRoom.id}
-        aria-labelledby="studio-heading"
+        id={vaniraIti.id}
+        aria-labelledby="vanira-iti-heading"
         className="scroll-mt-24 bg-white py-12 md:py-20 lg:py-24"
       >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
@@ -230,22 +229,27 @@ export default function RoomsContent() {
             {/* Gallery Left (~55% / 7 cols) */}
             <div className="lg:col-span-7">
               <RoomGallery
-                images={STUDIO_GALLERY}
-                roomName={studioRoom.name}
+                images={VANIRA_ITI_GALLERY}
+                roomName={vaniraIti.name}
               />
             </div>
 
             {/* Room Details Right (~45% / 5 cols) */}
             <div className="lg:col-span-5 flex flex-col gap-5">
-              <h2
-                id="studio-heading"
-                className="font-display text-[28px] sm:text-[36px] lg:text-[42px] text-[#232923] font-normal leading-[1.15]"
-              >
-                {studioRoom.name}
-              </h2>
+              <div>
+                <p className="font-button text-xs uppercase tracking-[0.2em] text-[#263E32] font-medium mb-2">
+                  Ground Floor Apartment
+                </p>
+                <h2
+                  id="vanira-iti-heading"
+                  className="font-display text-[28px] sm:text-[36px] lg:text-[42px] text-[#232923] font-normal leading-[1.15]"
+                >
+                  {vaniraIti.name}
+                </h2>
+              </div>
 
               <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
-                Designed for solo travellers, couples, and overnight transit guests seeking calm studio accommodation in Tahiti, this sunlit space pairs restful privacy with practical self-catering amenities. Enjoy quiet nights just steps from lush island greenery while staying effortlessly close to Tahiti-Faa&apos;a Airport.
+                Our ground-floor self-catering apartment in Fa&apos;a&apos;ā accommodates up to four guests with one bedroom, one private bathroom, and two double beds. Ideal for travellers arriving into Tahiti-Faa&apos;a International Airport who prefer easy ground-level access and a quiet residential setting.
               </p>
 
               {/* Specifications */}
@@ -261,7 +265,7 @@ export default function RoomsContent() {
                       Capacity
                     </span>
                     <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923]">
-                      {studioRoom.capacity}
+                      {vaniraIti.capacity}
                     </span>
                   </div>
                 </div>
@@ -273,10 +277,10 @@ export default function RoomsContent() {
                   />
                   <div>
                     <span className="block font-button text-[11px] uppercase tracking-wider text-[#62685F]">
-                      Layout
+                      Floor
                     </span>
                     <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923]">
-                      {studioRoom.size}
+                      {vaniraIti.size}
                     </span>
                   </div>
                 </div>
@@ -291,7 +295,7 @@ export default function RoomsContent() {
                       Bedding
                     </span>
                     <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923]">
-                      {studioRoom.bedConfig}
+                      {vaniraIti.bedConfig}
                     </span>
                   </div>
                 </div>
@@ -300,32 +304,30 @@ export default function RoomsContent() {
               {/* Amenities */}
               <div>
                 <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal mb-3">
-                  Room Features &amp; Amenities
+                  Apartment Features &amp; Amenities
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {studioRoom.amenities
-                    .filter((item) => !item.toLowerCase().includes("double bed"))
-                    .map((amenity) => (
-                      <li
-                        key={amenity}
-                        className="flex items-start gap-2 font-button text-[13px] sm:text-sm text-[#62685F]"
-                      >
-                        <Check
-                          className="w-4 h-4 text-[#263E32] shrink-0 mt-0.5"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <span>{amenity}</span>
-                      </li>
-                    ))}
+                  {vaniraIti.amenities.map((amenity) => (
+                    <li
+                      key={amenity}
+                      className="flex items-start gap-2 font-button text-[13px] sm:text-sm text-[#62685F]"
+                    >
+                      <Check
+                        className="w-4 h-4 text-[#263E32] shrink-0 mt-0.5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>{amenity}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
               {/* Booking Action */}
               <div className="pt-2">
                 <RoomBookingButton
-                  label="Enquire About Studio"
-                  roomSelection="studio-apartment"
+                  label="Enquire About Vanira Iti"
+                  roomSelection="vanira-iti"
                   className="w-full sm:w-auto"
                 />
               </div>
@@ -334,10 +336,10 @@ export default function RoomsContent() {
         </div>
       </section>
 
-      {/* 5. One-Bedroom Holiday Apartment Showcase */}
+      {/* 4. Vanira Nui (Upstairs Apartment) Showcase */}
       <section
-        id={oneBedroomRoom.id}
-        aria-labelledby="one-bedroom-heading"
+        id={vaniraNui.id}
+        aria-labelledby="vanira-nui-heading"
         className="scroll-mt-24 bg-[#F8F5EE] py-12 md:py-20 lg:py-24"
       >
         <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
@@ -345,22 +347,27 @@ export default function RoomsContent() {
             {/* Gallery Right on desktop, ALWAYS first on mobile */}
             <div className="lg:col-span-7 lg:order-2">
               <RoomGallery
-                images={ONE_BEDROOM_GALLERY}
-                roomName={oneBedroomRoom.name}
+                images={VANIRA_NUI_GALLERY}
+                roomName={vaniraNui.name}
               />
             </div>
 
             {/* Room Details Left on desktop */}
             <div className="lg:col-span-5 lg:order-1 flex flex-col gap-5">
-              <h2
-                id="one-bedroom-heading"
-                className="font-display text-[28px] sm:text-[36px] lg:text-[42px] text-[#232923] font-normal leading-[1.15]"
-              >
-                {oneBedroomRoom.name}
-              </h2>
+              <div>
+                <p className="font-button text-xs uppercase tracking-[0.2em] text-[#263E32] font-medium mb-2">
+                  Upstairs Apartment
+                </p>
+                <h2
+                  id="vanira-nui-heading"
+                  className="font-display text-[28px] sm:text-[36px] lg:text-[42px] text-[#232923] font-normal leading-[1.15]"
+                >
+                  {vaniraNui.name}
+                </h2>
+              </div>
 
               <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
-                Thoughtfully proportioned for families and small groups visiting French Polynesia, our one-bedroom holiday apartment accommodates up to four guests near Tahiti Airport. With a generous sleeping layout, private bath/shower bathroom, and independent kitchenette, it offers extra breathing room for multi-day island stays in Fa&apos;a&apos;ā.
+                Our upstairs self-catering apartment accommodates up to four guests with one bedroom, one private bathroom, and two double beds. It offers comfortable, air-conditioned island accommodation just 500 metres from Tahiti-Faa&apos;a International Airport.
               </p>
 
               {/* Specifications — zero truncation */}
@@ -376,7 +383,7 @@ export default function RoomsContent() {
                       Capacity
                     </span>
                     <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923]">
-                      {oneBedroomRoom.capacity}
+                      {vaniraNui.capacity}
                     </span>
                   </div>
                 </div>
@@ -388,10 +395,10 @@ export default function RoomsContent() {
                   />
                   <div>
                     <span className="block font-button text-[11px] uppercase tracking-wider text-[#62685F]">
-                      Layout
+                      Floor
                     </span>
                     <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923]">
-                      {oneBedroomRoom.size}
+                      {vaniraNui.size}
                     </span>
                   </div>
                 </div>
@@ -406,7 +413,7 @@ export default function RoomsContent() {
                       Bedding
                     </span>
                     <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923]">
-                      {oneBedroomRoom.bedConfig}
+                      {vaniraNui.bedConfig}
                     </span>
                   </div>
                 </div>
@@ -415,32 +422,30 @@ export default function RoomsContent() {
               {/* Amenities */}
               <div>
                 <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal mb-3">
-                  Room Features &amp; Amenities
+                  Apartment Features &amp; Amenities
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {oneBedroomRoom.amenities
-                    .filter((item) => !item.toLowerCase().includes("sofa beds"))
-                    .map((amenity) => (
-                      <li
-                        key={amenity}
-                        className="flex items-start gap-2 font-button text-[13px] sm:text-sm text-[#62685F]"
-                      >
-                        <Check
-                          className="w-4 h-4 text-[#263E32] shrink-0 mt-0.5"
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <span>{amenity}</span>
-                      </li>
-                    ))}
+                  {vaniraNui.amenities.map((amenity) => (
+                    <li
+                      key={amenity}
+                      className="flex items-start gap-2 font-button text-[13px] sm:text-sm text-[#62685F]"
+                    >
+                      <Check
+                        className="w-4 h-4 text-[#263E32] shrink-0 mt-0.5"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span>{amenity}</span>
+                    </li>
+                  ))}
                 </ul>
               </div>
 
               {/* Booking Action */}
               <div className="pt-2">
                 <RoomBookingButton
-                  label="Enquire About Apartment"
-                  roomSelection="one-bedroom-apartment"
+                  label="Enquire About Vanira Nui"
+                  roomSelection="vanira-nui"
                   className="w-full sm:w-auto"
                 />
               </div>
@@ -449,7 +454,7 @@ export default function RoomsContent() {
         </div>
       </section>
 
-      {/* 6. Apartment Comparison Section */}
+      {/* 5. Apartment Comparison Section */}
       <section
         id="compare-apartments"
         aria-labelledby="compare-heading"
@@ -461,10 +466,10 @@ export default function RoomsContent() {
               id="compare-heading"
               className="font-display text-[30px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-3"
             >
-              Which Apartment Is Right for You?
+              Compare Our Two Apartments
             </h2>
             <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
-              Compare apartment layouts, sleeping capacity, and facilities side by side before selecting your stay.
+              Both Vanira Iti and Vanira Nui sleep up to 4 guests with 1 bedroom, 1 private bathroom, and 2 double beds. Choose your preferred floor level.
             </p>
           </div>
 
@@ -483,13 +488,13 @@ export default function RoomsContent() {
                     scope="col"
                     className="py-4 px-6 font-display text-2xl font-normal w-[34%]"
                   >
-                    {studioRoom.name}
+                    {vaniraIti.name}
                   </th>
                   <th
                     scope="col"
                     className="py-4 px-6 font-display text-2xl font-normal w-[34%]"
                   >
-                    {oneBedroomRoom.name}
+                    {vaniraNui.name}
                   </th>
                 </tr>
               </thead>
@@ -505,9 +510,9 @@ export default function RoomsContent() {
                     >
                       {row.feature}
                     </th>
-                    <td className="py-4 px-6 text-[#62685F]">{row.studio}</td>
+                    <td className="py-4 px-6 text-[#62685F]">{row.vaniraIti}</td>
                     <td className="py-4 px-6 text-[#62685F]">
-                      {row.oneBedroom}
+                      {row.vaniraNui}
                     </td>
                   </tr>
                 ))}
@@ -517,15 +522,15 @@ export default function RoomsContent() {
                   </th>
                   <td className="py-5 px-6">
                     <RoomBookingButton
-                      label="Enquire About Studio"
-                      roomSelection="studio-apartment"
+                      label="Enquire About Vanira Iti"
+                      roomSelection="vanira-iti"
                       className="px-5 py-2.5 text-[11px]"
                     />
                   </td>
                   <td className="py-5 px-6">
                     <RoomBookingButton
-                      label="Enquire About Apartment"
-                      roomSelection="one-bedroom-apartment"
+                      label="Enquire About Vanira Nui"
+                      roomSelection="vanira-nui"
                       className="px-5 py-2.5 text-[11px]"
                     />
                   </td>
@@ -538,16 +543,16 @@ export default function RoomsContent() {
           <div className="md:hidden space-y-5">
             {[
               {
-                room: studioRoom,
-                buttonLabel: "Enquire About Studio",
-                selection: "studio-apartment",
-                getVal: (r: (typeof comparisonRows)[number]) => r.studio,
+                room: vaniraIti,
+                buttonLabel: "Enquire About Vanira Iti",
+                selection: "vanira-iti",
+                getVal: (r: (typeof comparisonRows)[number]) => r.vaniraIti,
               },
               {
-                room: oneBedroomRoom,
-                buttonLabel: "Enquire About Apartment",
-                selection: "one-bedroom-apartment",
-                getVal: (r: (typeof comparisonRows)[number]) => r.oneBedroom,
+                room: vaniraNui,
+                buttonLabel: "Enquire About Vanira Nui",
+                selection: "vanira-nui",
+                getVal: (r: (typeof comparisonRows)[number]) => r.vaniraNui,
               },
             ].map(({ room, buttonLabel, selection, getVal }) => (
               <div

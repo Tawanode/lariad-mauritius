@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ArrowRight, BedDouble, ChevronRight, MapPin, Maximize2, Users } from "lucide-react";
 import {
   getPublishedPropertyBySlug,
   getPublishedRoomBySlug,
+  getPublishedSlugRedirect,
 } from "@/lib/repositories";
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
@@ -58,6 +59,12 @@ export default async function RoomDetailPage({
   const detail = await getPublishedRoomBySlug(propertySlug, roomSlug);
 
   if (!detail) {
+    const redirectMatch = await getPublishedSlugRedirect(
+      `/properties/${propertySlug}/rooms/${roomSlug}`
+    );
+    if (redirectMatch) {
+      permanentRedirect(redirectMatch.destinationPath);
+    }
     notFound();
   }
 

@@ -665,9 +665,7 @@ export default function ContactEnquiryForm({
                   />
                   <span>
                     {errors.guests ??
-                      (selectedRoom.id === "studio-apartment"
-                        ? `The ${selectedRoom.name} accommodates up to ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or choose the One-Bedroom Holiday Apartment.`
-                        : `The maximum occupancy is ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or contact us directly for assistance.`)}
+                      `The ${selectedRoom.name} accommodates up to ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or contact us directly for assistance.`}
                   </span>
                 </div>
               )}

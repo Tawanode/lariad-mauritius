@@ -29,7 +29,7 @@ const HOMEPAGE_FAQS: FAQItem[] = [
     id: "accommodation-options",
     question: "What accommodation options are available?",
     answer:
-      "Guests can choose between a Self-Catering Studio Apartment sleeping up to 2 guests (with one double bed) and a One-Bedroom Holiday Apartment sleeping up to 4 guests (with one double bed and two sofa beds).",
+      "Guests can choose between Vanira Iti (Ground Floor Apartment) and Vanira Nui (Upstairs Apartment). Each accommodates up to 4 guests with 1 bedroom, 1 private bathroom, and 2 double beds.",
     link: {
       href: "/rooms",
       label: "Explore our apartments",
@@ -39,7 +39,7 @@ const HOMEPAGE_FAQS: FAQItem[] = [
     id: "private-bathrooms",
     question: "Do the apartments have private bathrooms?",
     answer:
-      "Yes. Both the Studio Apartment and One-Bedroom Holiday Apartment include a private en-suite bathroom with a hot-water shower, fresh towels, and complimentary toiletries.",
+      "Yes. Both Vanira Iti and Vanira Nui include their own private bathroom.",
   },
   {
     id: "self-catering",

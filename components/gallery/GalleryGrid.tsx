@@ -10,8 +10,8 @@ const ALL_CATEGORY = "All Photos";
 
 const ORDERED_CATEGORIES = [
   "Property & Exterior",
-  "Studio Apartment",
-  "One-Bedroom Apartment",
+  "Vanira Iti",
+  "Vanira Nui",
   "Facilities & Amenities",
   "Tahiti Experiences",
 ];

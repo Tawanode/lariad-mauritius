@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: cms?.seo?.title ?? "Self-Catering Apartments in Tahiti | L'Escale Vanille",
     description:
       cms?.seo?.description ??
-      "Discover studio and one-bedroom holiday apartments in Fa'a'ā, Tahiti, with private bathrooms and kitchenettes, just 500 metres from Tahiti Airport.",
+      "Discover Vanira Iti (Ground Floor) and Vanira Nui (Upstairs) at L'Escale Vanille in Fa'a'ā, Tahiti — each sleeping up to 4 guests, just 500 metres from Tahiti Airport.",
     canonicalPath: cms?.seo?.canonicalPath ?? "/rooms",
     ogImage: cms?.seo?.ogImageUrl ?? "/images/lescale-vanille-studio-bedroom.webp",
     ogImageAlt:

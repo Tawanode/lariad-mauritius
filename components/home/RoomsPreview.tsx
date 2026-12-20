@@ -13,10 +13,10 @@ import { rooms as defaultRooms } from "@/data/content";
 import type { PublicRoomSummary } from "@/types/domain";
 
 const ROOM_ALT_TEXT: Record<string, string> = {
-  "studio-apartment":
-    "Bright Self-Catering Studio Apartment with double bed, air conditioning, and garden outlook at L'Escale Vanille in Fa'a'ā, Tahiti",
-  "one-bedroom-apartment":
-    "Spacious One-Bedroom Holiday Apartment with double bed and sofa beds at L'Escale Vanille near Tahiti-Faa'a Airport",
+  "vanira-iti":
+    "Vanira Iti ground-floor apartment at L'Escale Vanille in Fa'a'ā, Tahiti sleeping up to 4 guests",
+  "vanira-nui":
+    "Vanira Nui upstairs apartment at L'Escale Vanille in Fa'a'ā, Tahiti sleeping up to 4 guests",
 };
 
 interface RoomsPreviewProps {
@@ -67,7 +67,7 @@ export default function RoomsPreview({
               Self-Catering Apartments in Fa&apos;a&apos;ā, Tahiti
             </h2>
             <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
-              Choose between our bright studio apartment for solo travellers and couples, or our spacious one-bedroom layout designed for families and small groups.
+              Choose between Vanira Iti on the ground floor or Vanira Nui upstairs — each sleeping up to 4 guests with 1 bedroom, 1 bathroom, and 2 double beds.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-5 shrink-0 self-start md:self-auto">

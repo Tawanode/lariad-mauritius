@@ -48,15 +48,15 @@ export const DEFAULT_WHATSAPP_DIGITS = "68989735576";
 
 export const ROOM_OPTIONS: RoomOption[] = [
   {
-    id: "studio-apartment",
-    name: "Self-Catering Studio Apartment",
-    label: "Self-Catering Studio Apartment (up to 2 guests)",
-    maxGuests: 2,
+    id: "vanira-iti",
+    name: "Vanira Iti",
+    label: "Vanira Iti — Ground Floor Apartment (up to 4 guests)",
+    maxGuests: 4,
   },
   {
-    id: "one-bedroom-apartment",
-    name: "One-Bedroom Holiday Apartment",
-    label: "One-Bedroom Holiday Apartment (up to 4 guests)",
+    id: "vanira-nui",
+    name: "Vanira Nui",
+    label: "Vanira Nui — Upstairs Apartment (up to 4 guests)",
     maxGuests: 4,
   },
   {
@@ -70,26 +70,24 @@ export const ROOM_OPTIONS: RoomOption[] = [
 export function buildRoomOptionsFromData(
   roomItems: ReadonlyArray<{ id: string; name: string; capacity: string }>
 ): RoomOption[] {
-  const studio = roomItems.find((room) => room.id === "studio-apartment");
-  const oneBedroom = roomItems.find(
-    (room) => room.id === "one-bedroom-apartment"
-  );
+  const vaniraIti = roomItems.find((room) => room.id === "vanira-iti");
+  const vaniraNui = roomItems.find((room) => room.id === "vanira-nui");
 
   return [
     {
-      id: "studio-apartment",
-      name: studio?.name ?? "Self-Catering Studio Apartment",
-      label: studio
-        ? `${studio.name} (${studio.capacity.replace(/^Sleeps\s+/i, "up to ").toLowerCase()})`
-        : "Self-Catering Studio Apartment (up to 2 guests)",
-      maxGuests: 2,
+      id: "vanira-iti",
+      name: vaniraIti?.name ?? "Vanira Iti",
+      label: vaniraIti
+        ? `${vaniraIti.name} — Ground Floor (${vaniraIti.capacity.replace(/^Sleeps\s+/i, "up to ").toLowerCase()})`
+        : "Vanira Iti — Ground Floor Apartment (up to 4 guests)",
+      maxGuests: 4,
     },
     {
-      id: "one-bedroom-apartment",
-      name: oneBedroom?.name ?? "One-Bedroom Holiday Apartment",
-      label: oneBedroom
-        ? `${oneBedroom.name} (${oneBedroom.capacity.replace(/^Sleeps\s+up\s+to\s+/i, "up to ").toLowerCase()})`
-        : "One-Bedroom Holiday Apartment (up to 4 guests)",
+      id: "vanira-nui",
+      name: vaniraNui?.name ?? "Vanira Nui",
+      label: vaniraNui
+        ? `${vaniraNui.name} — Upstairs (${vaniraNui.capacity.replace(/^Sleeps\s+/i, "up to ").toLowerCase()})`
+        : "Vanira Nui — Upstairs Apartment (up to 4 guests)",
       maxGuests: 4,
     },
     {
@@ -204,17 +202,18 @@ export function resolveInitialRoomId(roomParam: string | null): RoomOptionId {
 
   const normalized = roomParam.trim().toLowerCase();
   if (
-    normalized === "studio-apartment" ||
-    normalized.includes("studio")
+    normalized === "vanira-iti" ||
+    normalized.includes("vanira-iti") ||
+    normalized === "iti"
   ) {
-    return "studio-apartment";
+    return "vanira-iti";
   }
   if (
-    normalized === "one-bedroom-apartment" ||
-    normalized.includes("one-bedroom") ||
-    normalized.includes("bedroom")
+    normalized === "vanira-nui" ||
+    normalized.includes("vanira-nui") ||
+    normalized === "nui"
   ) {
-    return "one-bedroom-apartment";
+    return "vanira-nui";
   }
 
   return "help-me-choose";
@@ -350,11 +349,7 @@ export function validateContactEnquiry(
     const totalGuests = adults + children;
 
     if (totalGuests > selectedRoom.maxGuests) {
-      if (selectedRoom.id === "studio-apartment") {
-        errors.guests = `The ${selectedRoom.name} accommodates up to ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or choose the One-Bedroom Holiday Apartment.`;
-      } else {
-        errors.guests = `The maximum occupancy is ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or contact us directly for assistance.`;
-      }
+      errors.guests = `The ${selectedRoom.name} accommodates up to ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or contact us directly for assistance.`;
     }
   }
 

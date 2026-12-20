@@ -353,8 +353,8 @@ export async function getPublishedSitemapEntries(): Promise<SitemapRouteEntry[]>
       ...staticRoutes,
       { path: "/properties/lescale-vanille", lastModified: null, priority: 0.9, changeFrequency: "weekly" },
       { path: "/properties/lescale-vanille/rooms", lastModified: null, priority: 0.85, changeFrequency: "weekly" },
-      { path: "/properties/lescale-vanille/rooms/studio-apartment", lastModified: null, priority: 0.8, changeFrequency: "weekly" },
-      { path: "/properties/lescale-vanille/rooms/one-bedroom-apartment", lastModified: null, priority: 0.8, changeFrequency: "weekly" },
+      { path: "/properties/lescale-vanille/rooms/vanira-iti", lastModified: null, priority: 0.8, changeFrequency: "weekly" },
+      { path: "/properties/lescale-vanille/rooms/vanira-nui", lastModified: null, priority: 0.8, changeFrequency: "weekly" },
     ];
   }
 
