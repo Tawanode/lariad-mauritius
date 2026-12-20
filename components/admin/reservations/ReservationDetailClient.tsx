@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Info, Send } from "lucide-react";
+import { ArrowLeft, ExternalLink, Info, Send } from "lucide-react";
 import type { AdminReservationDetail } from "@/lib/admin/reservations-types";
 import { addReservationNoteAction } from "@/app/(admin)/admin/reservations/actions";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
@@ -79,10 +79,21 @@ export function ReservationDetailClient({
         }
         subtitle={`${detail.arrivalDate} → ${detail.departureDate} · ${detail.nights} night${detail.nights === 1 ? "" : "s"} · ${detail.channelName ?? detail.sourceClassification}`}
         actions={
-          <Link href="/admin/reservations" className={adminSecondaryBtnClass}>
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.reservations.detail.backToAll}</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="https://login.smoobu.com/en/bookings"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={adminSecondaryBtnClass}
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Manage in Smoobu</span>
+            </a>
+            <Link href="/admin/reservations" className={adminSecondaryBtnClass}>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.reservations.detail.backToAll}</span>
+            </Link>
+          </div>
         }
       />
 

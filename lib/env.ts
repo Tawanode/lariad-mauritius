@@ -4,6 +4,7 @@ const urlSchema = z.string().url();
 
 const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.string().optional(),
+  NEXT_PUBLIC_ADMIN_URL: z.string().optional(),
   NEXT_PUBLIC_SUPABASE_URL: z.string().optional(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
 });
@@ -11,6 +12,7 @@ const publicEnvSchema = z.object({
 function readPublicEnv() {
   const parsed = publicEnvSchema.safeParse({
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    NEXT_PUBLIC_ADMIN_URL: process.env.NEXT_PUBLIC_ADMIN_URL,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
@@ -28,6 +30,43 @@ export function getSiteUrl(): URL {
     return new URL(raw);
   }
   return new URL("http://localhost:3000");
+}
+
+/**
+ * Returns the validated dedicated admin origin when NEXT_PUBLIC_ADMIN_URL is set,
+ * falling back to getSiteUrl() for single-host local development.
+ */
+export function getAdminUrl(): URL {
+  const raw = readPublicEnv().NEXT_PUBLIC_ADMIN_URL?.trim();
+  if (raw && urlSchema.safeParse(raw).success) {
+    return new URL(raw);
+  }
+  return getSiteUrl();
+}
+
+/**
+ * Returns lowercase public/admin hostnames (no port) only when both URLs are
+ * valid and distinct. Returns nulls in single-host local dev mode.
+ */
+export function getConfiguredHosts(): {
+  publicHost: string | null;
+  adminHost: string | null;
+} {
+  const env = readPublicEnv();
+  const rawSite = env.NEXT_PUBLIC_SITE_URL?.trim();
+  const rawAdmin = env.NEXT_PUBLIC_ADMIN_URL?.trim();
+  if (!rawSite || !rawAdmin) {
+    return { publicHost: null, adminHost: null };
+  }
+  if (!urlSchema.safeParse(rawSite).success || !urlSchema.safeParse(rawAdmin).success) {
+    return { publicHost: null, adminHost: null };
+  }
+  const publicHost = new URL(rawSite).hostname.toLowerCase();
+  const adminHost = new URL(rawAdmin).hostname.toLowerCase();
+  if (!publicHost || !adminHost || publicHost === adminHost) {
+    return { publicHost: null, adminHost: null };
+  }
+  return { publicHost, adminHost };
 }
 
 export function isPlaceholderValue(value: string | undefined): boolean {

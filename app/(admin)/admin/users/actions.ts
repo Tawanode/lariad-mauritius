@@ -97,10 +97,14 @@ export async function inviteAdminUserAction(
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid invitation." };
   const d = parsed.data;
 
+  const adminOrigin =
+    (process.env.NEXT_PUBLIC_ADMIN_URL?.trim() ||
+      process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+      "").replace(/\/+$/, "");
   const adminClient = createSupabaseAdminClient();
   const { data: inviteData, error: inviteError } =
     await adminClient.auth.admin.inviteUserByEmail(d.email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/admin/auth/callback`,
+      redirectTo: `${adminOrigin}/admin/auth/callback?next=/admin/reset-password`,
     });
 
   if (inviteError || !inviteData.user) {

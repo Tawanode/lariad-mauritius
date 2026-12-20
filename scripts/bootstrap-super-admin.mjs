@@ -45,14 +45,16 @@ async function main() {
     return;
   }
 
-  const siteUrlRaw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const siteUrlRaw =
+    process.env.NEXT_PUBLIC_ADMIN_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SITE_URL?.trim();
   let redirectTo;
   if (siteUrlRaw) {
     try {
       const origin = new URL(siteUrlRaw).origin;
       redirectTo = `${origin}/admin/auth/callback?next=/admin/reset-password`;
     } catch {
-      throw new Error("NEXT_PUBLIC_SITE_URL is not a valid URL.");
+      throw new Error("NEXT_PUBLIC_ADMIN_URL / NEXT_PUBLIC_SITE_URL is not a valid URL.");
     }
   }
 

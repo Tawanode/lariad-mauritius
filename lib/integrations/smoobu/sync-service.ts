@@ -506,6 +506,12 @@ export async function runReservationSync(params: {
     .select("id")
     .single();
 
+  await supabase
+    .from("integration_accounts")
+    .update({ last_sync_attempted_at: new Date().toISOString() })
+    .eq("id", accountId)
+    .eq("sync_lock_token", lockToken);
+
   const runId = runRow ? String(runRow.id) : undefined;
   let recordsFetched = 0;
   let recordsCreated = 0;
