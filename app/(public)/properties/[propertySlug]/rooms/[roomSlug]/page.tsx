@@ -3,7 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BedDouble, ChevronRight, MapPin, Maximize2, Users } from "lucide-react";
-import { getPublishedRoomBySlug } from "@/lib/repositories";
+import {
+  getPublishedPropertyBySlug,
+  getPublishedRoomBySlug,
+} from "@/lib/repositories";
+import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
@@ -116,6 +121,25 @@ export default async function RoomDetailPage({
       },
     ],
   };
+
+  const fullProperty = await getPublishedPropertyBySlug(propertySlug);
+  const template = await getPublishedCmsTemplateForEntity({
+    templateType: "room_detail_template",
+    property: fullProperty,
+    room,
+  });
+
+  if (template && template.sections.length > 0) {
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+        <CmsPageRenderer data={template} />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">

@@ -4,6 +4,8 @@ import {
   getPublishedPropertyBySlug,
   getPublishedSlugRedirect,
 } from "@/lib/repositories";
+import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import PropertyDetailView from "@/components/properties/PropertyDetailView";
 
@@ -114,13 +116,22 @@ export default async function PropertyDetailPage({
     ],
   };
 
+  const template = await getPublishedCmsTemplateForEntity({
+    templateType: "property_detail_template",
+    property,
+  });
+
   return (
     <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <PropertyDetailView property={property} />
+      {template && template.sections.length > 0 ? (
+        <CmsPageRenderer data={template} />
+      ) : (
+        <PropertyDetailView property={property} />
+      )}
     </>
   );
 }

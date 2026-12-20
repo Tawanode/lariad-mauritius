@@ -1,0 +1,370 @@
+import "server-only";
+
+import { isSupabaseConfigured } from "@/lib/env";
+import { createSupabasePublicClient } from "@/lib/supabase/public";
+import { resolvePublicMediaUrl } from "@/lib/media/resolve";
+import {
+  getPrimaryPublishedProperty,
+  getPublishedExperiencesData,
+  getPublishedGalleryData,
+  getPublishedProperties,
+} from "@/lib/repositories";
+import { extractMediaIdsFromSections } from "@/lib/cms/registry";
+import {
+  normalizeSnapshotSections,
+  type CmsPageSeo,
+  type CmsRenderData,
+  type CmsResolvedMedia,
+  type CmsReviewCard,
+} from "@/lib/cms/render-types";
+import type { CmsSectionPayload } from "@/types/cms";
+import type { PublicFaqItem, PublicPropertyDetail, PublicRoomSummary } from "@/types/domain";
+import { PUBLIC_FAQ_COLUMNS, PUBLIC_MEDIA_COLUMNS } from "@/lib/repositories/public-selects";
+
+type AnyRow = Record<string, unknown>;
+
+async function resolvePublicMediaMap(mediaIds: string[]): Promise<Record<string, CmsResolvedMedia>> {
+  const uniqueIds = Array.from(new Set(mediaIds.filter(Boolean)));
+  if (uniqueIds.length === 0 || !isSupabaseConfigured()) return {};
+
+  const supabase = createSupabasePublicClient();
+  const { data } = await supabase
+    .from("media_assets")
+    .select(PUBLIC_MEDIA_COLUMNS)
+    .in("id", uniqueIds)
+    .eq("visibility", "public_published");
+
+  const map: Record<string, CmsResolvedMedia> = {};
+  for (const row of (data ?? []) as unknown as AnyRow[]) {
+    const url = resolvePublicMediaUrl(
+      {
+        source_type: row.source_type as string | null,
+        visibility: row.visibility as string | null,
+        storage_bucket: row.storage_bucket as string | null,
+        storage_path: row.storage_path as string | null,
+        public_url: row.public_url as string | null,
+      },
+      process.env.NEXT_PUBLIC_SUPABASE_URL
+    );
+    if (!url) continue;
+    const id = String(row.id);
+    map[id] = {
+      id,
+      url,
+      alt: String(row.alt_text ?? ""),
+      caption: (row.caption as string | null) ?? null,
+    };
+  }
+  return map;
+}
+
+async function fetchPublishedSeoForPage(pageId: string, locale = "en"): Promise<CmsPageSeo | null> {
+  if (!isSupabaseConfigured()) return null;
+  const supabase = createSupabasePublicClient();
+  const { data } = await supabase
+    .from("seo_metadata")
+    .select(
+      "published_title,published_description,published_og_title,published_og_description,canonical_path,og_media_id,noindex"
+    )
+    .eq("entity_type", "cms_page")
+    .eq("entity_id", pageId)
+    .eq("locale", locale)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (!data) return null;
+  const row = data as unknown as AnyRow;
+  let ogImageUrl: string | null = null;
+  let ogImageAlt: string | null = null;
+  if (typeof row.og_media_id === "string" && row.og_media_id) {
+    const mMap = await resolvePublicMediaMap([row.og_media_id]);
+    const media = mMap[row.og_media_id];
+    if (media) {
+      ogImageUrl = media.url;
+      ogImageAlt = media.alt || null;
+    }
+  }
+  return {
+    title: (row.published_title as string | null) ?? null,
+    description: (row.published_description as string | null) ?? null,
+    ogTitle: (row.published_og_title as string | null) ?? null,
+    ogDescription: (row.published_og_description as string | null) ?? null,
+    ogImageUrl,
+    ogImageAlt,
+    canonicalPath: (row.canonical_path as string | null) ?? null,
+    noindex: Boolean(row.noindex),
+  };
+}
+
+async function fetchPublishedFaqs(): Promise<PublicFaqItem[]> {
+  if (!isSupabaseConfigured()) return [];
+  const supabase = createSupabasePublicClient();
+  const { data } = await supabase
+    .from("faqs")
+    .select(PUBLIC_FAQ_COLUMNS)
+    .eq("status", "published")
+    .order("sort_order", { ascending: true });
+
+  return ((data ?? []) as unknown as AnyRow[]).map((row) => ({
+    id: String(row.id),
+    propertyId: (row.property_id as string | null) ?? null,
+    pageScope: String(row.page_scope ?? "home"),
+    question: String(row.question ?? ""),
+    answer: String(row.answer ?? ""),
+    ctaLabel: (row.cta_label as string | null) ?? null,
+    ctaHref: (row.cta_href as string | null) ?? null,
+    sortOrder: Number(row.sort_order ?? 0),
+  }));
+}
+
+async function fetchPublishedReviews(): Promise<CmsReviewCard[]> {
+  if (!isSupabaseConfigured()) return [];
+  const supabase = createSupabasePublicClient();
+  const { data } = await supabase
+    .from("reviews")
+    .select("id,title,author_name,source_label,quote,rating,sort_order")
+    .eq("status", "published")
+    .order("sort_order", { ascending: true });
+
+  return ((data ?? []) as unknown as AnyRow[]).map((row) => ({
+    id: String(row.id),
+    title: String(row.title ?? row.author_name ?? "Guest Highlight"),
+    author: String(row.author_name ?? row.source_label ?? "Verified Guest"),
+    source: String(row.source_label ?? "Guest Review"),
+    quote: String(row.quote ?? ""),
+    rating: Number(row.rating ?? 5),
+  }));
+}
+
+export async function buildCmsRenderData(params: {
+  pageId: string;
+  slug: string;
+  title: string;
+  pageType: string;
+  versionNumber?: number;
+  sections: CmsSectionPayload[];
+  seo: CmsPageSeo | null;
+  activeProperty?: PublicPropertyDetail | null;
+  activeRoom?: PublicRoomSummary | null;
+}): Promise<CmsRenderData> {
+  const mediaIds = extractMediaIdsFromSections(params.sections);
+
+  const neededTypes = new Set(params.sections.map((s) => s.sectionType));
+  const needsProps =
+    neededTypes.has("property_grid") ||
+    neededTypes.has("property_showcase") ||
+    neededTypes.has("room_showcase") ||
+    neededTypes.has("room_listing") ||
+    neededTypes.has("amenities_grid") ||
+    neededTypes.has("policies_grid") ||
+    neededTypes.has("contact_info") ||
+    neededTypes.has("contact_enquiry_form") ||
+    neededTypes.has("location_map") ||
+    neededTypes.has("experiences_grid");
+
+  const [mediaMap, propsRes, primaryProp, expRes, galleryRes, faqs, reviews] =
+    await Promise.all([
+      resolvePublicMediaMap(mediaIds),
+      needsProps ? getPublishedProperties() : Promise.resolve({ properties: [], error: null }),
+      params.activeProperty
+        ? Promise.resolve(params.activeProperty)
+        : needsProps
+          ? getPrimaryPublishedProperty()
+          : Promise.resolve(null),
+      neededTypes.has("experiences_grid")
+        ? getPublishedExperiencesData()
+        : Promise.resolve({ experiences: [], source: "supabase" as const }),
+      neededTypes.has("gallery_preview") || neededTypes.has("gallery_filterable")
+        ? getPublishedGalleryData()
+        : Promise.resolve({ items: [], properties: [], source: "supabase" as const }),
+      neededTypes.has("faq_accordion") ? fetchPublishedFaqs() : Promise.resolve([]),
+      neededTypes.has("reviews_grid") ? fetchPublishedReviews() : Promise.resolve([]),
+    ]);
+
+  return {
+    pageId: params.pageId,
+    slug: params.slug,
+    title: params.title,
+    pageType: params.pageType,
+    versionNumber: params.versionNumber,
+    sections: params.sections,
+    mediaMap,
+    properties: propsRes.properties,
+    primaryProperty: primaryProp,
+    activeProperty: params.activeProperty ?? null,
+    activeRoom: params.activeRoom ?? null,
+    experiences: expRes.experiences,
+    gallery: galleryRes,
+    faqs,
+    reviews,
+    seo: params.seo,
+  };
+}
+
+export async function getPublishedCmsPageBySlug(
+  slug: string,
+  locale = "en"
+): Promise<CmsRenderData | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = createSupabasePublicClient();
+    const { data: pageData, error: pageError } = await supabase
+      .from("cms_pages")
+      .select("id,slug,page_type,title,status,property_id,room_category_id")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (pageError || !pageData) return null;
+    const page = pageData as unknown as AnyRow;
+    const pageId = String(page.id);
+
+    const [pubRes, seo] = await Promise.all([
+      supabase
+        .from("cms_publications")
+        .select("version_number,snapshot")
+        .eq("page_id", pageId)
+        .eq("locale", locale)
+        .maybeSingle(),
+      fetchPublishedSeoForPage(pageId, locale),
+    ]);
+
+    if (pubRes.error || !pubRes.data) return null;
+    const pub = pubRes.data as unknown as AnyRow;
+    const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
+
+    return buildCmsRenderData({
+      pageId,
+      slug: String(page.slug),
+      title: String(page.title),
+      pageType: String(page.page_type),
+      versionNumber: Number(pub.version_number ?? 1),
+      sections,
+      seo,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export async function getPublishedCustomPageBySlug(
+  slug: string,
+  locale = "en"
+): Promise<CmsRenderData | null> {
+  if (!isSupabaseConfigured()) return null;
+
+  try {
+    const supabase = createSupabasePublicClient();
+    const { data: pageData, error } = await supabase
+      .from("cms_pages")
+      .select("id,slug,page_type,title,status")
+      .eq("slug", slug)
+      .eq("page_type", "custom")
+      .eq("status", "published")
+      .maybeSingle();
+
+    if (error || !pageData) return null;
+    const page = pageData as unknown as AnyRow;
+    const pageId = String(page.id);
+
+    const [pubRes, seo] = await Promise.all([
+      supabase
+        .from("cms_publications")
+        .select("version_number,snapshot")
+        .eq("page_id", pageId)
+        .eq("locale", locale)
+        .maybeSingle(),
+      fetchPublishedSeoForPage(pageId, locale),
+    ]);
+
+    if (pubRes.error || !pubRes.data) return null;
+    const pub = pubRes.data as unknown as AnyRow;
+    const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
+
+    return buildCmsRenderData({
+      pageId,
+      slug: String(page.slug),
+      title: String(page.title),
+      pageType: "custom",
+      versionNumber: Number(pub.version_number ?? 1),
+      sections,
+      seo,
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves the highest-specificity published template for dynamic routes:
+ *   1. Room-specific override (`room_category_id`)
+ *   2. Property-specific override (`property_id`)
+ *   3. Global default template (`property_id IS NULL AND room_category_id IS NULL`)
+ */
+export async function getPublishedCmsTemplateForEntity(params: {
+  templateType:
+    | "property_detail_template"
+    | "property_rooms_template"
+    | "room_detail_template";
+  property?: PublicPropertyDetail | null;
+  room?: PublicRoomSummary | null;
+  locale?: string;
+}): Promise<CmsRenderData | null> {
+  if (!isSupabaseConfigured()) return null;
+  const locale = params.locale ?? "en";
+
+  try {
+    const supabase = createSupabasePublicClient();
+    const { data: candidates, error } = await supabase
+      .from("cms_pages")
+      .select("id,slug,page_type,title,property_id,room_category_id")
+      .eq("page_type", params.templateType)
+      .eq("status", "published");
+
+    if (error || !candidates || candidates.length === 0) return null;
+    const rows = candidates as unknown as AnyRow[];
+
+    const propertyId = params.property?.id ?? null;
+    const roomId = params.room?.id ?? null;
+
+    const chosen =
+      (roomId && rows.find((r) => String(r.room_category_id ?? "") === roomId)) ||
+      (propertyId &&
+        rows.find(
+          (r) =>
+            String(r.property_id ?? "") === propertyId &&
+            !r.room_category_id
+        )) ||
+      rows.find((r) => !r.property_id && !r.room_category_id) ||
+      null;
+
+    if (!chosen) return null;
+    const pageId = String(chosen.id);
+
+    const { data: pubData } = await supabase
+      .from("cms_publications")
+      .select("version_number,snapshot")
+      .eq("page_id", pageId)
+      .eq("locale", locale)
+      .maybeSingle();
+
+    if (!pubData) return null;
+    const pub = pubData as unknown as AnyRow;
+    const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
+
+    return buildCmsRenderData({
+      pageId,
+      slug: String(chosen.slug),
+      title: String(chosen.title),
+      pageType: params.templateType,
+      versionNumber: Number(pub.version_number ?? 1),
+      sections,
+      seo: null,
+      activeProperty: params.property ?? null,
+      activeRoom: params.room ?? null,
+    });
+  } catch {
+    return null;
+  }
+}

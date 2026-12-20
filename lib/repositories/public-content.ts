@@ -360,7 +360,7 @@ export async function getPublishedSitemapEntries(): Promise<SitemapRouteEntry[]>
 
   const supabase = createSupabasePublicClient();
 
-  const [propsRes, roomsRes, seoRes] = await Promise.all([
+  const [propsRes, roomsRes, customPagesRes, seoRes] = await Promise.all([
     supabase
       .from("properties")
       .select("id,slug,updated_at")
@@ -369,6 +369,11 @@ export async function getPublishedSitemapEntries(): Promise<SitemapRouteEntry[]>
     supabase
       .from("room_categories")
       .select("id,property_id,slug,updated_at")
+      .eq("status", "published"),
+    supabase
+      .from("cms_pages")
+      .select("id,slug,updated_at")
+      .eq("page_type", "custom")
       .eq("status", "published"),
     supabase
       .from("seo_metadata")
@@ -381,9 +386,11 @@ export async function getPublishedSitemapEntries(): Promise<SitemapRouteEntry[]>
 
   const noindexProps = new Set<string>();
   const noindexRooms = new Set<string>();
+  const noindexPages = new Set<string>();
   for (const row of (seoRes.data ?? []) as unknown as AnyRow[]) {
     if (row.entity_type === "property") noindexProps.add(String(row.entity_id));
     if (row.entity_type === "room_category") noindexRooms.add(String(row.entity_id));
+    if (row.entity_type === "cms_page") noindexPages.add(String(row.entity_id));
   }
 
   const propRows = (propsRes.data ?? []) as unknown as AnyRow[];
@@ -421,6 +428,19 @@ export async function getPublishedSitemapEntries(): Promise<SitemapRouteEntry[]>
       lastModified: (r.updated_at as string | null) ?? null,
       priority: 0.8,
       changeFrequency: "weekly",
+    });
+  }
+
+  for (const page of (customPagesRes.data ?? []) as unknown as AnyRow[]) {
+    const pageId = String(page.id);
+    if (noindexPages.has(pageId)) continue;
+    const slug = String(page.slug ?? "").trim();
+    if (!slug) continue;
+    entries.push({
+      path: `/${slug}`,
+      lastModified: (page.updated_at as string | null) ?? null,
+      priority: 0.7,
+      changeFrequency: "monthly",
     });
   }
 

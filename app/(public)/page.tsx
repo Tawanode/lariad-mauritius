@@ -10,40 +10,37 @@ import GuestReviews from "@/components/home/GuestReviews";
 import HomepageFAQ from "@/components/home/HomepageFAQ";
 import FinalCTA from "@/components/home/FinalCTA";
 import { getPrimaryPublishedProperty } from "@/lib/repositories";
+import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "L'Escale Vanille | Accommodation Near Tahiti Airport",
-  },
-  description:
-    "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
-  alternates: {
-    canonical: "/",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  openGraph: {
-    title: "L'Escale Vanille | Accommodation Near Tahiti Airport",
-    description:
-      "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.",
-    siteName: "L'Escale Vanille - 500m de l'aéroport",
-    images: [
-      {
-        url: "/images/lescale-vanille-exterior.webp",
-        width: 1200,
-        height: 630,
-        alt: "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",
-      },
-    ],
-    type: "website",
-  },
-};
+const FALLBACK_TITLE = "L'Escale Vanille | Accommodation Near Tahiti Airport";
+const FALLBACK_DESC =
+  "Stay at L'Escale Vanille in Fa'a'ā, Tahiti. Discover self-catering apartments with private bathrooms, just 500 metres from Tahiti-Faa'a Airport.";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getPublishedCmsPageBySlug("home");
+  return buildPageMetadata({
+    title: cms?.seo?.title ?? FALLBACK_TITLE,
+    description: cms?.seo?.description ?? FALLBACK_DESC,
+    canonicalPath: cms?.seo?.canonicalPath ?? "/",
+    ogImage: cms?.seo?.ogImageUrl ?? "/images/lescale-vanille-exterior.webp",
+    ogImageAlt:
+      cms?.seo?.ogImageAlt ??
+      "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",
+    noindex: cms?.seo?.noindex ?? false,
+  });
+}
 
 export default async function Home() {
+  const cms = await getPublishedCmsPageBySlug("home");
+
+  if (cms && cms.sections.length > 0) {
+    return <CmsPageRenderer data={cms} />;
+  }
+
   const primaryProperty = await getPrimaryPublishedProperty();
 
   return (

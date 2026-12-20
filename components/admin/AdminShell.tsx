@@ -65,7 +65,7 @@ const NAV_ITEMS: NavItem[] = [
   { module: "faqs", label: "FAQs", href: "/admin/faqs", icon: HelpCircle, group: "website" },
   { module: "seo", label: "SEO", href: "/admin/seo", icon: Search, group: "website" },
   { module: "navigation", label: "Navigation", href: "/admin/navigation", icon: Navigation, group: "website" },
-  { module: "pages", label: "Website Pages", icon: FileText, group: "website", phase: "Phase 4" },
+  { module: "pages", label: "Website Pages", href: "/admin/pages", icon: FileText, group: "website" },
 
   // 4. Hospitality Operations
   { module: "enquiries", label: "Enquiries", href: "/admin/enquiries", icon: MessageSquare, group: "operations" },

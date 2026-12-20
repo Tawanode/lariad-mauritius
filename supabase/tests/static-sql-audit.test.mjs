@@ -184,4 +184,26 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.match(combined, /private\.can_attach_published_media\s*\(/i);
     assert.match(combined, /grant\s+select\s*\(\s*published_og_title,\s*published_og_description\s*\)\s+on\s+public\.seo_metadata\s+to\s+anon/i);
   });
+
+  it("enforces Phase 4 CMS template pages, system-page delete protection, optimistic concurrency RPCs, and idempotent seeding", () => {
+    assert.match(combined, /private\.protect_system_cms_page\s*\(/i);
+    assert.match(combined, /trg_cms_pages_protect_system/i);
+    assert.match(combined, /private\.extract_media_ids_from_jsonb\s*\(/i);
+    assert.match(combined, /revoke\s+all\s+on\s+public\.cms_sections\s+from\s+anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+public\.cms_revisions\s+from\s+anon/i);
+    assert.match(combined, /revoke\s+insert,\s*update,\s*delete\s+on\s+public\.cms_revisions\s+from\s+authenticated/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.publish_cms_page\(uuid,\s*text,\s*text,\s*integer\)\s+from\s+public,\s*anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.set_cms_page_status\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.restore_cms_revision_to_draft\(uuid,\s*uuid\)\s+from\s+public,\s*anon/i);
+    assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.discard_cms_draft\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
+
+    const p4SeedPath = path.join(
+      MIGRATIONS_DIR,
+      "20261220001600_seed_phase4_cms_sections_and_publications.sql"
+    );
+    const p4SeedSql = fs.readFileSync(p4SeedPath, "utf8");
+    assert.match(p4SeedSql, /if\s+not\s+exists\s*\(\s*select\s+1\s+from\s+public\.cms_sections/i);
+    assert.match(p4SeedSql, /if\s+not\s+exists\s*\(\s*select\s+1\s+from\s+public\.cms_publications/i);
+    assert.equal(/\b(truncate|delete\s+from)\b/i.test(p4SeedSql), false, "Phase 4 seed migration must be non-destructive");
+  });
 });

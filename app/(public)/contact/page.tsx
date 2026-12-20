@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import ContactContent from "@/components/contact/ContactContent";
 import { getPublishedProperties } from "@/lib/repositories";
+import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildRoomOptionsForProperty,
   DEFAULT_WHATSAPP_DIGITS,
@@ -9,38 +12,27 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "Contact & Reservations | L'Escale Vanille, Tahiti",
-  },
-  description:
-    "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
-  alternates: {
-    canonical: "/contact",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  openGraph: {
-    title: "Contact & Reservations | L'Escale Vanille, Tahiti",
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getPublishedCmsPageBySlug("contact");
+  return buildPageMetadata({
+    title: cms?.seo?.title ?? "Contact & Reservations | L'Escale Vanille, Tahiti",
     description:
+      cms?.seo?.description ??
       "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
-    siteName: "L'Escale Vanille - 500m de l'aéroport",
-    type: "website",
-    images: [
-      {
-        url: "/images/lescale-vanille-exterior.webp",
-        width: 1400,
-        height: 1050,
-        alt: "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",
-      },
-    ],
-  },
-};
+    canonicalPath: cms?.seo?.canonicalPath ?? "/contact",
+    ogImage: cms?.seo?.ogImageUrl ?? "/images/lescale-vanille-exterior.webp",
+    ogImageAlt:
+      cms?.seo?.ogImageAlt ??
+      "L'Escale Vanille self-catering apartments in Fa'a'ā, Tahiti",
+    noindex: cms?.seo?.noindex ?? false,
+  });
+}
 
 export default async function ContactPage() {
-  const { properties } = await getPublishedProperties();
+  const [{ properties }, cms] = await Promise.all([
+    getPublishedProperties(),
+    getPublishedCmsPageBySlug("contact"),
+  ]);
   const primary = properties[0] ?? null;
 
   const enquiryProperties: PropertyEnquiryOption[] = properties.map((p) => ({
@@ -49,11 +41,7 @@ export default async function ContactPage() {
     phone: p.phone ?? "+689 89 73 55 76",
     phoneDigits: p.phoneDigits ?? DEFAULT_WHATSAPP_DIGITS,
     rooms: buildRoomOptionsForProperty(
-      p.rooms.map((r) => ({
-        slug: r.slug,
-        name: r.name,
-        maxGuests: r.maxGuests,
-      }))
+      p.rooms.map((r) => ({ slug: r.slug, name: r.name, maxGuests: r.maxGuests }))
     ),
   }));
 
@@ -64,12 +52,7 @@ export default async function ContactPage() {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Contact & Reservations",
-            item: "/contact",
-          },
+          { "@type": "ListItem", position: 2, name: "Contact & Reservations", item: "/contact" },
         ],
       },
       {
@@ -119,13 +102,15 @@ export default async function ContactPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(contactStructuredData),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(contactStructuredData) }}
       />
-      <ContactContent
-        properties={enquiryProperties.length > 0 ? enquiryProperties : undefined}
-      />
+      {cms && cms.sections.length > 0 ? (
+        <CmsPageRenderer data={cms} />
+      ) : (
+        <ContactContent
+          properties={enquiryProperties.length > 0 ? enquiryProperties : undefined}
+        />
+      )}
     </>
   );
 }

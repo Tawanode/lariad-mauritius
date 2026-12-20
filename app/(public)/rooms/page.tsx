@@ -1,41 +1,33 @@
 import type { Metadata } from "next";
 import RoomsContent from "@/components/rooms/RoomsContent";
 import { getPrimaryPublishedProperty } from "@/lib/repositories";
+import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "Self-Catering Apartments in Tahiti | L'Escale Vanille",
-  },
-  description:
-    "Discover studio and one-bedroom holiday apartments in Fa'a'ā, Tahiti, with private bathrooms and kitchenettes, just 500 metres from Tahiti Airport.",
-  alternates: {
-    canonical: "/rooms",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  openGraph: {
-    title: "Self-Catering Apartments in Tahiti | L'Escale Vanille",
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getPublishedCmsPageBySlug("rooms");
+  return buildPageMetadata({
+    title: cms?.seo?.title ?? "Self-Catering Apartments in Tahiti | L'Escale Vanille",
     description:
+      cms?.seo?.description ??
       "Discover studio and one-bedroom holiday apartments in Fa'a'ā, Tahiti, with private bathrooms and kitchenettes, just 500 metres from Tahiti Airport.",
-    siteName: "L'Escale Vanille - 500m de l'aéroport",
-    images: [
-      {
-        url: "/images/lescale-vanille-studio-bedroom.webp",
-        width: 1200,
-        height: 630,
-        alt: "Self-catering apartment at L'Escale Vanille in Fa'a'ā, Tahiti",
-      },
-    ],
-    type: "website",
-  },
-};
+    canonicalPath: cms?.seo?.canonicalPath ?? "/rooms",
+    ogImage: cms?.seo?.ogImageUrl ?? "/images/lescale-vanille-studio-bedroom.webp",
+    ogImageAlt:
+      cms?.seo?.ogImageAlt ??
+      "Self-catering apartment at L'Escale Vanille in Fa'a'ā, Tahiti",
+    noindex: cms?.seo?.noindex ?? false,
+  });
+}
 
 export default async function RoomsPage() {
-  const primaryProperty = await getPrimaryPublishedProperty();
+  const [primaryProperty, cms] = await Promise.all([
+    getPrimaryPublishedProperty(),
+    getPublishedCmsPageBySlug("rooms"),
+  ]);
   const dbRooms = primaryProperty?.rooms ?? [];
 
   const roomsStructuredData = {
@@ -45,12 +37,7 @@ export default async function RoomsPage() {
         "@type": "BreadcrumbList",
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Rooms & Accommodation",
-            item: "/rooms",
-          },
+          { "@type": "ListItem", position: 2, name: "Rooms & Accommodation", item: "/rooms" },
         ],
       },
       {
@@ -87,7 +74,11 @@ export default async function RoomsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(roomsStructuredData) }}
       />
-      <RoomsContent />
+      {cms && cms.sections.length > 0 ? (
+        <CmsPageRenderer data={cms} />
+      ) : (
+        <RoomsContent />
+      )}
     </>
   );
 }

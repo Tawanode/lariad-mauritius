@@ -4,6 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, BedDouble, ChevronRight, Users } from "lucide-react";
 import { getPublishedPropertyBySlug } from "@/lib/repositories";
+import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import AmenityIcon from "@/components/public/AmenityIcon";
@@ -106,6 +108,23 @@ export default async function PropertyRoomsPage({
         : []),
     ],
   };
+
+  const template = await getPublishedCmsTemplateForEntity({
+    templateType: "property_rooms_template",
+    property,
+  });
+
+  if (template && template.sections.length > 0) {
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+        <CmsPageRenderer data={template} />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">

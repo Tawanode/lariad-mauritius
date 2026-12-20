@@ -212,11 +212,28 @@ export function UsersManagerClient({
           }}
           className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
         >
-          <FormField label="Full Name" required>
-            <input required value={inviteName} onChange={(e) => setInviteName(e.target.value)} className={adminInputClass} />
+          <FormField label="Full Name" htmlFor="invite-full-name" required>
+            <input
+              id="invite-full-name"
+              name="fullName"
+              required
+              autoComplete="name"
+              value={inviteName}
+              onChange={(e) => setInviteName(e.target.value)}
+              className={adminInputClass}
+            />
           </FormField>
-          <FormField label="Email Address" required>
-            <input required type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className={adminInputClass} />
+          <FormField label="Email Address" htmlFor="invite-email" required>
+            <input
+              id="invite-email"
+              name="email"
+              required
+              type="email"
+              autoComplete="email"
+              value={inviteEmail}
+              onChange={(e) => setInviteEmail(e.target.value)}
+              className={adminInputClass}
+            />
           </FormField>
           <button type="submit" disabled={busy || !secretKeyConfigured} className={`${adminPrimaryBtnClass} h-10`}>
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />

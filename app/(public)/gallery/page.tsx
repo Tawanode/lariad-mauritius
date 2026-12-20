@@ -1,41 +1,33 @@
 import type { Metadata } from "next";
 import GalleryContent from "@/components/gallery/GalleryContent";
 import { getPublishedGalleryData } from "@/lib/repositories";
+import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
+import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "Photo Gallery – L'Escale Vanille, Tahiti Accommodation",
-  },
-  description:
-    "Explore photographs of L'Escale Vanille's self-catering apartments, private bathrooms, kitchenettes and tropical surroundings in Fa'a'ā, Tahiti.",
-  alternates: {
-    canonical: "/gallery",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  openGraph: {
-    title: "Photo Gallery – L'Escale Vanille, Tahiti Accommodation",
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getPublishedCmsPageBySlug("gallery");
+  return buildPageMetadata({
+    title: cms?.seo?.title ?? "Photo Gallery – L'Escale Vanille, Tahiti Accommodation",
     description:
+      cms?.seo?.description ??
       "Explore photographs of L'Escale Vanille's self-catering apartments, private bathrooms, kitchenettes and tropical surroundings in Fa'a'ā, Tahiti.",
-    siteName: "L'Escale Vanille - 500m de l'aéroport",
-    images: [
-      {
-        url: "/images/lescale-vanille-exterior.webp",
-        width: 1400,
-        height: 1050,
-        alt: "L'Escale Vanille tropical exterior and garden setting in Fa'a'ā, Tahiti",
-      },
-    ],
-    type: "website",
-  },
-};
+    canonicalPath: cms?.seo?.canonicalPath ?? "/gallery",
+    ogImage: cms?.seo?.ogImageUrl ?? "/images/lescale-vanille-exterior.webp",
+    ogImageAlt:
+      cms?.seo?.ogImageAlt ??
+      "L'Escale Vanille tropical exterior and garden setting in Fa'a'ā, Tahiti",
+    noindex: cms?.seo?.noindex ?? false,
+  });
+}
 
 export default async function GalleryPage() {
-  const { items, properties } = await getPublishedGalleryData();
+  const [{ items, properties }, cms] = await Promise.all([
+    getPublishedGalleryData(),
+    getPublishedCmsPageBySlug("gallery"),
+  ]);
 
   const galleryStructuredData = {
     "@context": "https://schema.org",
@@ -67,23 +59,25 @@ export default async function GalleryPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(galleryStructuredData),
-        }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(galleryStructuredData) }}
       />
-      <GalleryContent
-        items={items.map((item) => ({
-          id: item.id,
-          src: item.src,
-          alt: item.alt,
-          caption: item.caption,
-          category: item.categoryName,
-          featured: item.featured,
-          propertySlug: item.propertySlug,
-          propertyName: item.propertyName,
-        }))}
-        properties={properties}
-      />
+      {cms && cms.sections.length > 0 ? (
+        <CmsPageRenderer data={cms} />
+      ) : (
+        <GalleryContent
+          items={items.map((item) => ({
+            id: item.id,
+            src: item.src,
+            alt: item.alt,
+            caption: item.caption,
+            category: item.categoryName,
+            featured: item.featured,
+            propertySlug: item.propertySlug,
+            propertyName: item.propertyName,
+          }))}
+          properties={properties}
+        />
+      )}
     </>
   );
 }
