@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  CANONICAL_PUBLIC_SITE_URL,
+  getPublicSiteOrigin,
+} from "./public-url";
 
 const urlSchema = z.string().url();
 
@@ -22,14 +26,22 @@ function readPublicEnv() {
 
 /**
  * Returns a validated site URL for `metadataBase` and canonical links.
- * Falls back safely to localhost in local dev / unconfigured environments.
+ * Strictly enforces canonical production origin outside local development.
  */
 export function getSiteUrl(): URL {
   const raw = readPublicEnv().NEXT_PUBLIC_SITE_URL?.trim();
-  if (raw && urlSchema.safeParse(raw).success) {
-    return new URL(raw);
+  const isDev = process.env.NODE_ENV === "development";
+  if (isDev) {
+    if (raw && urlSchema.safeParse(raw).success) {
+      return new URL(raw);
+    }
+    return new URL("http://localhost:3000");
   }
-  return new URL("http://localhost:3000");
+  return new URL(
+    getPublicSiteOrigin(raw ?? CANONICAL_PUBLIC_SITE_URL, {
+      allowLocalDev: false,
+    })
+  );
 }
 
 /**
