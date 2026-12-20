@@ -24,6 +24,7 @@ const MODULE_PERMISSIONS: Record<AdminRole, ReadonlyArray<AdminModule>> = {
     "faqs",
     "enquiries",
     "seo",
+    "navigation",
     "integrations",
     "users",
     "settings",
@@ -45,6 +46,7 @@ const MODULE_PERMISSIONS: Record<AdminRole, ReadonlyArray<AdminModule>> = {
     "faqs",
     "enquiries",
     "seo",
+    "activity_logs",
   ],
   content_editor: [
     "dashboard",

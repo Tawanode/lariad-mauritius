@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -19,11 +19,12 @@ import {
   HelpCircle,
   MessageSquare,
   Search,
+  Menu as MenuIcon,
+  Navigation,
   PlugZap,
   Users,
   Settings,
   ClipboardList,
-  Menu,
   X,
   LogOut,
   Palmtree,
@@ -42,40 +43,48 @@ interface NavItem {
   label: string;
   href?: string;
   icon: LucideIcon;
-  group: "core" | "cms" | "ops" | "system";
+  group: "overview" | "property" | "website" | "operations" | "system";
   phase?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { module: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, group: "core" },
-  { module: "properties", label: "Properties", href: "/admin/properties", icon: Building2, group: "core" },
-  { module: "rooms", label: "Accommodation", href: "/admin/rooms", icon: BedDouble, group: "core" },
-  { module: "units", label: "Bookable Units", href: "/admin/units", icon: DoorOpen, group: "core" },
-  { module: "media", label: "Media Library", href: "/admin/media", icon: Images, group: "core" },
+  // 1. Overview
+  { module: "dashboard", label: "Dashboard", href: "/admin", icon: LayoutDashboard, group: "overview" },
 
-  { module: "pages", label: "Website Pages", icon: FileText, group: "cms", phase: "Phase 4" },
-  { module: "amenities", label: "Amenities", icon: Sparkles, group: "cms", phase: "3B" },
-  { module: "experiences", label: "Experiences", icon: Compass, group: "cms", phase: "3B" },
-  { module: "gallery", label: "Gallery", icon: GalleryHorizontal, group: "cms", phase: "3B" },
-  { module: "reviews", label: "Reviews", icon: Star, group: "cms", phase: "3B" },
-  { module: "faqs", label: "FAQs", icon: HelpCircle, group: "cms", phase: "3B" },
-  { module: "seo", label: "SEO", icon: Search, group: "cms", phase: "3B" },
+  // 2. Property Management
+  { module: "properties", label: "Properties", href: "/admin/properties", icon: Building2, group: "property" },
+  { module: "rooms", label: "Accommodation", href: "/admin/rooms", icon: BedDouble, group: "property" },
+  { module: "units", label: "Bookable Units", href: "/admin/units", icon: DoorOpen, group: "property" },
+  { module: "media", label: "Media Library", href: "/admin/media", icon: Images, group: "property" },
 
-  { module: "enquiries", label: "Enquiries", icon: MessageSquare, group: "ops", phase: "3B" },
-  { module: "reservations", label: "Reservations", icon: CalendarRange, group: "ops", phase: "Phase 5" },
-  { module: "calendar", label: "Reservation Calendar", icon: CalendarDays, group: "ops", phase: "Phase 5" },
+  // 3. Website Management
+  { module: "amenities", label: "Amenities", href: "/admin/amenities", icon: Sparkles, group: "website" },
+  { module: "experiences", label: "Experiences", href: "/admin/experiences", icon: Compass, group: "website" },
+  { module: "gallery", label: "Gallery", href: "/admin/gallery", icon: GalleryHorizontal, group: "website" },
+  { module: "reviews", label: "Reviews", href: "/admin/reviews", icon: Star, group: "website" },
+  { module: "faqs", label: "FAQs", href: "/admin/faqs", icon: HelpCircle, group: "website" },
+  { module: "seo", label: "SEO", href: "/admin/seo", icon: Search, group: "website" },
+  { module: "navigation", label: "Navigation", href: "/admin/navigation", icon: Navigation, group: "website" },
+  { module: "pages", label: "Website Pages", icon: FileText, group: "website", phase: "Phase 4" },
 
+  // 4. Hospitality Operations
+  { module: "enquiries", label: "Enquiries", href: "/admin/enquiries", icon: MessageSquare, group: "operations" },
+  { module: "reservations", label: "Reservations", icon: CalendarRange, group: "operations", phase: "Phase 5" },
+  { module: "calendar", label: "Reservation Calendar", icon: CalendarDays, group: "operations", phase: "Phase 5" },
+
+  // 5. System Administration
+  { module: "users", label: "Users & Permissions", href: "/admin/users", icon: Users, group: "system" },
+  { module: "settings", label: "Settings", href: "/admin/settings", icon: Settings, group: "system" },
+  { module: "activity_logs", label: "Activity Logs", href: "/admin/activity-logs", icon: ClipboardList, group: "system" },
   { module: "integrations", label: "Integrations", icon: PlugZap, group: "system", phase: "Phase 5" },
-  { module: "users", label: "Users & Permissions", icon: Users, group: "system", phase: "3B" },
-  { module: "settings", label: "Settings", icon: Settings, group: "system", phase: "3B" },
-  { module: "activity_logs", label: "Activity Logs", icon: ClipboardList, group: "system", phase: "3B" },
 ];
 
 const GROUP_LABELS: Record<NavItem["group"], string> = {
-  core: "Core Management",
-  cms: "Content (Upcoming)",
-  ops: "Operations (Upcoming)",
-  system: "System (Upcoming)",
+  overview: "Overview",
+  property: "Property Management",
+  website: "Website Management",
+  operations: "Hospitality Operations",
+  system: "System Administration",
 };
 
 interface AdminShellProps {
@@ -87,6 +96,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const closeDrawerBtnRef = useRef<HTMLButtonElement>(null);
 
   const visibleItems = NAV_ITEMS.filter((item) =>
     canAccessModule(session.profile.role, item.module)
@@ -94,6 +104,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
 
   useEffect(() => {
     if (!drawerOpen) return;
+    closeDrawerBtnRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setDrawerOpen(false);
     };
@@ -102,7 +113,13 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   }, [drawerOpen]);
 
   const roleLabel = ROLE_LABELS[session.profile.role];
-  const groups: NavItem["group"][] = ["core", "cms", "ops", "system"];
+  const groups: NavItem["group"][] = [
+    "overview",
+    "property",
+    "website",
+    "operations",
+    "system",
+  ];
 
   const isRouteActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
@@ -111,7 +128,6 @@ export default function AdminShell({ session, children }: AdminShellProps) {
 
   const renderSidebar = (isCollapsed: boolean) => (
     <div className="flex h-full flex-col bg-[#263E32] text-[#F8F5EE]">
-      {/* Brand */}
       <div
         className={`flex h-16 items-center border-b border-[#E6D4B7]/15 shrink-0 ${
           isCollapsed ? "justify-center px-2" : "justify-between px-5"
@@ -132,6 +148,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         </Link>
         {!isCollapsed && (
           <button
+            ref={closeDrawerBtnRef}
             type="button"
             onClick={() => setDrawerOpen(false)}
             aria-label="Close navigation menu"
@@ -142,16 +159,15 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         )}
       </div>
 
-      {/* Navigation */}
       <nav
         aria-label="Admin navigation"
-        className="flex-1 overflow-y-auto px-2.5 py-4 space-y-5"
+        className="flex-1 overflow-y-auto px-2.5 py-4 space-y-4"
       >
         {groups.map((group) => {
           const items = visibleItems.filter((item) => item.group === group);
           if (items.length === 0) return null;
           return (
-            <div key={group} className="space-y-1">
+            <div key={group} className="space-y-0.5">
               {!isCollapsed && (
                 <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E6D4B7]/60">
                   {GROUP_LABELS[group]}
@@ -169,8 +185,8 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                       onClick={() => setDrawerOpen(false)}
                       title={isCollapsed ? item.label : undefined}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center rounded-[4px] py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] ${
-                        isCollapsed ? "justify-center px-2" : "gap-3 px-3"
+                      className={`flex items-center rounded-[4px] py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] ${
+                        isCollapsed ? "justify-center px-2" : "gap-2.5 px-3"
                       } ${
                         active
                           ? "bg-[#E6D4B7] text-[#263E32]"
@@ -196,7 +212,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                       isCollapsed ? "justify-center px-2" : "justify-between gap-2 px-3"
                     }`}
                   >
-                    <span className="flex items-center gap-3 min-w-0">
+                    <span className="flex items-center gap-2.5 min-w-0">
                       <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                       {!isCollapsed && <span className="truncate">{item.label}</span>}
                     </span>
@@ -213,7 +229,6 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         })}
       </nav>
 
-      {/* Footer link & collapse button */}
       <div className="p-2.5 border-t border-[#E6D4B7]/15 space-y-1 shrink-0">
         <Link
           href="/"
@@ -251,7 +266,6 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   return (
     <ToastProvider>
       <div className="min-h-screen flex bg-[#F8F5EE] text-[#232923]">
-        {/* Desktop Sidebar */}
         <aside
           className={`hidden lg:block lg:shrink-0 lg:sticky lg:top-0 lg:h-screen transition-[width] duration-200 ${
             collapsed ? "lg:w-[72px]" : "lg:w-[260px]"
@@ -260,7 +274,6 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           {renderSidebar(collapsed)}
         </aside>
 
-        {/* Mobile Navigation Drawer */}
         {drawerOpen && (
           <div
             className="fixed inset-0 z-50 lg:hidden"
@@ -278,9 +291,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           </div>
         )}
 
-        {/* Main Column */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Compact Top Header */}
           <header className="sticky top-0 z-30 flex h-14 sm:h-16 items-center justify-between gap-4 border-b border-[#E6D4B7]/80 bg-white px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -289,7 +300,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                 aria-label="Open navigation menu"
                 className="lg:hidden p-2 -ml-2 text-[#263E32] hover:bg-[#F8F5EE] rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
               >
-                <Menu className="w-5 h-5" aria-hidden="true" />
+                <MenuIcon className="w-5 h-5" aria-hidden="true" />
               </button>
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#263E32] truncate">
                 Hospitality Admin
@@ -315,7 +326,6 @@ export default function AdminShell({ session, children }: AdminShellProps) {
             </div>
           </header>
 
-          {/* Page Content */}
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto">
             {children}
           </main>

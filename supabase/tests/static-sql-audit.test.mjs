@@ -176,4 +176,12 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.set_property_lifecycle_status\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
     assert.match(combined, /revoke\s+all\s+on\s+function\s+public\.set_room_lifecycle_status\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
   });
+
+  it("enforces Phase 3B shared drafts, last super admin lockout protection, and cross-property media ownership checks", () => {
+    assert.match(combined, /alter\s+table\s+public\.content_drafts\s+enable\s+row\s+level\s+security/i);
+    assert.match(combined, /revoke\s+all\s+on\s+public\.content_drafts\s+from\s+anon/i);
+    assert.match(combined, /private\.prevent_last_super_admin_lockout\s*\(/i);
+    assert.match(combined, /private\.can_attach_published_media\s*\(/i);
+    assert.match(combined, /grant\s+select\s*\(\s*published_og_title,\s*published_og_description\s*\)\s+on\s+public\.seo_metadata\s+to\s+anon/i);
+  });
 });

@@ -23,6 +23,7 @@ export type AdminModule =
   | "faqs"
   | "enquiries"
   | "seo"
+  | "navigation"
   | "integrations"
   | "users"
   | "settings"
