@@ -34,9 +34,10 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { AdminModule, AdminSession } from "@/types/auth";
-import { ROLE_LABELS, canAccessModule } from "@/lib/auth/roles";
+import { canAccessModule } from "@/lib/auth/roles";
 import { signOutAdmin } from "@/app/(admin)/admin/actions";
 import { ToastProvider } from "@/components/admin/ui/ToastProvider";
+import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
 
 interface NavItem {
   module: AdminModule;
@@ -94,6 +95,7 @@ interface AdminShellProps {
 
 export default function AdminShell({ session, children }: AdminShellProps) {
   const pathname = usePathname();
+  const { locale, setLocale, t } = useAdminLocale();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const closeDrawerBtnRef = useRef<HTMLButtonElement>(null);
@@ -112,7 +114,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [drawerOpen]);
 
-  const roleLabel = ROLE_LABELS[session.profile.role];
+  const roleLabel = t.roles[session.profile.role];
   const groups: NavItem["group"][] = [
     "overview",
     "property",
@@ -151,7 +153,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
             ref={closeDrawerBtnRef}
             type="button"
             onClick={() => setDrawerOpen(false)}
-            aria-label="Close navigation menu"
+            aria-label={t.shell.closeMenu}
             className="lg:hidden p-1.5 text-[#F8F5EE]/80 hover:text-[#E6D4B7] rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7]"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -170,12 +172,13 @@ export default function AdminShell({ session, children }: AdminShellProps) {
             <div key={group} className="space-y-0.5">
               {!isCollapsed && (
                 <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E6D4B7]/60">
-                  {GROUP_LABELS[group]}
+                  {t.shell.groups[group] ?? GROUP_LABELS[group]}
                 </p>
               )}
               {items.map((item) => {
                 const Icon = item.icon;
                 const active = item.href ? isRouteActive(item.href) : false;
+                const itemLabel = t.nav[item.module] ?? item.label;
 
                 if (item.href) {
                   return (
@@ -183,7 +186,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                       key={item.module}
                       href={item.href}
                       onClick={() => setDrawerOpen(false)}
-                      title={isCollapsed ? item.label : undefined}
+                      title={isCollapsed ? itemLabel : undefined}
                       aria-current={active ? "page" : undefined}
                       className={`flex items-center rounded-[4px] py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] ${
                         isCollapsed ? "justify-center px-2" : "gap-2.5 px-3"
@@ -194,7 +197,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                       }`}
                     >
                       <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      {!isCollapsed && <span className="truncate">{item.label}</span>}
+                      {!isCollapsed && <span className="truncate">{itemLabel}</span>}
                     </Link>
                   );
                 }
@@ -234,18 +237,18 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          title="View Public Website"
+          title={t.shell.viewPublicSite}
           className={`flex items-center rounded-[4px] py-2 text-xs font-medium text-[#E6D4B7] hover:bg-[#F8F5EE]/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] ${
             isCollapsed ? "justify-center px-2" : "justify-between gap-2 px-3"
           }`}
         >
-          {!isCollapsed && <span>View Public Website</span>}
+          {!isCollapsed && <span>{t.shell.viewPublicSite}</span>}
           <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         </Link>
         <button
           type="button"
           onClick={() => setCollapsed((c) => !c)}
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-label={isCollapsed ? t.shell.expandSidebar : t.shell.collapseMenu}
           className={`hidden lg:flex w-full items-center rounded-[4px] py-1.5 text-xs text-[#F8F5EE]/65 hover:bg-[#F8F5EE]/10 hover:text-[#F8F5EE] transition-colors cursor-pointer ${
             isCollapsed ? "justify-center px-2" : "gap-2 px-3"
           }`}
@@ -255,7 +258,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           ) : (
             <>
               <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-              <span>Collapse menu</span>
+              <span>{t.shell.collapseMenu}</span>
             </>
           )}
         </button>
@@ -297,17 +300,47 @@ export default function AdminShell({ session, children }: AdminShellProps) {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                aria-label="Open navigation menu"
+                aria-label={t.shell.openMenu}
                 className="lg:hidden p-2 -ml-2 text-[#263E32] hover:bg-[#F8F5EE] rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
               >
                 <MenuIcon className="w-5 h-5" aria-hidden="true" />
               </button>
               <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#263E32] truncate">
-                Hospitality Admin
+                {t.shell.hospitalityAdmin}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div
+                role="group"
+                aria-label={t.shell.language}
+                className="inline-flex rounded-[4px] border border-[#263E32]/20 overflow-hidden text-[11px] font-semibold"
+              >
+                <button
+                  type="button"
+                  aria-pressed={locale === "en"}
+                  onClick={() => setLocale("en")}
+                  className={`px-2 py-1 cursor-pointer transition-colors ${
+                    locale === "en"
+                      ? "bg-[#263E32] text-[#F8F5EE]"
+                      : "bg-white text-[#263E32] hover:bg-[#F8F5EE]"
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={locale === "fr"}
+                  onClick={() => setLocale("fr")}
+                  className={`px-2 py-1 cursor-pointer transition-colors ${
+                    locale === "fr"
+                      ? "bg-[#263E32] text-[#F8F5EE]"
+                      : "bg-white text-[#263E32] hover:bg-[#F8F5EE]"
+                  }`}
+                >
+                  FR
+                </button>
+              </div>
               <div className="hidden sm:block text-right leading-tight">
                 <p className="text-xs font-semibold text-[#232923] truncate max-w-[180px]">
                   {session.profile.fullName || session.email}
@@ -317,10 +350,10 @@ export default function AdminShell({ session, children }: AdminShellProps) {
               <form action={signOutAdmin}>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#263E32]/25 hover:border-[#263E32] hover:bg-[#F8F5EE] px-3 py-1.5 text-xs font-medium text-[#263E32] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
+                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#263E32]/25 hover:border-[#263E32] hover:bg-[#F8F5EE] px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#263E32] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Sign Out</span>
+                  <span className="hidden sm:inline">{t.shell.signOut}</span>
                 </button>
               </form>
             </div>

@@ -9,11 +9,43 @@
 
 export type AdminLocale = "en" | "fr";
 
+export const ADMIN_LOCALE_COOKIE = "lv_admin_locale";
+
+export function parseAdminLocale(value?: string | null): AdminLocale {
+  if (!value) return "en";
+  const norm = value.trim().toLowerCase();
+  if (norm === "fr" || norm.startsWith("fr-")) return "fr";
+  return "en";
+}
+
 export interface AdminDictionary {
+  shell: {
+    hospitalityAdmin: string;
+    viewPublicSite: string;
+    collapseMenu: string;
+    expandSidebar: string;
+    signOut: string;
+    language: string;
+    openMenu: string;
+    closeMenu: string;
+    groups: {
+      overview: string;
+      property: string;
+      website: string;
+      operations: string;
+      system: string;
+    };
+  };
+  roles: {
+    super_admin: string;
+    property_manager: string;
+    content_editor: string;
+    operations_viewer: string;
+  };
   nav: {
     dashboard: string;
     properties: string;
-    accommodations: string;
+    rooms: string;
     units: string;
     reservations: string;
     calendar: string;
@@ -30,7 +62,165 @@ export interface AdminDictionary {
     integrations: string;
     users: string;
     settings: string;
-    activityLogs: string;
+    activity_logs: string;
+  };
+  dashboard: {
+    title: string;
+    signedInAs: string;
+    addProperty: string;
+    addAccommodation: string;
+    uploadMedia: string;
+    viewPublicSite: string;
+    stats: {
+      properties: string;
+      published: string;
+      drafts: string;
+      accommodations: string;
+      bookableUnits: string;
+      mediaAssets: string;
+    };
+    websitePublication: string;
+    smoobuIntegration: string;
+    reservationsAndOccupancy: string;
+    credentialsPresent: string;
+    notConfigured: string;
+    noSyncedReservations: string;
+    reservationOperations: string;
+    viewReservations: string;
+    openCalendar: string;
+    metrics: {
+      arrivalsToday: string;
+      departuresToday: string;
+      currentlyStaying: string;
+      upcomingConfirmed: string;
+      cancelled: string;
+      unresolvedMappings: string;
+      activeByChannel: string;
+      grossByCurrency: string;
+    };
+    recentProperties: string;
+    recentAccommodations: string;
+    recentActivity: string;
+    viewAll: string;
+  };
+  reservations: {
+    title: string;
+    subtitle: string;
+    calendarBtn: string;
+    exportCsvBtn: string;
+    syncControlsBtn: string;
+    sourceOfTruthTitle: string;
+    sourceOfTruthDesc: string;
+    searchPlaceholder: string;
+    allChannels: string;
+    allStatuses: string;
+    allProperties: string;
+    allAccommodations: string;
+    allUnits: string;
+    emptyTitle: string;
+    emptyFilteredTitle: string;
+    emptyDescUnconfigured: string;
+    emptyDescConfigured: string;
+    emptyFilteredDesc: string;
+    columns: {
+      guestRef: string;
+      dates: string;
+      propertyUnit: string;
+      channel: string;
+      status: string;
+      grossValue: string;
+      action: string;
+    };
+    view: string;
+    readOnlyMirrorFooter: string;
+    detail: {
+      backToAll: string;
+      mirrorBannerTitle: string;
+      mirrorBannerDesc: string;
+      summary: string;
+      stayAttribution: string;
+      guestInfo: string;
+      internalNotes: string;
+      internalNotesDesc: string;
+      addNotePlaceholder: string;
+      addNoteBtn: string;
+      noNotes: string;
+      financialSummary: string;
+      financialDisclaimer: string;
+      grossBookedValue: string;
+      prepayment: string;
+      commission: string;
+      paymentStatus: string;
+      syncMetadata: string;
+      lastSynced: string;
+      externalCreated: string;
+      externalModified: string;
+    };
+  };
+  calendar: {
+    title: string;
+    listView: string;
+    today: string;
+    month: string;
+    week: string;
+    showCancelled: string;
+    allProperties: string;
+    allAccommodations: string;
+    allUnits: string;
+    allChannels: string;
+    allStatuses: string;
+    unitHeader: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    mobileEmpty: string;
+    openFullDetails: string;
+    close: string;
+    mirrorNote: string;
+    legend: {
+      bookingCom: string;
+      directWebsite: string;
+      manual: string;
+      otherChannel: string;
+      blocked: string;
+    };
+  };
+  integrations: {
+    title: string;
+    subtitle: string;
+    refreshAccommodations: string;
+    testConnection: string;
+    credentialsBannerTitle: string;
+    tabs: {
+      overview: string;
+      mapping: string;
+      booking: string;
+      sync: string;
+      readiness: string;
+    };
+    health: {
+      importProgress: string;
+      pendingWebhooks: string;
+      failedWebhooks: string;
+      lastAttempt: string;
+      lastSucceeded: string;
+      never: string;
+      processed: string;
+    };
+    sync: {
+      controlsTitle: string;
+      controlsDesc: string;
+      scheduledLabel: string;
+      enabled: string;
+      paused: string;
+      pauseBtn: string;
+      resumeBtn: string;
+      syncNowBtn: string;
+      runBoundedImport: string;
+      recentRunsTitle: string;
+      noRuns: string;
+      webhookQueueTitle: string;
+      noWebhooks: string;
+    };
   };
   reservationStatus: {
     confirmed: string;
@@ -66,10 +256,33 @@ export interface AdminDictionary {
 
 export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
   en: {
+    shell: {
+      hospitalityAdmin: "Hospitality Admin",
+      viewPublicSite: "View Public Website",
+      collapseMenu: "Collapse menu",
+      expandSidebar: "Expand sidebar",
+      signOut: "Sign Out",
+      language: "Language",
+      openMenu: "Open navigation menu",
+      closeMenu: "Close navigation menu",
+      groups: {
+        overview: "Overview",
+        property: "Property Management",
+        website: "Website Management",
+        operations: "Hospitality Operations",
+        system: "System Administration",
+      },
+    },
+    roles: {
+      super_admin: "Super Admin",
+      property_manager: "Property Manager",
+      content_editor: "Content Editor",
+      operations_viewer: "Operations Viewer",
+    },
     nav: {
       dashboard: "Dashboard",
       properties: "Properties",
-      accommodations: "Accommodation",
+      rooms: "Accommodation",
       units: "Bookable Units",
       reservations: "Reservations",
       calendar: "Reservation Calendar",
@@ -78,7 +291,7 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       amenities: "Amenities",
       experiences: "Experiences",
       gallery: "Gallery",
-      reviews: "Guest Reviews",
+      reviews: "Reviews",
       faqs: "FAQs",
       enquiries: "Enquiries",
       seo: "SEO",
@@ -86,7 +299,178 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       integrations: "Integrations",
       users: "Users & Permissions",
       settings: "Settings",
-      activityLogs: "Activity Logs",
+      activity_logs: "Activity Logs",
+    },
+    dashboard: {
+      title: "Portfolio Dashboard",
+      signedInAs: "Signed in as",
+      addProperty: "Add Property",
+      addAccommodation: "Add Accommodation",
+      uploadMedia: "Upload Media",
+      viewPublicSite: "View Public Site",
+      stats: {
+        properties: "Properties",
+        published: "Published",
+        drafts: "Drafts",
+        accommodations: "Accommodations",
+        bookableUnits: "Bookable Units",
+        mediaAssets: "Media Assets",
+      },
+      websitePublication: "Website Publication",
+      smoobuIntegration: "Smoobu Integration",
+      reservationsAndOccupancy: "Reservations & Occupancy",
+      credentialsPresent: "Credentials Present",
+      notConfigured: "Not Configured",
+      noSyncedReservations: "No Synchronized Reservations",
+      reservationOperations: "Reservation Operations",
+      viewReservations: "View Reservations",
+      openCalendar: "Open Calendar",
+      metrics: {
+        arrivalsToday: "Today's Arrivals",
+        departuresToday: "Today's Departures",
+        currentlyStaying: "Currently Staying",
+        upcomingConfirmed: "Upcoming Confirmed",
+        cancelled: "Cancelled",
+        unresolvedMappings: "Unresolved Mappings",
+        activeByChannel: "Active Reservations by Channel",
+        grossByCurrency: "Gross Booked Value (by Currency)",
+      },
+      recentProperties: "Recently Updated Properties",
+      recentAccommodations: "Recently Updated Accommodations",
+      recentActivity: "Recent Administrative Activity",
+      viewAll: "View all",
+    },
+    reservations: {
+      title: "Reservations",
+      subtitle:
+        "Read-only operational mirror synchronized from Smoobu (Booking.com, Direct Website, and connected channels).",
+      calendarBtn: "Calendar",
+      exportCsvBtn: "Export CSV",
+      syncControlsBtn: "Sync Controls",
+      sourceOfTruthTitle: "Operational Source of Truth: Smoobu.",
+      sourceOfTruthDesc:
+        "Modify, cancel, or adjust availability directly inside Smoobu.",
+      searchPlaceholder:
+        "Search guest, external ID, reference, property, or unit...",
+      allChannels: "All channels",
+      allStatuses: "All statuses",
+      allProperties: "All properties",
+      allAccommodations: "All accommodations",
+      allUnits: "All bookable units",
+      emptyTitle: "No synchronized reservations yet",
+      emptyFilteredTitle: "No reservations match your filters",
+      emptyDescUnconfigured:
+        "Configure SMOOBU_API_KEY and SMOOBU_API_SECRET on the server to start mirroring Smoobu reservations.",
+      emptyDescConfigured:
+        "Connect your Smoobu accommodation mappings and run an initial import on the Integrations page.",
+      emptyFilteredDesc:
+        "Try clearing one or more filters or broadening the stay date range.",
+      columns: {
+        guestRef: "Guest / Ref",
+        dates: "Dates",
+        propertyUnit: "Property / Unit",
+        channel: "Channel",
+        status: "Status",
+        grossValue: "Gross Booked Value",
+        action: "Action",
+      },
+      view: "View",
+      readOnlyMirrorFooter: "Read-only mirror from Smoobu",
+      detail: {
+        backToAll: "All Reservations",
+        mirrorBannerTitle: "Read-Only Smoobu Mirror:",
+        mirrorBannerDesc:
+          "Booking dates, guest details, cancellations, and channel pricing are managed in Smoobu and mirrored here automatically. Internal staff notes below stay strictly local to L'Escale Vanille and are preserved across sync runs.",
+        summary: "Reservation Summary",
+        stayAttribution: "Stay & Accommodation Attribution",
+        guestInfo: "Guest Information",
+        internalNotes: "Internal Staff Notes",
+        internalNotesDesc:
+          "Visible only to authorized staff; never sent back to Smoobu or guests.",
+        addNotePlaceholder:
+          "Add an operational note (e.g., airport transfer ETA, early check-in request)...",
+        addNoteBtn: "Add Internal Note",
+        noNotes: "No internal notes recorded yet.",
+        financialSummary: "Financial Summary",
+        financialDisclaimer:
+          "Displayed as reported by Smoobu (not an accounting ledger).",
+        grossBookedValue: "Gross Booked Value",
+        prepayment: "Prepayment",
+        commission: "Channel Commission",
+        paymentStatus: "Payment Status",
+        syncMetadata: "Synchronization Metadata",
+        lastSynced: "Last Synced",
+        externalCreated: "External Created",
+        externalModified: "External Modified",
+      },
+    },
+    calendar: {
+      title: "Reservation Calendar",
+      listView: "List View",
+      today: "Today",
+      month: "Month",
+      week: "Week",
+      showCancelled: "Show cancelled",
+      allProperties: "All properties",
+      allAccommodations: "All accommodations",
+      allUnits: "All units",
+      allChannels: "All channels",
+      allStatuses: "All statuses",
+      unitHeader: "Unit",
+      emptyTitle: "No bookable units configured yet",
+      emptyDesc:
+        "Create physical bookable units and map them to Smoobu accommodations on the Integrations page to display the reservation timeline.",
+      mobileEmpty: "No stays overlap this period.",
+      openFullDetails: "Open Full Details",
+      close: "Close",
+      mirrorNote: "Read-only mirror from Smoobu.",
+      legend: {
+        bookingCom: "Booking.com",
+        directWebsite: "Direct Website",
+        manual: "Manual",
+        otherChannel: "Other Channel",
+        blocked: "Blocked",
+      },
+    },
+    integrations: {
+      title: "Smoobu & Direct Booking Integrations",
+      subtitle:
+        "Manage HMAC-authenticated Smoobu connectivity, accommodation unit mappings, verified booking engine settings, reservation sync, and webhook monitoring.",
+      refreshAccommodations: "Refresh Accommodations",
+      testConnection: "Test Connection",
+      credentialsBannerTitle: "Credentials Required:",
+      tabs: {
+        overview: "Overview & Health",
+        mapping: "Accommodation Mapping",
+        booking: "Booking Engine",
+        sync: "Sync & Webhooks",
+        readiness: "Channels & Readiness",
+      },
+      health: {
+        importProgress: "Import Progress",
+        pendingWebhooks: "Pending Webhooks",
+        failedWebhooks: "Failed Webhooks",
+        lastAttempt: "Last Sync Attempt",
+        lastSucceeded: "Last Sync Succeeded",
+        never: "Never",
+        processed: "processed",
+      },
+      sync: {
+        controlsTitle: "Reservation Synchronization Controls",
+        controlsDesc:
+          "Smoobu remains the operational source of truth. Manual and scheduled sync runs mirror reservations read-only while preserving internal staff notes.",
+        scheduledLabel: "Scheduled Reconciliation (every 30 min via Cloudflare Cron)",
+        enabled: "Enabled",
+        paused: "Paused",
+        pauseBtn: "Pause Scheduled Sync",
+        resumeBtn: "Resume Scheduled Sync",
+        syncNowBtn: "Sync Now",
+        runBoundedImport: "Run Bounded Import",
+        recentRunsTitle: "Recent Sync Runs",
+        noRuns: "No synchronization runs recorded yet.",
+        webhookQueueTitle: "Inbound Webhook Event Queue",
+        noWebhooks: "No webhook events received yet.",
+      },
     },
     reservationStatus: {
       confirmed: "Confirmed",
@@ -120,10 +504,33 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
     },
   },
   fr: {
+    shell: {
+      hospitalityAdmin: "Administration hôtelière",
+      viewPublicSite: "Voir le site public",
+      collapseMenu: "Réduire le menu",
+      expandSidebar: "Développer le menu",
+      signOut: "Déconnexion",
+      language: "Langue",
+      openMenu: "Ouvrir le menu de navigation",
+      closeMenu: "Fermer le menu de navigation",
+      groups: {
+        overview: "Aperçu",
+        property: "Gestion des propriétés",
+        website: "Gestion du site web",
+        operations: "Opérations",
+        system: "Administration système",
+      },
+    },
+    roles: {
+      super_admin: "Super administrateur",
+      property_manager: "Responsable propriété",
+      content_editor: "Éditeur de contenu",
+      operations_viewer: "Lecteur opérations",
+    },
     nav: {
       dashboard: "Tableau de bord",
       properties: "Propriétés",
-      accommodations: "Hébergements",
+      rooms: "Hébergements",
       units: "Unités réservables",
       reservations: "Réservations",
       calendar: "Calendrier",
@@ -140,7 +547,179 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
       integrations: "Intégrations",
       users: "Utilisateurs et droits",
       settings: "Paramètres",
-      activityLogs: "Journal d'activité",
+      activity_logs: "Journal d'activité",
+    },
+    dashboard: {
+      title: "Tableau de bord du portefeuille",
+      signedInAs: "Connecté en tant que",
+      addProperty: "Ajouter une propriété",
+      addAccommodation: "Ajouter un hébergement",
+      uploadMedia: "Importer un média",
+      viewPublicSite: "Voir le site public",
+      stats: {
+        properties: "Propriétés",
+        published: "Publiées",
+        drafts: "Brouillons",
+        accommodations: "Hébergements",
+        bookableUnits: "Unités réservables",
+        mediaAssets: "Médias",
+      },
+      websitePublication: "Publication du site",
+      smoobuIntegration: "Intégration Smoobu",
+      reservationsAndOccupancy: "Réservations et occupation",
+      credentialsPresent: "Identifiants présents",
+      notConfigured: "Non configurée",
+      noSyncedReservations: "Aucune réservation synchronisée",
+      reservationOperations: "Opérations réservations",
+      viewReservations: "Voir les réservations",
+      openCalendar: "Ouvrir le calendrier",
+      metrics: {
+        arrivalsToday: "Arrivées du jour",
+        departuresToday: "Départs du jour",
+        currentlyStaying: "Séjours en cours",
+        upcomingConfirmed: "À venir confirmées",
+        cancelled: "Annulées",
+        unresolvedMappings: "Correspondances manquantes",
+        activeByChannel: "Réservations actives par canal",
+        grossByCurrency: "Valeur brute réservée (par devise)",
+      },
+      recentProperties: "Propriétés récemment modifiées",
+      recentAccommodations: "Hébergements récemment modifiés",
+      recentActivity: "Activité administrative récente",
+      viewAll: "Tout voir",
+    },
+    reservations: {
+      title: "Réservations",
+      subtitle:
+        "Miroir opérationnel en lecture seule synchronisé depuis Smoobu (Booking.com, site direct et canaux connectés).",
+      calendarBtn: "Calendrier",
+      exportCsvBtn: "Exporter CSV",
+      syncControlsBtn: "Synchronisation",
+      sourceOfTruthTitle: "Source opérationnelle de vérité : Smoobu.",
+      sourceOfTruthDesc:
+        "Modifiez, annulez ou ajustez les disponibilités directement dans Smoobu.",
+      searchPlaceholder:
+        "Rechercher un client, identifiant externe, référence, propriété ou unité...",
+      allChannels: "Tous les canaux",
+      allStatuses: "Tous les statuts",
+      allProperties: "Toutes les propriétés",
+      allAccommodations: "Tous les hébergements",
+      allUnits: "Toutes les unités",
+      emptyTitle: "Aucune réservation synchronisée pour le moment",
+      emptyFilteredTitle: "Aucune réservation ne correspond à vos filtres",
+      emptyDescUnconfigured:
+        "Configurez SMOOBU_API_KEY et SMOOBU_API_SECRET sur le serveur pour démarrer la synchronisation Smoobu.",
+      emptyDescConfigured:
+        "Associez vos hébergements Smoobu et lancez un import initial depuis la page Intégrations.",
+      emptyFilteredDesc:
+        "Essayez d'effacer un ou plusieurs filtres ou d'élargir la période.",
+      columns: {
+        guestRef: "Client / Réf.",
+        dates: "Dates",
+        propertyUnit: "Propriété / Unité",
+        channel: "Canal",
+        status: "Statut",
+        grossValue: "Valeur brute",
+        action: "Action",
+      },
+      view: "Voir",
+      readOnlyMirrorFooter: "Miroir en lecture seule depuis Smoobu",
+      detail: {
+        backToAll: "Toutes les réservations",
+        mirrorBannerTitle: "Miroir Smoobu en lecture seule :",
+        mirrorBannerDesc:
+          "Les dates, coordonnées client, annulations et tarifs sont gérés dans Smoobu et reflétés ici automatiquement. Les notes internes ci-dessous restent locales et conservées lors des synchronisations.",
+        summary: "Résumé de la réservation",
+        stayAttribution: "Séjour et attribution",
+        guestInfo: "Informations client",
+        internalNotes: "Notes internes équipe",
+        internalNotesDesc:
+          "Visibles uniquement par l'équipe autorisée ; jamais envoyées à Smoobu ou au client.",
+        addNotePlaceholder:
+          "Ajouter une note opérationnelle (ex. heure transfert aéroport, arrivée anticipée)...",
+        addNoteBtn: "Ajouter la note",
+        noNotes: "Aucune note interne enregistrée.",
+        financialSummary: "Résumé financier",
+        financialDisclaimer:
+          "Affiché tel que transmis par Smoobu (ne remplace pas un logiciel comptable).",
+        grossBookedValue: "Valeur brute réservée",
+        prepayment: "Acompte",
+        commission: "Commission canal",
+        paymentStatus: "Statut de paiement",
+        syncMetadata: "Métadonnées de synchronisation",
+        lastSynced: "Dernière synchro",
+        externalCreated: "Créée (externe)",
+        externalModified: "Modifiée (externe)",
+      },
+    },
+    calendar: {
+      title: "Calendrier des réservations",
+      listView: "Vue liste",
+      today: "Aujourd'hui",
+      month: "Mois",
+      week: "Semaine",
+      showCancelled: "Afficher annulées",
+      allProperties: "Toutes les propriétés",
+      allAccommodations: "Tous les hébergements",
+      allUnits: "Toutes les unités",
+      allChannels: "Tous les canaux",
+      allStatuses: "Tous les statuts",
+      unitHeader: "Unité",
+      emptyTitle: "Aucune unité réservable configurée",
+      emptyDesc:
+        "Créez des unités physiques et associez-les aux hébergements Smoobu dans la page Intégrations pour afficher le calendrier.",
+      mobileEmpty: "Aucun séjour sur cette période.",
+      openFullDetails: "Ouvrir les détails",
+      close: "Fermer",
+      mirrorNote: "Miroir en lecture seule depuis Smoobu.",
+      legend: {
+        bookingCom: "Booking.com",
+        directWebsite: "Site direct",
+        manual: "Manuel",
+        otherChannel: "Autre canal",
+        blocked: "Bloquée",
+      },
+    },
+    integrations: {
+      title: "Intégrations Smoobu et réservation directe",
+      subtitle:
+        "Gérez la connexion HMAC Smoobu, les correspondances d'unités, la configuration du moteur de réservation, la synchronisation et le suivi des webhooks.",
+      refreshAccommodations: "Actualiser les hébergements",
+      testConnection: "Tester la connexion",
+      credentialsBannerTitle: "Identifiants requis :",
+      tabs: {
+        overview: "Aperçu et santé",
+        mapping: "Correspondances",
+        booking: "Moteur de réservation",
+        sync: "Synchro et webhooks",
+        readiness: "Canaux et état",
+      },
+      health: {
+        importProgress: "Progression import",
+        pendingWebhooks: "Webhooks en attente",
+        failedWebhooks: "Webhooks en échec",
+        lastAttempt: "Dernière tentative",
+        lastSucceeded: "Dernier succès",
+        never: "Jamais",
+        processed: "traités",
+      },
+      sync: {
+        controlsTitle: "Contrôles de synchronisation",
+        controlsDesc:
+          "Smoobu reste la source opérationnelle de vérité. Les synchronisations manuelles et planifiées reflètent les réservations en lecture seule tout en conservant les notes internes.",
+        scheduledLabel:
+          "Réconciliation planifiée (toutes les 30 min via Cloudflare Cron)",
+        enabled: "Activée",
+        paused: "En pause",
+        pauseBtn: "Mettre en pause",
+        resumeBtn: "Reprendre la synchro",
+        syncNowBtn: "Synchroniser",
+        runBoundedImport: "Lancer l'import borné",
+        recentRunsTitle: "Exécutions récentes",
+        noRuns: "Aucune synchronisation enregistrée.",
+        webhookQueueTitle: "File des webhooks entrants",
+        noWebhooks: "Aucun webhook reçu pour le moment.",
+      },
     },
     reservationStatus: {
       confirmed: "Confirmée",

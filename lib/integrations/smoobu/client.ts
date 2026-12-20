@@ -144,7 +144,11 @@ export class SmoobuClient {
           lastError = new SmoobuApiError(
             "rate_limited",
             "Smoobu API rate limit reached (429 Too Many Requests).",
-            { statusCode: 429, retryable: true }
+            {
+              statusCode: 429,
+              retryable: true,
+              ...(retryAfterDelayMs !== null ? { retryAfterMs: retryAfterDelayMs } : {}),
+            }
           );
         } else if (response.status >= 500) {
           lastError = new SmoobuApiError(

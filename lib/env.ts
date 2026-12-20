@@ -76,6 +76,12 @@ export function getSupabasePublicEnv(): { url: string; publishableKey: string } 
  * Checks whether Smoobu integration credentials exist on the server.
  * Application startup and Phase 1 workflows MUST NOT fail when false.
  */
+export function isSupabaseSecretConfigured(): boolean {
+  if (typeof window !== "undefined") return false;
+  const secret = process.env.SUPABASE_SECRET_KEY?.trim();
+  return Boolean(secret && !isPlaceholderValue(secret));
+}
+
 export function isSmoobuConfigured(): boolean {
   if (typeof window !== "undefined") return false;
   const apiKey = process.env.SMOOBU_API_KEY?.trim();

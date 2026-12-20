@@ -13,6 +13,7 @@ import {
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
 
 function formatMoney(amount: number | null, currency: string | null): string {
   if (amount === null || Number.isNaN(amount)) return "—";
@@ -46,6 +47,7 @@ export function ReservationDetailClient({
 }) {
   const router = useRouter();
   const { pushToast } = useToast();
+  const { t } = useAdminLocale();
   const [noteText, setNoteText] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -79,7 +81,7 @@ export function ReservationDetailClient({
         actions={
           <Link href="/admin/reservations" className={adminSecondaryBtnClass}>
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>All Reservations</span>
+            <span>{t.reservations.detail.backToAll}</span>
           </Link>
         }
       />
@@ -88,9 +90,8 @@ export function ReservationDetailClient({
       <div className="rounded-[6px] border border-[#E6D4B7] bg-[#F8F5EE] px-4 py-3 flex items-start gap-2.5 text-xs text-[#232923]">
         <Info className="h-4 w-4 text-[#263E32] shrink-0 mt-0.5" aria-hidden="true" />
         <p>
-          <strong>Read-Only Smoobu Mirror:</strong> Booking dates, guest details, cancellations,
-          and channel pricing are managed in Smoobu and mirrored here automatically. Internal staff
-          notes below stay strictly local to L&apos;Escale Vanille and are preserved across sync runs.
+          <strong>{t.reservations.detail.mirrorBannerTitle}</strong>{" "}
+          {t.reservations.detail.mirrorBannerDesc}
         </p>
       </div>
 
@@ -98,7 +99,7 @@ export function ReservationDetailClient({
         <div className="lg:col-span-2 space-y-5">
           {/* Summary */}
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[#232923]">Reservation Summary</h2>
+            <h2 className="text-sm font-semibold text-[#232923]">{t.reservations.detail.summary}</h2>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <dt className="text-[#62685F]">Status</dt>
@@ -142,7 +143,7 @@ export function ReservationDetailClient({
 
           {/* Stay & Attribution */}
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[#232923]">Stay &amp; Accommodation Attribution</h2>
+            <h2 className="text-sm font-semibold text-[#232923]">{t.reservations.detail.stayAttribution}</h2>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <dt className="text-[#62685F]">Property</dt>
@@ -187,7 +188,7 @@ export function ReservationDetailClient({
 
           {/* Guest Information */}
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-3">
-            <h2 className="text-sm font-semibold text-[#232923]">Guest Information</h2>
+            <h2 className="text-sm font-semibold text-[#232923]">{t.reservations.detail.guestInfo}</h2>
             {detail.status === "blocked" ? (
               <p className="text-xs text-[#62685F]">Blocked date entry — no guest associated.</p>
             ) : (
@@ -231,9 +232,9 @@ export function ReservationDetailClient({
           {/* Internal Staff Notes */}
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-4">
             <div>
-              <h2 className="text-sm font-semibold text-[#232923]">Internal Staff Notes</h2>
+              <h2 className="text-sm font-semibold text-[#232923]">{t.reservations.detail.internalNotes}</h2>
               <p className="text-[11px] text-[#62685F]">
-                Visible only to authorized staff; never sent back to Smoobu or guests.
+                {t.reservations.detail.internalNotesDesc}
               </p>
             </div>
 
@@ -247,7 +248,7 @@ export function ReservationDetailClient({
                   rows={3}
                   value={noteText}
                   onChange={(e) => setNoteText(e.target.value)}
-                  placeholder="Add an operational note (e.g., airport transfer ETA, early check-in request)..."
+                  placeholder={t.reservations.detail.addNotePlaceholder}
                   className={adminTextareaClass}
                 />
                 <div className="flex justify-end">
@@ -257,14 +258,14 @@ export function ReservationDetailClient({
                     className={adminPrimaryBtnClass}
                   >
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{saving ? "Saving..." : "Add Internal Note"}</span>
+                    <span>{saving ? "..." : t.reservations.detail.addNoteBtn}</span>
                   </button>
                 </div>
               </form>
             )}
 
             {detail.notes.length === 0 ? (
-              <p className="text-xs text-[#62685F]">No internal notes recorded yet.</p>
+              <p className="text-xs text-[#62685F]">{t.reservations.detail.noNotes}</p>
             ) : (
               <ul className="divide-y divide-[#F8F5EE]">
                 {detail.notes.map((n) => (
@@ -284,32 +285,32 @@ export function ReservationDetailClient({
         <div className="space-y-5">
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-3">
             <div>
-              <h2 className="text-sm font-semibold text-[#232923]">Financial Summary</h2>
+              <h2 className="text-sm font-semibold text-[#232923]">{t.reservations.detail.financialSummary}</h2>
               <p className="text-[11px] text-[#62685F]">
-                Displayed as reported by Smoobu (not an accounting ledger).
+                {t.reservations.detail.financialDisclaimer}
               </p>
             </div>
             <dl className="space-y-2.5 text-xs">
               <div className="flex justify-between gap-2">
-                <dt className="text-[#62685F]">Gross Booked Value</dt>
+                <dt className="text-[#62685F]">{t.reservations.detail.grossBookedValue}</dt>
                 <dd className="font-semibold text-[#232923] tabular-nums">
                   {formatMoney(detail.totalPrice, detail.currency)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#62685F]">Prepayment</dt>
+                <dt className="text-[#62685F]">{t.reservations.detail.prepayment}</dt>
                 <dd className="font-medium text-[#232923] tabular-nums">
                   {formatMoney(detail.prepaymentAmount, detail.currency)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-[#62685F]">Channel Commission</dt>
+                <dt className="text-[#62685F]">{t.reservations.detail.commission}</dt>
                 <dd className="font-medium text-[#232923] tabular-nums">
                   {formatMoney(detail.commissionIncluded, detail.currency)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2 border-t border-[#F8F5EE] pt-2">
-                <dt className="text-[#62685F]">Payment Status</dt>
+                <dt className="text-[#62685F]">{t.reservations.detail.paymentStatus}</dt>
                 <dd className="font-medium text-[#232923]">
                   {detail.paymentStatus ?? "Not reported"}
                 </dd>
@@ -318,17 +319,17 @@ export function ReservationDetailClient({
           </section>
 
           <section className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-2.5 text-xs">
-            <h2 className="text-sm font-semibold text-[#232923]">Synchronization Metadata</h2>
+            <h2 className="text-sm font-semibold text-[#232923]">{t.reservations.detail.syncMetadata}</h2>
             <div className="flex justify-between gap-2">
-              <span className="text-[#62685F]">Last Synced</span>
+              <span className="text-[#62685F]">{t.reservations.detail.lastSynced}</span>
               <span className="text-[#232923]">{formatDateTime(detail.syncedAt)}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#62685F]">External Created</span>
+              <span className="text-[#62685F]">{t.reservations.detail.externalCreated}</span>
               <span className="text-[#232923]">{formatDateTime(detail.externalCreatedAt)}</span>
             </div>
             <div className="flex justify-between gap-2">
-              <span className="text-[#62685F]">External Modified</span>
+              <span className="text-[#62685F]">{t.reservations.detail.externalModified}</span>
               <span className="text-[#232923]">{formatDateTime(detail.externalUpdatedAt)}</span>
             </div>
           </section>

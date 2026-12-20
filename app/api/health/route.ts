@@ -4,6 +4,7 @@ import {
   getCronSecret,
   isSmoobuConfigured,
   isSupabaseConfigured,
+  isSupabaseSecretConfigured,
 } from "@/lib/env";
 import { getSmoobuCredentials } from "@/lib/integrations/smoobu/config";
 
@@ -13,10 +14,11 @@ export async function GET() {
     {
       ok: true,
       service: "lescale-vanille-tahiti",
-      phase: "phase-6a-production-ready",
+      phase: "phase-6b1-local-readiness",
       environment: getAppEnv(),
       runtime: "cloudflare-workers-compatible",
       supabaseConfigured: isSupabaseConfigured(),
+      supabaseSecretConfigured: isSupabaseSecretConfigured(),
       smoobuConfigured: isSmoobuConfigured(),
       webhookConfigured: Boolean(creds?.webhookSecret),
       cronConfigured: Boolean(getCronSecret()),

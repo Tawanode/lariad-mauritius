@@ -40,6 +40,7 @@ import {
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
 
 const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
   not_configured: {
@@ -81,6 +82,7 @@ export function IntegrationsClient({
 }) {
   const router = useRouter();
   const { pushToast } = useToast();
+  const { t } = useAdminLocale();
   const [tab, setTab] = useState<
     "overview" | "mapping" | "booking" | "sync" | "readiness"
   >("overview");
@@ -175,8 +177,8 @@ export function IntegrationsClient({
           { label: "Dashboard", href: "/admin" },
           { label: "Integrations" },
         ]}
-        title="Smoobu & Direct Booking Integrations"
-        subtitle="Manage HMAC-authenticated Smoobu connectivity, accommodation unit mappings, verified booking engine settings, reservation sync, and webhook monitoring."
+        title={t.integrations.title}
+        subtitle={t.integrations.subtitle}
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -186,7 +188,7 @@ export function IntegrationsClient({
               className={adminSecondaryBtnClass}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{busy === "discover" ? "Refreshing…" : "Refresh Accommodations"}</span>
+              <span>{busy === "discover" ? "…" : t.integrations.refreshAccommodations}</span>
             </button>
             <button
               type="button"
@@ -195,7 +197,7 @@ export function IntegrationsClient({
               className={adminPrimaryBtnClass}
             >
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{busy === "test" ? "Testing…" : "Test Connection"}</span>
+              <span>{busy === "test" ? "…" : t.integrations.testConnection}</span>
             </button>
           </div>
         }
@@ -205,9 +207,8 @@ export function IntegrationsClient({
         <div className="flex items-start gap-2.5 rounded-[6px] border border-[#B87D3B]/40 bg-[#B87D3B]/[0.08] px-4 py-3 text-xs text-[#6B4214]">
           <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <p>
-            <strong>Credentials Required:</strong>{" "}
-            <code>SMOOBU_API_KEY</code> and <code>SMOOBU_API_SECRET</code> are not configured on the server. All public booking flows remain safely in{" "}
-            <strong>Enquiry Only</strong> mode until client credentials and official booking engine URLs are supplied.
+            <strong>{t.integrations.credentialsBannerTitle}</strong>{" "}
+            <code>SMOOBU_API_KEY</code> / <code>SMOOBU_API_SECRET</code>
           </p>
         </div>
       )}
@@ -216,24 +217,24 @@ export function IntegrationsClient({
       <div className="flex flex-wrap gap-1 rounded-[6px] border border-[#E6D4B7] bg-white p-1">
         {(
           [
-            { id: "overview", label: "Overview & Health" },
-            { id: "mapping", label: `Accommodation Mapping (${data.stats.mappedActiveCount})` },
-            { id: "booking", label: "Booking Engine" },
-            { id: "sync", label: `Sync & Webhooks (${syncMonitoring.runs.length})` },
-            { id: "readiness", label: "Channels & Readiness" },
+            { id: "overview", label: t.integrations.tabs.overview },
+            { id: "mapping", label: `${t.integrations.tabs.mapping} (${data.stats.mappedActiveCount})` },
+            { id: "booking", label: t.integrations.tabs.booking },
+            { id: "sync", label: `${t.integrations.tabs.sync} (${syncMonitoring.runs.length})` },
+            { id: "readiness", label: t.integrations.tabs.readiness },
           ] as const
-        ).map((t) => (
+        ).map((tabItem) => (
           <button
-            key={t.id}
+            key={tabItem.id}
             type="button"
-            onClick={() => setTab(t.id)}
+            onClick={() => setTab(tabItem.id)}
             className={`rounded-[4px] px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              tab === t.id
+              tab === tabItem.id
                 ? "bg-[#263E32] text-[#F8F5EE]"
                 : "text-[#62685F] hover:bg-[#F8F5EE]"
             }`}
           >
-            {t.label}
+            {tabItem.label}
           </button>
         ))}
       </div>
@@ -633,25 +634,25 @@ export function IntegrationsClient({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
             <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Import Progress
+                {t.integrations.health.importProgress}
               </p>
-              <p className="text-sm font-semibold text-[#232923] capitalize">
-                {syncMonitoring.importStatus.replace(/_/g, " ")}
+              <p className="text-sm font-semibold text-[#232923]">
+                {t.importStatus[syncMonitoring.importStatus]}
               </p>
               <p className="text-[11px] text-[#62685F]">
                 {syncMonitoring.importStatus === "in_progress" ||
                 syncMonitoring.importStatus === "partial_failure"
                   ? `Page ${syncMonitoring.importNextPage}${
                       syncMonitoring.importTotalPages
-                        ? ` of ${syncMonitoring.importTotalPages}`
+                        ? ` / ${syncMonitoring.importTotalPages}`
                         : ""
-                    } (${syncMonitoring.importProcessedCount} processed)`
-                  : `${syncMonitoring.importProcessedCount} processed`}
+                    } (${syncMonitoring.importProcessedCount} ${t.integrations.health.processed})`
+                  : `${syncMonitoring.importProcessedCount} ${t.integrations.health.processed}`}
               </p>
             </div>
             <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Pending Webhooks
+                {t.integrations.health.pendingWebhooks}
               </p>
               <p className="text-xl font-semibold text-[#232923] tabular-nums">
                 {syncMonitoring.pendingWebhookCount}
@@ -659,7 +660,7 @@ export function IntegrationsClient({
             </div>
             <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Failed Webhooks
+                {t.integrations.health.failedWebhooks}
               </p>
               <p
                 className={`text-xl font-semibold tabular-nums ${
@@ -671,7 +672,7 @@ export function IntegrationsClient({
             </div>
             <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Last Sync Attempt
+                {t.integrations.health.lastAttempt}
               </p>
               <p className="text-xs font-medium text-[#232923]">
                 {syncMonitoring.lastSyncAttemptedAt
@@ -681,12 +682,12 @@ export function IntegrationsClient({
                       hour: "2-digit",
                       minute: "2-digit",
                     })
-                  : "Never"}
+                  : t.integrations.health.never}
               </p>
             </div>
             <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
               <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Last Sync Succeeded
+                {t.integrations.health.lastSucceeded}
               </p>
               <p className="text-xs font-medium text-[#263E32]">
                 {syncMonitoring.lastSyncSucceededAt
@@ -696,28 +697,26 @@ export function IntegrationsClient({
                       hour: "2-digit",
                       minute: "2-digit",
                     })
-                  : "Never"}
+                  : t.integrations.health.never}
               </p>
             </div>
           </div>
 
           <FormSection
-            title="Reservation Synchronization Controls"
-            description="Smoobu remains the operational source of truth. Manual and scheduled sync runs mirror reservations read-only while preserving internal staff notes."
+            title={t.integrations.sync.controlsTitle}
+            description={t.integrations.sync.controlsDesc}
           >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F8F5EE]">
               <div className="space-y-0.5 text-xs">
                 <p className="font-semibold text-[#232923]">
-                  Scheduled Reconciliation (every 30 min via Cloudflare Cron)
+                  {t.integrations.sync.scheduledLabel}
                 </p>
                 <p className="text-[#62685F]">
-                  Currently:{" "}
                   <strong className="text-[#232923]">
-                    {syncMonitoring.syncEnabled ? "Enabled" : "Paused"}
+                    {syncMonitoring.syncEnabled
+                      ? t.integrations.sync.enabled
+                      : t.integrations.sync.paused}
                   </strong>
-                  {!data.credentialsConfigured
-                    ? " · Skips safely until Smoobu API credentials are configured."
-                    : ""}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -734,15 +733,17 @@ export function IntegrationsClient({
                       pushToast({
                         tone: "success",
                         title: res.data.syncEnabled
-                          ? "Scheduled sync enabled"
-                          : "Scheduled sync paused",
+                          ? t.integrations.sync.enabled
+                          : t.integrations.sync.paused,
                       });
                       router.refresh();
                     }
                   }}
                   className={adminSecondaryBtnClass}
                 >
-                  {syncMonitoring.syncEnabled ? "Pause Scheduled Sync" : "Resume Scheduled Sync"}
+                  {syncMonitoring.syncEnabled
+                    ? t.integrations.sync.pauseBtn
+                    : t.integrations.sync.resumeBtn}
                 </button>
                 <button
                   type="button"
@@ -752,12 +753,12 @@ export function IntegrationsClient({
                     const res = await triggerManualSyncAction({ triggerType: "manual" });
                     setBusy(null);
                     if (!res.ok) {
-                      pushToast({ tone: "error", title: "Sync failed", description: res.error });
+                      pushToast({ tone: "error", title: t.errors.syncFailed, description: res.error });
                     } else if (res.data.status === "skipped") {
                       pushToast({
                         tone: "info",
                         title: "Sync skipped",
-                        description: res.data.reason ?? "Credentials not configured.",
+                        description: res.data.reason ?? t.errors.notConfigured,
                       });
                     } else {
                       pushToast({
@@ -771,7 +772,7 @@ export function IntegrationsClient({
                   className={adminPrimaryBtnClass}
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${busy === "sync-now" ? "animate-spin" : ""}`} aria-hidden="true" />
-                  <span>{busy === "sync-now" ? "Syncing..." : "Sync Now"}</span>
+                  <span>{busy === "sync-now" ? "…" : t.integrations.sync.syncNowBtn}</span>
                 </button>
               </div>
             </div>
@@ -828,14 +829,14 @@ export function IntegrationsClient({
                 disabled={busy !== null}
                 className={`${adminSecondaryBtnClass} h-10`}
               >
-                {busy === "initial-import" ? "Importing..." : "Run Bounded Import"}
+                {busy === "initial-import" ? "…" : t.integrations.sync.runBoundedImport}
               </button>
             </form>
           </FormSection>
 
-          <FormSection title="Recent Sync Runs" description="Bounded per-run history (max 20 latest executions).">
+          <FormSection title={t.integrations.sync.recentRunsTitle} description="Bounded per-run history (max 20 latest executions).">
             {syncMonitoring.runs.length === 0 ? (
-              <p className="text-xs text-[#62685F]">No synchronization runs recorded yet.</p>
+              <p className="text-xs text-[#62685F]">{t.integrations.sync.noRuns}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
@@ -873,11 +874,11 @@ export function IntegrationsClient({
           </FormSection>
 
           <FormSection
-            title="Inbound Webhook Event Queue"
+            title={t.integrations.sync.webhookQueueTitle}
             description="Durable queue for Smoobu notifications (newReservation, updateReservation, cancelReservation, deleteReservation). Endpoint: POST /api/webhooks/smoobu."
           >
             {syncMonitoring.webhookEvents.length === 0 ? (
-              <p className="text-xs text-[#62685F]">No webhook events received yet.</p>
+              <p className="text-xs text-[#62685F]">{t.integrations.sync.noWebhooks}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">

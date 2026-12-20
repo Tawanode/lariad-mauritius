@@ -21,6 +21,7 @@ import {
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
 
 interface LookupProps {
   items: AdminReservationListItem[];
@@ -124,6 +125,7 @@ export function ReservationsListClient({
 }: LookupProps) {
   const router = useRouter();
   const { pushToast } = useToast();
+  const { t } = useAdminLocale();
   const [q, setQ] = useState("");
   const [propertyId, setPropertyId] = useState("");
   const [roomCategoryId, setRoomCategoryId] = useState("");
@@ -215,22 +217,22 @@ export function ReservationsListClient({
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Reservations"
-        subtitle="Read-only operational mirror synchronized from Smoobu (Booking.com, Direct Website, and connected channels)."
+        title={t.reservations.title}
+        subtitle={t.reservations.subtitle}
         actions={
           <>
             <Link href="/admin/calendar" className={adminSecondaryBtnClass}>
               <CalendarRange className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Calendar</span>
+              <span>{t.reservations.calendarBtn}</span>
             </Link>
             <a href={exportUrl} className={adminSecondaryBtnClass}>
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Export CSV</span>
+              <span>{t.reservations.exportCsvBtn}</span>
             </a>
             {isSuperAdmin && (
               <Link href="/admin/integrations" className={adminPrimaryBtnClass}>
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Sync Controls</span>
+                <span>{t.reservations.syncControlsBtn}</span>
               </Link>
             )}
           </>
@@ -240,10 +242,8 @@ export function ReservationsListClient({
       {/* Freshness & Mirror Notice */}
       <div className="rounded-[6px] border border-[#E6D4B7] bg-white px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <div className="text-[#232923]">
-          <span className="font-semibold">Operational Source of Truth: Smoobu.</span>{" "}
-          <span className="text-[#62685F]">
-            Modify, cancel, or adjust availability directly inside Smoobu.
-          </span>
+          <span className="font-semibold">{t.reservations.sourceOfTruthTitle}</span>{" "}
+          <span className="text-[#62685F]">{t.reservations.sourceOfTruthDesc}</span>
         </div>
         <div className="text-[#62685F] shrink-0">
           {lastSyncAt ? (
@@ -307,7 +307,7 @@ export function ReservationsListClient({
               type="search"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search guest, external ID, reference, property, or unit..."
+              placeholder={t.reservations.searchPlaceholder}
               aria-label="Search reservations"
               className={`${adminInputClass} pl-9`}
             />
@@ -318,7 +318,7 @@ export function ReservationsListClient({
             aria-label="Filter by channel"
             className={adminSelectClass}
           >
-            <option value="">All channels</option>
+            <option value="">{t.reservations.allChannels}</option>
             <option value="booking_com">Booking.com</option>
             <option value="direct_website">Direct Website</option>
             <option value="manual">Manual</option>
@@ -332,12 +332,12 @@ export function ReservationsListClient({
             aria-label="Filter by status"
             className={adminSelectClass}
           >
-            <option value="">All statuses</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="modified">Modified</option>
-            <option value="cancelled">Cancelled</option>
-            <option value="blocked">Blocked</option>
-            <option value="deleted">Deleted</option>
+            <option value="">{t.reservations.allStatuses}</option>
+            <option value="confirmed">{t.reservationStatus.confirmed}</option>
+            <option value="modified">{t.reservationStatus.modified}</option>
+            <option value="cancelled">{t.reservationStatus.cancelled}</option>
+            <option value="blocked">{t.reservationStatus.blocked}</option>
+            <option value="deleted">{t.reservationStatus.deleted}</option>
           </select>
         </div>
 
@@ -352,7 +352,7 @@ export function ReservationsListClient({
             aria-label="Filter by property"
             className={adminSelectClass}
           >
-            <option value="">All properties</option>
+            <option value="">{t.reservations.allProperties}</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -368,7 +368,7 @@ export function ReservationsListClient({
             aria-label="Filter by accommodation category"
             className={adminSelectClass}
           >
-            <option value="">All accommodations</option>
+            <option value="">{t.reservations.allAccommodations}</option>
             {filteredRooms.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
@@ -381,7 +381,7 @@ export function ReservationsListClient({
             aria-label="Filter by bookable unit"
             className={adminSelectClass}
           >
-            <option value="">All bookable units</option>
+            <option value="">{t.reservations.allUnits}</option>
             {filteredUnits.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.unitCode} · {u.unitName}
@@ -410,14 +410,14 @@ export function ReservationsListClient({
         <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-10 text-center space-y-2">
           <CalendarRange className="h-8 w-8 mx-auto text-[#263E32]/40" aria-hidden="true" />
           <h2 className="text-base font-semibold text-[#232923]">
-            {items.length === 0 ? "No synchronized reservations yet" : "No reservations match your filters"}
+            {items.length === 0 ? t.reservations.emptyTitle : t.reservations.emptyFilteredTitle}
           </h2>
           <p className="text-xs text-[#62685F] max-w-md mx-auto">
             {items.length === 0
               ? credentialsConfigured
-                ? "Connect your Smoobu accommodation mappings and run an initial import on the Integrations page."
-                : "Configure SMOOBU_API_KEY and SMOOBU_API_SECRET on the server to start mirroring Smoobu reservations."
-              : "Try clearing one or more filters or broadening the stay date range."}
+                ? t.reservations.emptyDescConfigured
+                : t.reservations.emptyDescUnconfigured
+              : t.reservations.emptyFilteredDesc}
           </p>
         </div>
       ) : (
@@ -426,13 +426,13 @@ export function ReservationsListClient({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/70 text-[11px] uppercase tracking-[0.06em] text-[#62685F]">
-                  <th className="py-3 px-4 font-semibold">Guest / Ref</th>
-                  <th className="py-3 px-4 font-semibold">Dates</th>
-                  <th className="py-3 px-4 font-semibold">Property / Unit</th>
-                  <th className="py-3 px-4 font-semibold">Channel</th>
-                  <th className="py-3 px-4 font-semibold">Status</th>
-                  <th className="py-3 px-4 font-semibold text-right">Gross Booked Value</th>
-                  <th className="py-3 px-4 font-semibold text-right">Action</th>
+                  <th className="py-3 px-4 font-semibold">{t.reservations.columns.guestRef}</th>
+                  <th className="py-3 px-4 font-semibold">{t.reservations.columns.dates}</th>
+                  <th className="py-3 px-4 font-semibold">{t.reservations.columns.propertyUnit}</th>
+                  <th className="py-3 px-4 font-semibold">{t.reservations.columns.channel}</th>
+                  <th className="py-3 px-4 font-semibold">{t.reservations.columns.status}</th>
+                  <th className="py-3 px-4 font-semibold text-right">{t.reservations.columns.grossValue}</th>
+                  <th className="py-3 px-4 font-semibold text-right">{t.reservations.columns.action}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F8F5EE]">
@@ -499,7 +499,7 @@ export function ReservationsListClient({
                           href={`/admin/reservations/${item.id}`}
                           className="inline-flex items-center gap-1 text-[#263E32] font-semibold hover:underline"
                         >
-                          <span>View</span>
+                          <span>{t.reservations.view}</span>
                           <ExternalLink className="h-3 w-3" aria-hidden="true" />
                         </Link>
                       </td>
@@ -563,7 +563,7 @@ export function ReservationsListClient({
             <span>
               Showing {filteredItems.length} of {items.length} reservation{items.length === 1 ? "" : "s"}
             </span>
-            <span>Read-only mirror from Smoobu</span>
+            <span>{t.reservations.readOnlyMirrorFooter}</span>
           </div>
         </div>
       )}

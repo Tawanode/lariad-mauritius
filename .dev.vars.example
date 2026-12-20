@@ -1,0 +1,18 @@
+# =============================================================================
+# L'Escale Vanille — Cloudflare Workers Local Dev Secrets Template
+# Copy to `.dev.vars` for `wrangler dev`. NEVER commit `.dev.vars`.
+# For deployed Workers, upload secrets using:
+#   npx wrangler secret put <VARIABLE_NAME>
+#   npx wrangler secret put <VARIABLE_NAME> --env staging
+# =============================================================================
+
+APP_ENV=development
+NEXT_PUBLIC_SITE_URL=http://localhost:8787
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_NEW_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLISHABLE_KEY
+SUPABASE_SECRET_KEY=sb_secret_YOUR_SECRET_KEY
+PREVIEW_SECRET=replace-with-random-64-hex-string
+CRON_SECRET=replace-with-random-64-hex-string
+SMOOBU_API_KEY=
+SMOOBU_API_SECRET=
+SMOOBU_WEBHOOK_SECRET=

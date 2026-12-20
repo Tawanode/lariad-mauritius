@@ -186,3 +186,26 @@ Staging safety guarantees:
 - `app/robots.ts` returns `Disallow: /` (no sitemap) when `APP_ENV=staging`.
 - Scheduled cron is disabled (`crons: []`) so staging never competes for production sync locks.
 - **Shared-DB Warning:** Until an isolated staging Supabase project is approved, staging shares `kfuqmoqljviicexcfmvj`. Never run destructive tests, register real Smoobu webhooks, or create permanent QA fixtures against staging while connected to the production database.
+- **Staging Access Protection:** Before deploying `lescale-vanille-tahiti-staging`, protect the staging hostname using **Cloudflare Zero Trust / Access** (allowlist approved client/developer emails on `/*`), with a narrowly scoped bypass rule strictly for `/api/webhooks/smoobu` if you later test non-production webhook deliveries.
+
+---
+
+## 11. Exact Steps to Resume Live Smoobu Integration (When Credentials Arrive)
+
+Once the client supplies `SMOOBU_API_KEY`, `SMOOBU_API_SECRET`, `SMOOBU_WEBHOOK_SECRET`, Booking.com channel confirmation, and the approved administrator email:
+
+1. **Provision Owner Admin:** Configure Supabase SMTP + Auth Redirect URLs, then run `npm run admin:bootstrap` with `INITIAL_SUPER_ADMIN_EMAIL=<owner-email>`.
+2. **Upload Worker Secrets:**
+   - Upload `SUPABASE_SECRET_KEY`, `PREVIEW_SECRET`, `CRON_SECRET`, `SMOOBU_API_KEY`, `SMOOBU_API_SECRET`, `SMOOBU_WEBHOOK_SECRET` via `npx wrangler secret put` (staging first, then production).
+3. **Verify Read-Only Connection:** Sign in to `/admin/integrations` and click **Test Connection** (`GET /api/me` → `Connected & Verified`).
+4. **Discover & Map Real Units:**
+   - Create real physical `bookable_units` under `/admin/units`.
+   - Click **Refresh Accommodations** (`GET /api/apartments`) and map each physical unit 1:1 to its external Smoobu accommodation ID under **Accommodation Mapping**.
+5. **Run Bounded Resumable Initial Import:**
+   - Under **Sync & Webhooks**, run **Run Bounded Import** with your chosen historical/upcoming arrival date window (resumes automatically across invocations until `Import Progress: Completed`).
+6. **Configure Booking Engine Mode:**
+   - Update each property under **Booking Engine** (`smoobu_link` recommended for mobile safety, or `smoobu_embed` after adding the approved `frame-src https://login.smoobu.com https://booking.smoobu.com` CSP rule).
+7. **Register Webhook & Enable Scheduled Sync:**
+   - Point Smoobu webhooks (`newReservation`, `updateReservation`, `cancelReservation`, `deleteReservation`) to `https://<PRODUCTION_DOMAIN>/api/webhooks/smoobu` using header `x-webhook-secret` matching `SMOOBU_WEBHOOK_SECRET`.
+   - Click **Resume Scheduled Sync** (`sync_enabled = true`) to activate 30-minute Cloudflare Cron reconciliation.
+8. **Verify Booking.com Channel:** Confirm a real Booking.com test/existing booking mirrors accurately into `/admin/reservations` and `/admin/calendar` before marking Booking.com status **Channel Connection Confirmed**.

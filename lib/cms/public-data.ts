@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { resolvePublicMediaUrl } from "@/lib/media/resolve";
@@ -201,7 +202,7 @@ export async function buildCmsRenderData(params: {
   };
 }
 
-export async function getPublishedCmsPageBySlug(
+export const getPublishedCmsPageBySlug = cache(async function getPublishedCmsPageBySlug(
   slug: string,
   locale = "en"
 ): Promise<CmsRenderData | null> {
@@ -246,7 +247,7 @@ export async function getPublishedCmsPageBySlug(
   } catch {
     return null;
   }
-}
+});
 
 export async function getPublishedCustomPageBySlug(
   slug: string,

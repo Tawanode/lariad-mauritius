@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/contact-enquiry.test.mjs lib/auth/roles.test.mjs lib/repositories/public-logic.test.mjs lib/admin/validation.test.mjs lib/admin/phase3b-validation.test.mjs lib/cms/registry.test.mjs lib/integrations/smoobu/smoobu.test.mjs lib/integrations/smoobu/reservations.test.mjs lib/integrations/smoobu/phase6a-hardening.test.mjs supabase/tests/static-sql-audit.test.mjs",
+    "test": "node --test lib/contact-enquiry.test.mjs lib/auth/roles.test.mjs lib/repositories/public-logic.test.mjs lib/admin/validation.test.mjs lib/admin/phase3b-validation.test.mjs lib/cms/registry.test.mjs lib/integrations/smoobu/smoobu.test.mjs lib/integrations/smoobu/reservations.test.mjs lib/integrations/smoobu/phase6a-hardening.test.mjs lib/integrations/smoobu/phase6b1-readiness.test.mjs supabase/tests/static-sql-audit.test.mjs",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && wrangler dev --test-scheduled",
     "cf:deploy": "opennextjs-cloudflare build && wrangler deploy",

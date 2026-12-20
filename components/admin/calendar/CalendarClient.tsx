@@ -16,6 +16,7 @@ import {
   adminSecondaryBtnClass,
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
+import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
 
 interface CalendarClientProps {
   items: AdminReservationListItem[];
@@ -109,6 +110,7 @@ export function CalendarClient({
   lastSyncStatus,
   credentialsConfigured,
 }: CalendarClientProps) {
+  const { t, locale } = useAdminLocale();
   const [view, setView] = useState<"month" | "week">("month");
   const [anchorIso, setAnchorIso] = useState(todayTahiti);
   const [propertyId, setPropertyId] = useState("");
@@ -194,34 +196,35 @@ export function CalendarClient({
   };
 
   const rangeLabel = useMemo(() => {
+    const intlLocale = locale === "fr" ? "fr-FR" : "en-GB";
     if (view === "month") {
-      return parseIsoDate(anchorIso).toLocaleDateString("en-GB", {
+      return parseIsoDate(anchorIso).toLocaleDateString(intlLocale, {
         month: "long",
         year: "numeric",
         timeZone: "UTC",
       });
     }
-    const first = parseIsoDate(visibleDays[0]).toLocaleDateString("en-GB", {
+    const first = parseIsoDate(visibleDays[0]).toLocaleDateString(intlLocale, {
       day: "numeric",
       month: "short",
       timeZone: "UTC",
     });
     const last = parseIsoDate(visibleDays[visibleDays.length - 1]).toLocaleDateString(
-      "en-GB",
+      intlLocale,
       { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }
     );
     return `${first} – ${last}`;
-  }, [view, anchorIso, visibleDays]);
+  }, [view, anchorIso, visibleDays, locale]);
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Reservation Calendar"
-        subtitle={`Stay-night schedule across bookable units (Pacific/Tahiti today: ${todayTahiti}).`}
+        title={t.calendar.title}
+        subtitle={`Pacific/Tahiti (${todayTahiti})`}
         actions={
           <Link href="/admin/reservations" className={adminSecondaryBtnClass}>
             <List className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>List View</span>
+            <span>{t.calendar.listView}</span>
           </Link>
         }
       />
@@ -229,8 +232,7 @@ export function CalendarClient({
       {/* Freshness Banner */}
       <div className="rounded-[6px] border border-[#E6D4B7] bg-white px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#62685F]">
         <span>
-          <strong className="text-[#232923]">Read-only mirror from Smoobu.</strong> Arrival
-          night inclusive, departure date exclusive.
+          <strong className="text-[#232923]">{t.calendar.mirrorNote}</strong>
         </span>
         <span>
           {lastSyncAt
@@ -274,7 +276,7 @@ export function CalendarClient({
               onClick={() => setAnchorIso(todayTahiti)}
               className={adminSecondaryBtnClass}
             >
-              Today
+              {t.calendar.today}
             </button>
           </div>
 
@@ -289,7 +291,7 @@ export function CalendarClient({
                     : "bg-white text-[#232923] hover:bg-[#F8F5EE]"
                 }`}
               >
-                Month
+                {t.calendar.month}
               </button>
               <button
                 type="button"
@@ -300,16 +302,21 @@ export function CalendarClient({
                     : "bg-white text-[#232923] hover:bg-[#F8F5EE]"
                 }`}
               >
-                Week
+                {t.calendar.week}
               </button>
             </div>
-            <label className="inline-flex items-center gap-1.5 text-xs text-[#62685F] cursor-pointer">
+            <label
+              htmlFor="calendar-filter-show-cancelled"
+              className="inline-flex items-center gap-1.5 text-xs text-[#62685F] cursor-pointer"
+            >
               <input
+                id="calendar-filter-show-cancelled"
+                name="showCancelled"
                 type="checkbox"
                 checked={showCancelled}
                 onChange={(e) => setShowCancelled(e.target.checked)}
               />
-              <span>Show cancelled</span>
+              <span>{t.calendar.showCancelled}</span>
             </label>
           </div>
         </div>
@@ -327,7 +334,7 @@ export function CalendarClient({
             aria-label="Filter by property"
             className={adminSelectClass}
           >
-            <option value="">All properties</option>
+            <option value="">{t.calendar.allProperties}</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -345,7 +352,7 @@ export function CalendarClient({
             aria-label="Filter by accommodation"
             className={adminSelectClass}
           >
-            <option value="">All accommodations</option>
+            <option value="">{t.calendar.allAccommodations}</option>
             {filteredRooms.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
@@ -360,7 +367,7 @@ export function CalendarClient({
             aria-label="Filter by unit"
             className={adminSelectClass}
           >
-            <option value="">All units</option>
+            <option value="">{t.calendar.allUnits}</option>
             {units
               .filter(
                 (u) =>
@@ -381,7 +388,7 @@ export function CalendarClient({
             aria-label="Filter by channel"
             className={adminSelectClass}
           >
-            <option value="">All channels</option>
+            <option value="">{t.calendar.allChannels}</option>
             <option value="booking_com">Booking.com</option>
             <option value="direct_website">Direct Website</option>
             <option value="manual">Manual</option>
@@ -396,22 +403,22 @@ export function CalendarClient({
             aria-label="Filter by status"
             className={adminSelectClass}
           >
-            <option value="">All statuses</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="modified">Modified</option>
-            <option value="blocked">Blocked</option>
-            <option value="cancelled">Cancelled</option>
+            <option value="">{t.calendar.allStatuses}</option>
+            <option value="confirmed">{t.reservationStatus.confirmed}</option>
+            <option value="modified">{t.reservationStatus.modified}</option>
+            <option value="blocked">{t.reservationStatus.blocked}</option>
+            <option value="cancelled">{t.reservationStatus.cancelled}</option>
           </select>
         </div>
 
         {/* Channel Color Legend */}
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#62685F] pt-1">
           {[
-            { label: "Booking.com", cls: "bg-[#1D4ED8]" },
-            { label: "Direct Website", cls: "bg-[#263E32]" },
-            { label: "Manual", cls: "bg-[#B87D3B]" },
-            { label: "Other Channel", cls: "bg-[#6D28D9]" },
-            { label: "Blocked", cls: "bg-[#62685F]" },
+            { label: t.calendar.legend.bookingCom, cls: "bg-[#1D4ED8]" },
+            { label: t.calendar.legend.directWebsite, cls: "bg-[#263E32]" },
+            { label: t.calendar.legend.manual, cls: "bg-[#B87D3B]" },
+            { label: t.calendar.legend.otherChannel, cls: "bg-[#6D28D9]" },
+            { label: t.calendar.legend.blocked, cls: "bg-[#62685F]" },
           ].map((l) => (
             <span key={l.label} className="inline-flex items-center gap-1.5">
               <span className={`h-2.5 w-2.5 rounded-[2px] ${l.cls}`} aria-hidden="true" />
@@ -426,11 +433,10 @@ export function CalendarClient({
         <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-10 text-center space-y-2">
           <CalendarRange className="h-8 w-8 mx-auto text-[#263E32]/40" aria-hidden="true" />
           <h2 className="text-base font-semibold text-[#232923]">
-            No bookable units configured yet
+            {t.calendar.emptyTitle}
           </h2>
           <p className="text-xs text-[#62685F] max-w-md mx-auto">
-            Create physical bookable units and map them to Smoobu accommodations on the Integrations
-            page to display the reservation timeline.
+            {t.calendar.emptyDesc}
           </p>
         </div>
       ) : (
@@ -446,7 +452,7 @@ export function CalendarClient({
                 }}
               >
                 <div className="p-2.5 border-r border-[#E6D4B7] sticky left-0 bg-[#F8F5EE] z-10">
-                  Unit
+                  {t.calendar.unitHeader}
                 </div>
                 {visibleDays.map((day) => {
                   const dt = parseIsoDate(day);
@@ -554,7 +560,7 @@ export function CalendarClient({
           <div className="md:hidden space-y-2.5">
             {filteredReservations.length === 0 ? (
               <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-6 text-center text-xs text-[#62685F]">
-                No stays overlap this period.
+                {t.calendar.mobileEmpty}
               </div>
             ) : (
               filteredReservations.map((b) => (
@@ -670,13 +676,13 @@ export function CalendarClient({
                 onClick={() => setSelected(null)}
                 className={adminSecondaryBtnClass}
               >
-                Close
+                {t.calendar.close}
               </button>
               <Link
                 href={`/admin/reservations/${selected.id}`}
                 className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#263E32] px-3.5 py-2 text-xs font-semibold text-[#F8F5EE] hover:bg-[#1E3127]"
               >
-                <span>Open Full Details</span>
+                <span>{t.calendar.openFullDetails}</span>
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>

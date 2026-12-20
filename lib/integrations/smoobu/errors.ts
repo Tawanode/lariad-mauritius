@@ -18,17 +18,19 @@ export class SmoobuApiError extends Error {
   readonly code: SmoobuErrorCode;
   readonly statusCode: number | null;
   readonly retryable: boolean;
+  readonly retryAfterMs: number | undefined;
 
   constructor(
     code: SmoobuErrorCode,
     message: string,
-    options?: { statusCode?: number | null; retryable?: boolean }
+    options?: { statusCode?: number | null; retryable?: boolean; retryAfterMs?: number }
   ) {
     super(redactSecrets(message));
     this.name = "SmoobuApiError";
     this.code = code;
     this.statusCode = options?.statusCode ?? null;
     this.retryable = options?.retryable ?? false;
+    this.retryAfterMs = options?.retryAfterMs;
   }
 }
 

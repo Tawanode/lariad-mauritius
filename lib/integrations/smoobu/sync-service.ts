@@ -281,11 +281,13 @@ async function processWebhookEventsQueue(
 ): Promise<{ processedCount: number; staleRecovered: number }> {
   const staleRecovered = await recoverStaleWebhookEvents(supabase, accountId);
 
+  const nowIso = new Date().toISOString();
   const { data: events } = await supabase
     .from("webhook_events")
     .select("id,action,external_resource_id,retry_count")
     .eq("integration_account_id", accountId)
     .in("processing_status", ["received", "pending", "retry_pending"])
+    .or(`next_retry_at.is.null,next_retry_at.lte.${nowIso}`)
     .order("received_at", { ascending: true })
     .limit(MAX_EVENTS_PER_RUN);
 
@@ -347,12 +349,17 @@ async function processWebhookEventsQueue(
     } catch (err) {
       const retries = Number(evt.retry_count ?? 0) + 1;
       const msg = err instanceof Error ? err.message : "Webhook processing failed.";
+      const providerBackoffMs =
+        err instanceof SmoobuApiError && typeof err.retryAfterMs === "number"
+          ? Math.min(err.retryAfterMs, 15 * 60_000)
+          : 0;
+      const delayMs = Math.max(retries * 60_000, providerBackoffMs);
       await supabase
         .from("webhook_events")
         .update({
           processing_status: retries >= 3 ? "failed" : "retry_pending",
           retry_count: retries,
-          next_retry_at: new Date(Date.now() + retries * 60_000).toISOString(),
+          next_retry_at: new Date(Date.now() + delayMs).toISOString(),
           error_message: msg.slice(0, 300),
         })
         .eq("id", evt.id);

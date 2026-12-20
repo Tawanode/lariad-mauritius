@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { resolvePublicMediaUrl } from "@/lib/media/resolve";
@@ -184,7 +185,7 @@ function mapRoomRow(
  * Fetches all published properties with their contacts, published rooms,
  * amenities, and hero media using batched queries (zero N+1).
  */
-export async function getPublishedProperties(): Promise<{
+export const getPublishedProperties = cache(async function getPublishedProperties(): Promise<{
   properties: PublicPropertyCard[];
   source: "supabase" | "static_fallback";
   error?: string;
@@ -338,7 +339,7 @@ export async function getPublishedProperties(): Promise<{
   });
 
   return { properties: result, source: "supabase" };
-}
+});
 
 /**
  * Fetches full detail for a single published property by slug.
@@ -647,7 +648,7 @@ export async function getPublishedPropertyBySlug(
 /**
  * Fetches the primary published property detail bundle (for `/`, `/rooms`, `/about`, `/contact`).
  */
-export async function getPrimaryPublishedProperty(): Promise<PublicPropertyDetail | null> {
+export const getPrimaryPublishedProperty = cache(async function getPrimaryPublishedProperty(): Promise<PublicPropertyDetail | null> {
   if (!isSupabaseConfigured()) {
     return buildStaticPropertyDetail();
   }
@@ -664,7 +665,7 @@ export async function getPrimaryPublishedProperty(): Promise<PublicPropertyDetai
 
   if (error || !data) return null;
   return getPublishedPropertyBySlug(String((data as unknown as AnyRow).slug));
-}
+});
 
 /**
  * Fetches strictly scoped published room detail for `/properties/[propertySlug]/rooms/[roomSlug]`.

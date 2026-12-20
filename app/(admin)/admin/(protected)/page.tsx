@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import {
   Building2,
@@ -17,11 +18,15 @@ import {
 } from "lucide-react";
 import { requireAdminSession } from "@/lib/auth/session";
 import {
-  ROLE_LABELS,
   canCreateProperty,
   canManageUnits,
   canMutateContent,
 } from "@/lib/auth/roles";
+import {
+  ADMIN_LOCALE_COOKIE,
+  getAdminDictionary,
+  parseAdminLocale,
+} from "@/lib/admin/i18n";
 import { getAdminDashboardData } from "@/lib/admin/repositories";
 import { getAdminReservationMetrics } from "@/lib/admin/reservations-repositories";
 import { canAccessModule } from "@/lib/auth/roles";
@@ -60,11 +65,14 @@ export default async function AdminDashboardPage({
   const session = await requireAdminSession();
   const params = await searchParams;
   const showReservations = canAccessModule(session.profile.role, "reservations");
-  const [data, resMetrics] = await Promise.all([
+  const [data, resMetrics, cookieStore] = await Promise.all([
     getAdminDashboardData(session),
     showReservations ? getAdminReservationMetrics() : Promise.resolve(null),
+    cookies(),
   ]);
-  const roleLabel = ROLE_LABELS[session.profile.role];
+  const locale = parseAdminLocale(cookieStore.get(ADMIN_LOCALE_COOKIE)?.value);
+  const t = getAdminDictionary(locale);
+  const roleLabel = t.roles[session.profile.role];
 
   const allowCreateProp = canCreateProperty(session.profile.role);
   const allowMutate = canMutateContent(session.profile.role);
@@ -76,8 +84,8 @@ export default async function AdminDashboardPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Portfolio Dashboard"
-        subtitle={`Signed in as ${roleLabel}${
+        title={t.dashboard.title}
+        subtitle={`${t.dashboard.signedInAs} ${roleLabel}${
           session.profile.role !== "super_admin"
             ? ` · ${session.assignedPropertyIds.length} assigned ${
                 session.assignedPropertyIds.length === 1 ? "property" : "properties"
@@ -89,19 +97,19 @@ export default async function AdminDashboardPage({
             {allowCreateProp && (
               <Link href="/admin/properties/new" className={adminPrimaryBtnClass}>
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Add Property</span>
+                <span>{t.dashboard.addProperty}</span>
               </Link>
             )}
             {allowRooms && (
               <Link href="/admin/rooms/new" className={adminSecondaryBtnClass}>
                 <BedDouble className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Add Accommodation</span>
+                <span>{t.dashboard.addAccommodation}</span>
               </Link>
             )}
             {allowMutate && (
               <Link href="/admin/media" className={adminSecondaryBtnClass}>
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Upload Media</span>
+                <span>{t.dashboard.uploadMedia}</span>
               </Link>
             )}
             <Link
@@ -111,7 +119,7 @@ export default async function AdminDashboardPage({
               className={adminSecondaryBtnClass}
             >
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>View Public Site</span>
+              <span>{t.dashboard.viewPublicSite}</span>
             </Link>
           </>
         }
@@ -131,37 +139,37 @@ export default async function AdminDashboardPage({
       <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
         {[
           {
-            label: "Properties",
+            label: t.dashboard.stats.properties,
             value: data.accessiblePropertiesCount,
             icon: Building2,
             href: "/admin/properties",
           },
           {
-            label: "Published",
+            label: t.dashboard.stats.published,
             value: data.publishedPropertiesCount,
             icon: CheckCircle2,
             href: "/admin/properties?status=published",
           },
           {
-            label: "Drafts",
+            label: t.dashboard.stats.drafts,
             value: data.draftPropertiesCount,
             icon: FileEdit,
             href: "/admin/properties?status=draft",
           },
           {
-            label: "Accommodations",
+            label: t.dashboard.stats.accommodations,
             value: data.roomCategoriesCount,
             icon: BedDouble,
             href: "/admin/rooms",
           },
           {
-            label: "Bookable Units",
+            label: t.dashboard.stats.bookableUnits,
             value: showUnits ? data.bookableUnitsCount : "—",
             icon: DoorOpen,
             href: showUnits ? "/admin/units" : undefined,
           },
           {
-            label: "Media Assets",
+            label: t.dashboard.stats.mediaAssets,
             value: data.mediaAssetsCount,
             icon: Images,
             href: "/admin/media",
@@ -196,7 +204,7 @@ export default async function AdminDashboardPage({
         <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F]">
-              Website Publication
+              {t.dashboard.websitePublication}
             </span>
             <Globe className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
           </div>
@@ -215,12 +223,14 @@ export default async function AdminDashboardPage({
         <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F]">
-              Smoobu Integration
+              {t.dashboard.smoobuIntegration}
             </span>
             <PlugZap className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-[#232923]">
-            {data.smoobuReady ? "Credentials Present" : "Not Configured"}
+            {data.smoobuReady
+              ? t.dashboard.credentialsPresent
+              : t.dashboard.notConfigured}
           </p>
           <p className="text-xs text-[#62685F] leading-[1.5]">
             {resMetrics?.lastSyncAt
@@ -237,14 +247,14 @@ export default async function AdminDashboardPage({
         <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-5 space-y-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F]">
-              Reservations &amp; Occupancy
+              {t.dashboard.reservationsAndOccupancy}
             </span>
             <CalendarRange className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-[#232923]">
             {resMetrics && resMetrics.totalActiveCount > 0
               ? `${resMetrics.totalActiveCount} Active Reservation${resMetrics.totalActiveCount === 1 ? "" : "s"}`
-              : "No Synchronized Reservations"}
+              : t.dashboard.noSyncedReservations}
           </p>
           <p className="text-xs text-[#62685F] leading-[1.5]">
             {resMetrics && resMetrics.occupancyPctToday !== null
@@ -260,7 +270,7 @@ export default async function AdminDashboardPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-[#232923]">
-                Reservation Operations ({resMetrics.todayTahiti} · Pacific/Tahiti)
+                {t.dashboard.reservationOperations} ({resMetrics.todayTahiti} · Pacific/Tahiti)
               </h2>
               <p className="text-[11px] text-[#62685F]">
                 Derived strictly from synchronized Smoobu records. Currencies are never summed across units.
@@ -268,24 +278,24 @@ export default async function AdminDashboardPage({
             </div>
             <div className="flex gap-2 text-xs">
               <Link href="/admin/reservations" className="font-semibold text-[#263E32] hover:underline">
-                View Reservations
+                {t.dashboard.viewReservations}
               </Link>
               <span className="text-[#D8CBB3]">|</span>
               <Link href="/admin/calendar" className="font-semibold text-[#263E32] hover:underline">
-                Open Calendar
+                {t.dashboard.openCalendar}
               </Link>
             </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
             {[
-              { label: "Today's Arrivals", value: resMetrics.arrivalsToday },
-              { label: "Today's Departures", value: resMetrics.departuresToday },
-              { label: "Currently Staying", value: resMetrics.currentlyStaying },
-              { label: "Upcoming Confirmed", value: resMetrics.upcomingConfirmed },
-              { label: "Cancelled", value: resMetrics.cancelledCount },
+              { label: t.dashboard.metrics.arrivalsToday, value: resMetrics.arrivalsToday },
+              { label: t.dashboard.metrics.departuresToday, value: resMetrics.departuresToday },
+              { label: t.dashboard.metrics.currentlyStaying, value: resMetrics.currentlyStaying },
+              { label: t.dashboard.metrics.upcomingConfirmed, value: resMetrics.upcomingConfirmed },
+              { label: t.dashboard.metrics.cancelled, value: resMetrics.cancelledCount },
               {
-                label: "Unresolved Mappings",
+                label: t.dashboard.metrics.unresolvedMappings,
                 value:
                   session.profile.role === "super_admin"
                     ? resMetrics.unresolvedMappings
@@ -305,7 +315,7 @@ export default async function AdminDashboardPage({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1 text-xs">
             <div className="rounded-[4px] border border-[#F8F5EE] p-3 space-y-1.5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Active Reservations by Channel
+                {t.dashboard.metrics.activeByChannel}
               </p>
               {Object.keys(resMetrics.byChannel).length === 0 ? (
                 <p className="text-[#62685F]">No channel breakdown available yet.</p>
@@ -325,7 +335,7 @@ export default async function AdminDashboardPage({
 
             <div className="rounded-[4px] border border-[#F8F5EE] p-3 space-y-1.5">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-[#62685F]">
-                Gross Booked Value (by Currency)
+                {t.dashboard.metrics.grossByCurrency}
               </p>
               {Object.keys(resMetrics.grossBookedByCurrency).length === 0 ? (
                 <p className="text-[#62685F]">No financial values synchronized yet.</p>
@@ -356,13 +366,13 @@ export default async function AdminDashboardPage({
         <section className="rounded-[6px] border border-[#E6D4B7] bg-white overflow-hidden">
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#F8F5EE]">
             <h2 className="text-sm font-semibold text-[#232923]">
-              Recently Updated Properties
+              {t.dashboard.recentProperties}
             </h2>
             <Link
               href="/admin/properties"
               className="text-xs font-semibold text-[#263E32] hover:underline"
             >
-              View all
+              {t.dashboard.viewAll}
             </Link>
           </div>
           {data.recentProperties.length === 0 ? (
@@ -413,13 +423,13 @@ export default async function AdminDashboardPage({
         <section className="rounded-[6px] border border-[#E6D4B7] bg-white overflow-hidden">
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#F8F5EE]">
             <h2 className="text-sm font-semibold text-[#232923]">
-              Recently Updated Accommodations
+              {t.dashboard.recentAccommodations}
             </h2>
             <Link
               href="/admin/rooms"
               className="text-xs font-semibold text-[#263E32] hover:underline"
             >
-              View all
+              {t.dashboard.viewAll}
             </Link>
           </div>
           {data.recentRooms.length === 0 ? (
@@ -470,7 +480,7 @@ export default async function AdminDashboardPage({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#F8F5EE]">
           <h2 className="text-sm font-semibold text-[#232923] flex items-center gap-2">
             <Clock className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
-            <span>Recent Administrative Activity</span>
+            <span>{t.dashboard.recentActivity}</span>
           </h2>
           <span className="text-[11px] text-[#62685F]">Permitted entries</span>
         </div>
