@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   BedDouble,
   Plus,
@@ -43,7 +42,6 @@ export function RoomsListClient({
   canCreate,
   canPublish,
 }: RoomsListClientProps) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -108,7 +106,6 @@ export function RoomsListClient({
             ? "Accommodation archived"
             : "Accommodation restored",
     });
-    router.refresh();
   };
 
   return (
@@ -212,6 +209,8 @@ export function RoomsListClient({
                             <img
                               src={room.coverUrl}
                               alt={room.coverAlt}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover"
                             />
                           ) : null}
@@ -333,6 +332,8 @@ export function RoomsListClient({
                       <img
                         src={room.coverUrl}
                         alt={room.coverAlt}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     ) : null}

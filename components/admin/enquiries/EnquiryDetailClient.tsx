@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Save, ExternalLink } from "lucide-react";
 import type { AdminEnquiryRow } from "@/lib/admin/phase3b-types";
 import { updateEnquiryAction } from "@/app/(admin)/admin/enquiries/actions";
@@ -23,7 +22,6 @@ export function EnquiryDetailClient({
   enquiry: AdminEnquiryRow;
   canEdit: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const [status, setStatus] = useState(enquiry.status);
   const [notes, setNotes] = useState(enquiry.internalNotes ?? "");
@@ -106,8 +104,7 @@ export function EnquiryDetailClient({
                 if (!r.ok) pushToast({ tone: "error", title: "Failed", description: r.error });
                 else {
                   pushToast({ tone: "success", title: "Enquiry updated" });
-                  router.refresh();
-                }
+                                  }
               }}
               className={adminPrimaryBtnClass}
             >

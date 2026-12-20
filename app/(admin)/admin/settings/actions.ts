@@ -64,15 +64,19 @@ export async function publishSettingsAction(
     d.defaultOgMediaId,
   ].filter(Boolean) as string[];
 
-  for (const id of mediaToPromote) {
-    try {
-      await promoteMediaAssetToPublic(supabase, sr.session, id);
-    } catch (err) {
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : "Failed to publish branding media.",
-      };
-    }
+  const uniqueMedia = Array.from(new Set(mediaToPromote));
+  const promoteResults = await Promise.allSettled(
+    uniqueMedia.map((id) => promoteMediaAssetToPublic(supabase, sr.session, id))
+  );
+  const failedPromote = promoteResults.find((r) => r.status === "rejected");
+  if (failedPromote && failedPromote.status === "rejected") {
+    return {
+      ok: false,
+      error:
+        failedPromote.reason instanceof Error
+          ? failedPromote.reason.message
+          : "Failed to publish branding media.",
+    };
   }
 
   const { error: brandErr } = await supabase.from("site_settings").upsert(

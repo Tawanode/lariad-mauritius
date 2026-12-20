@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -47,9 +48,13 @@ import {
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
-import { MediaPickerModal } from "@/components/admin/ui/MediaPickerModal";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { useUnsavedChanges } from "@/components/admin/ui/useUnsavedChanges";
+
+const MediaPickerModal = dynamic(
+  () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
+  { ssr: false }
+);
 
 type TabId =
   | "general"
@@ -204,7 +209,6 @@ export function PropertyEditorClient({
       title: "Property published",
       description: "Updates are now live on the public website.",
     });
-    router.refresh();
   };
 
   const handleLifecycle = async (action: "unpublish" | "archive" | "restore" | "delete") => {
@@ -240,7 +244,6 @@ export function PropertyEditorClient({
             ? "Property restored to draft"
             : "Property unpublished",
     });
-    router.refresh();
   };
 
   const moveGalleryItem = (index: number, delta: number) => {
@@ -634,6 +637,8 @@ export function PropertyEditorClient({
                       <img
                         src={slot.asset.previewUrl}
                         alt={slot.asset.altText || slot.label}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     ) : (
@@ -698,6 +703,8 @@ export function PropertyEditorClient({
                           <img
                             src={asset.previewUrl}
                             alt={item.altText || asset.altText || ""}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover"
                           />
                         ) : null}
@@ -802,6 +809,8 @@ export function PropertyEditorClient({
                         <img
                           src={room.coverUrl}
                           alt={room.coverAlt}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       ) : null}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -40,7 +40,18 @@ import {
   setCmsPageStatusAction,
 } from "@/app/(admin)/admin/pages/actions";
 import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
-import { SectionSettingsForm } from "./SectionSettingsForm";
+
+const SectionSettingsForm = dynamic(
+  () => import("./SectionSettingsForm").then((m) => m.SectionSettingsForm),
+  {
+    loading: () => (
+      <div className="space-y-3 animate-pulse p-2">
+        <div className="h-8 rounded-[4px] bg-[#E6D4B7]/40" />
+        <div className="h-24 rounded-[4px] bg-[#E6D4B7]/30" />
+      </div>
+    ),
+  }
+);
 import {
   FormField,
   adminInputClass,
@@ -73,7 +84,6 @@ export function PageEditorClient({
   basePreviewData: CmsRenderData;
   canPublish: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [title, setTitle] = useState(initialDetail.title);
@@ -94,6 +104,24 @@ export function PageEditorClient({
   const [changeSummary, setChangeSummary] = useState("");
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+
+  const serverKey = `${initialDetail.id}:${initialDetail.draftVersion}:${initialDetail.updatedAt}:${initialDetail.hasUnpublishedChanges}`;
+  const [lastServerKey, setLastServerKey] = useState(serverKey);
+  if (serverKey !== lastServerKey) {
+    setLastServerKey(serverKey);
+    setTitle(initialDetail.title);
+    setSections(initialDetail.sections);
+    setSeo(initialDetail.seo);
+    setDraftVersion(initialDetail.draftVersion);
+    setStatus(initialDetail.status);
+    setHasUnpublished(initialDetail.hasUnpublishedChanges);
+    setSelectedId((prev) =>
+      initialDetail.sections.some((s) => s.id === prev && !s.isDeletedDraft)
+        ? prev
+        : (initialDetail.sections.find((s) => !s.isDeletedDraft)?.id ?? null)
+    );
+    setDirty(false);
+  }
 
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -225,7 +253,6 @@ export function PageEditorClient({
       title: `Published Version ${res.data.versionNumber}`,
       description: "Live website updated immediately.",
     });
-    router.refresh();
   };
 
   const handleDiscard = async () => {
@@ -237,9 +264,9 @@ export function PageEditorClient({
       pushToast({ tone: "error", title: "Discard failed", description: res.error });
       return;
     }
+    setDirty(false);
+    setHasUnpublished(false);
     pushToast({ tone: "success", title: "Draft discarded" });
-    router.refresh();
-    window.location.reload();
   };
 
   const isTemplate =
@@ -362,7 +389,6 @@ export function PageEditorClient({
                 else {
                   setStatus("archived");
                   pushToast({ tone: "success", title: "Page archived" });
-                  router.refresh();
                 }
               }}
               className="text-xs text-[#9E3A2A] hover:underline cursor-pointer"

@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   title: "Reservations",
 };
 
-export const dynamic = "force-dynamic";
 
 export default async function AdminReservationsPage() {
   const session = await requireAdminSession({ module: "reservations" });

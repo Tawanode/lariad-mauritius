@@ -133,9 +133,9 @@ export async function refreshSmoobuAccommodationsAction(): Promise<
 
     const seenIds = new Set(list.map((item) => item.externalAccommodationId));
 
-    for (const item of list) {
+    if (list.length > 0) {
       await supabase.from("external_accommodations").upsert(
-        {
+        list.map((item) => ({
           integration_account_id: DEFAULT_SMOOBU_ACCOUNT_ID,
           external_accommodation_id: item.externalAccommodationId,
           name: item.name,
@@ -146,7 +146,7 @@ export async function refreshSmoobuAccommodationsAction(): Promise<
           is_available_externally: true,
           last_seen_at: nowIso,
           raw_summary: item.rawSummary,
-        },
+        })),
         { onConflict: "integration_account_id,external_accommodation_id" }
       );
     }
@@ -156,13 +156,14 @@ export async function refreshSmoobuAccommodationsAction(): Promise<
       .select("id,external_accommodation_id")
       .eq("integration_account_id", DEFAULT_SMOOBU_ACCOUNT_ID);
 
-    for (const row of existingRows ?? []) {
-      if (!seenIds.has(String(row.external_accommodation_id))) {
-        await supabase
-          .from("external_accommodations")
-          .update({ is_available_externally: false })
-          .eq("id", row.id);
-      }
+    const staleIds = (existingRows ?? [])
+      .filter((row) => !seenIds.has(String(row.external_accommodation_id)))
+      .map((row) => row.id);
+    if (staleIds.length > 0) {
+      await supabase
+        .from("external_accommodations")
+        .update({ is_available_externally: false })
+        .in("id", staleIds);
     }
 
     await supabase

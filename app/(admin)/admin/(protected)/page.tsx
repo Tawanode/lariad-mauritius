@@ -397,6 +397,8 @@ export default async function AdminDashboardPage({
                           <img
                             src={prop.coverUrl}
                             alt={prop.coverAlt}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover"
                           />
                         ) : null}
@@ -454,6 +456,8 @@ export default async function AdminDashboardPage({
                           <img
                             src={room.coverUrl}
                             alt={room.coverAlt}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover"
                           />
                         ) : null}

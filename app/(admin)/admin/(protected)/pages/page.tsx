@@ -4,7 +4,6 @@ import { listAdminCmsPages } from "@/lib/admin/cms-repositories";
 import { listAdminProperties } from "@/lib/admin/repositories";
 import { PagesListClient } from "@/components/admin/pages/PagesListClient";
 
-export const dynamic = "force-dynamic";
 
 export default async function AdminPagesPage() {
   const session = await requireAdminSession({ module: "pages" });

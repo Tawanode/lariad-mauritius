@@ -158,20 +158,67 @@ export async function listAdminExperiences(): Promise<AdminExperienceListItem[]>
 export async function getAdminExperienceById(
   experienceId: string
 ): Promise<AdminExperienceListItem | null> {
-  const all = await listAdminExperiences();
-  const base = all.find((e) => e.id === experienceId);
-  if (!base) return null;
-
   const supabase = await createSupabaseServerClient();
-  const { data: draftRow } = await supabase
-    .from("content_drafts")
-    .select("draft_payload, has_unpublished_changes")
-    .eq("entity_type", "experience")
-    .eq("entity_key", experienceId)
-    .maybeSingle();
+  const [expRes, linksRes, propsRes, draftRes] = await Promise.all([
+    supabase
+      .from("experiences")
+      .select(
+        "id, slug, title, category, short_description, description, location_label, distance_label, travel_time_label, transport_info, directions_url, media_asset_id, is_featured, sort_order, status, updated_at"
+      )
+      .eq("id", experienceId)
+      .maybeSingle(),
+    supabase
+      .from("property_experiences")
+      .select("property_id, experience_id, distance_override, travel_time_override")
+      .eq("experience_id", experienceId),
+    supabase.from("properties").select("id, name"),
+    supabase
+      .from("content_drafts")
+      .select("draft_payload, has_unpublished_changes")
+      .eq("entity_type", "experience")
+      .eq("entity_key", experienceId)
+      .maybeSingle(),
+  ]);
 
-  if (draftRow?.has_unpublished_changes && draftRow.draft_payload) {
-    const payload = draftRow.draft_payload as Record<string, unknown>;
+  const e = expRes.data;
+  if (!e) return null;
+
+  const propNames = new Map((propsRes.data ?? []).map((p) => [p.id, p.name]));
+  const mediaMap = e.media_asset_id
+    ? await loadMediaMap(supabase, [e.media_asset_id])
+    : new Map<string, AdminMediaAssetItem>();
+  const media = e.media_asset_id ? mediaMap.get(e.media_asset_id) : undefined;
+
+  const base: AdminExperienceListItem = {
+    id: e.id,
+    slug: e.slug,
+    title: e.title,
+    category: e.category,
+    shortDescription: e.short_description ?? null,
+    description: e.description,
+    locationLabel: e.location_label ?? null,
+    distanceLabel: e.distance_label,
+    travelTimeLabel: e.travel_time_label,
+    transportInfo: e.transport_info ?? null,
+    directionsUrl: e.directions_url,
+    mediaAssetId: e.media_asset_id,
+    imageUrl: media?.previewUrl ?? null,
+    imageAlt: media?.altText || e.title,
+    isFeatured: Boolean(e.is_featured),
+    sortOrder: e.sort_order ?? 0,
+    status: e.status as PublicationStatus,
+    hasUnpublishedChanges: Boolean(draftRes.data?.has_unpublished_changes),
+    propertyLinks: (linksRes.data ?? []).map((l) => ({
+      propertyId: l.property_id,
+      propertyName: propNames.get(l.property_id) ?? "Property",
+      distanceOverride: l.distance_override ?? null,
+      travelTimeOverride: l.travel_time_override ?? null,
+    })),
+    updatedAt: e.updated_at,
+  };
+
+  if (draftRes.data?.has_unpublished_changes && draftRes.data.draft_payload) {
+    const payload = draftRes.data.draft_payload as Record<string, unknown>;
     return {
       ...base,
       title: typeof payload.title === "string" ? payload.title : base.title,
@@ -449,8 +496,64 @@ export async function getAdminEnquiryById(
   session: AdminSession,
   enquiryId: string
 ): Promise<AdminEnquiryRow | null> {
-  const rows = await listAdminEnquiries(session);
-  return rows.find((r) => r.id === enquiryId) ?? null;
+  const supabase = await createSupabaseServerClient();
+  const { data: e } = await supabase
+    .from("enquiries")
+    .select(
+      "id, property_id, room_category_id, enquiry_type, full_name, email, phone, check_in, check_out, adults, children, message, channel, status, internal_notes, created_at, updated_at"
+    )
+    .eq("id", enquiryId)
+    .maybeSingle();
+
+  if (!e) return null;
+  if (session.profile.role !== "super_admin") {
+    if (
+      !e.property_id ||
+      !canAccessProperty(
+        session.profile.role,
+        session.assignedPropertyIds,
+        e.property_id,
+        session.profile.isActive
+      )
+    ) {
+      return null;
+    }
+  }
+
+  const [propRes, roomRes] = await Promise.all([
+    e.property_id
+      ? supabase.from("properties").select("name").eq("id", e.property_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    e.room_category_id
+      ? supabase
+          .from("room_categories")
+          .select("name")
+          .eq("id", e.room_category_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  return {
+    id: e.id,
+    propertyId: e.property_id,
+    propertyName: propRes.data?.name ?? null,
+    roomCategoryId: e.room_category_id,
+    roomCategoryName: roomRes.data?.name ?? null,
+    enquiryType: e.enquiry_type as "accommodation" | "general",
+    fullName: e.full_name,
+    email: e.email,
+    phone: e.phone,
+    checkIn: e.check_in,
+    checkOut: e.check_out,
+    adults: e.adults,
+    children: e.children,
+    message: e.message,
+    channel: e.channel,
+    status: e.status as AdminEnquiryRow["status"],
+    internalNotes: e.internal_notes,
+    createdAt: e.created_at,
+    updatedAt: e.updated_at,
+  };
 }
 
 export async function getAdminSeoManagerData(session: AdminSession): Promise<{
@@ -464,7 +567,11 @@ export async function getAdminSeoManagerData(session: AdminSession): Promise<{
   const supabase = await createSupabaseServerClient();
   const [seoRes, pagesRes, propsRes, roomsRes, redirectsRes, mediaAltRes] =
     await Promise.all([
-      supabase.from("seo_metadata").select("*"),
+      supabase
+        .from("seo_metadata")
+        .select(
+          "id, entity_type, entity_id, locale, draft_title, draft_description, draft_og_title, draft_og_description, published_title, published_description, published_og_title, published_og_description, canonical_path, og_media_id, noindex, status"
+        ),
       supabase.from("cms_pages").select("id, slug, title, page_type, property_id, status"),
       supabase.from("properties").select("id, slug, name, status"),
       supabase.from("room_categories").select("id, property_id, slug, name, status"),

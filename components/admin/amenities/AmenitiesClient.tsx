@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Plus, Sparkles, Pencil, Archive, RotateCcw, Trash2, Save, X } from "lucide-react";
 import type { AdminAmenityRow } from "@/lib/admin/phase3b-types";
 import { slugify } from "@/lib/admin/validation";
@@ -61,7 +60,6 @@ export function AmenitiesClient({
   initialAmenities: AdminAmenityRow[];
   isSuperAdmin: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -144,8 +142,7 @@ export function AmenitiesClient({
     }
     pushToast({ tone: "success", title: editing === "new" ? "Amenity created" : "Amenity updated" });
     setEditing(null);
-    router.refresh();
-  };
+      };
 
   return (
     <div className="space-y-5">
@@ -296,8 +293,7 @@ export function AmenitiesClient({
                               if (!r.ok) pushToast({ tone: "error", title: "Failed", description: r.error });
                               else {
                                 pushToast({ tone: "success", title: a.isArchived ? "Restored" : "Archived" });
-                                router.refresh();
-                              }
+                                                              }
                             }}
                             title={a.isArchived ? "Restore" : "Archive"}
                             className="p-1.5 rounded text-[#62685F] hover:bg-[#F8F5EE] cursor-pointer"
@@ -340,8 +336,7 @@ export function AmenitiesClient({
           if (!r.ok) pushToast({ tone: "error", title: "Cannot delete", description: r.error });
           else {
             pushToast({ tone: "success", title: "Amenity deleted" });
-            router.refresh();
-          }
+                      }
         }}
         onCancel={() => setDeleteTarget(null)}
       />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { AlertTriangle, Save, Send, Plus } from "lucide-react";
 import type { AdminMediaAssetItem, AdminPropertyListItem } from "@/lib/admin/types";
 import type { AdminRedirectRow, AdminSeoRow } from "@/lib/admin/phase3b-types";
@@ -21,8 +21,12 @@ import {
   adminSecondaryBtnClass,
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
-import { MediaPickerModal } from "@/components/admin/ui/MediaPickerModal";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+
+const MediaPickerModal = dynamic(
+  () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
+  { ssr: false }
+);
 
 export function SeoManagerClient({
   rows,
@@ -47,7 +51,6 @@ export function SeoManagerClient({
   isSuperAdmin: boolean;
   canPublish: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<"metadata" | "sitemap" | "redirects">("metadata");
@@ -101,7 +104,6 @@ export function SeoManagerClient({
       return;
     }
     pushToast({ tone: "success", title: publishNow ? "SEO metadata published" : "SEO draft saved" });
-    router.refresh();
   };
 
   return (
@@ -257,7 +259,6 @@ export function SeoManagerClient({
                   setSrcPath("");
                   setDestPath("");
                   pushToast({ tone: "success", title: "Redirect saved" });
-                  router.refresh();
                 }
               }}
               className="flex flex-col sm:flex-row gap-2"
@@ -301,7 +302,6 @@ export function SeoManagerClient({
                             type="button"
                             onClick={async () => {
                               await toggleSlugRedirectAction(rd.id, !rd.isActive);
-                              router.refresh();
                             }}
                             className={adminSecondaryBtnClass}
                           >

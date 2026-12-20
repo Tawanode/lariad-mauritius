@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { UserPlus, Save, ShieldAlert } from "lucide-react";
 import type { AdminRole } from "@/types/auth";
 import type { AdminPropertyListItem } from "@/lib/admin/types";
@@ -34,7 +33,6 @@ export function UsersManagerClient({
   properties: AdminPropertyListItem[];
   secretKeyConfigured: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const [selected, setSelected] = useState<AdminUserRow | null>(null);
   const [role, setRole] = useState<AdminRole>("property_manager");
@@ -177,8 +175,7 @@ export function UsersManagerClient({
                 else {
                   pushToast({ tone: "success", title: "Permissions updated" });
                   setSelected(null);
-                  router.refresh();
-                }
+                                  }
               }}
               className={adminPrimaryBtnClass}
             >
@@ -207,8 +204,7 @@ export function UsersManagerClient({
               setInviteEmail("");
               setInviteName("");
               pushToast({ tone: "success", title: "Invitation sent" });
-              router.refresh();
-            }
+                          }
           }}
           className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
         >

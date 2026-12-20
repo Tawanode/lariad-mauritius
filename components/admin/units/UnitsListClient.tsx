@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { DoorOpen, Plus, Pencil, Power } from "lucide-react";
 import type {
   AdminBookableUnitListItem,
@@ -35,7 +34,6 @@ export function UnitsListClient({
   rooms,
   canManage,
 }: UnitsListClientProps) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -81,8 +79,7 @@ export function UnitsListClient({
       tone: "success",
       title: confirmUnit.isActive ? "Unit deactivated" : "Unit reactivated",
     });
-    router.refresh();
-  };
+      };
 
   return (
     <div className="space-y-5">

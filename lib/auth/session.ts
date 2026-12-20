@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -21,8 +22,12 @@ export type AdminSessionResult =
  * Verifies the current Supabase Auth session server-side using `getUser()`
  * and loads the authoritative role & property scope from `public.admin_users`
  * and `public.user_property_access` (NEVER from user-editable `user_metadata`).
+ *
+ * Memoized strictly per server request via React `cache()` so layout, page,
+ * and helper calls within one render share a single verified check without
+ * ever caching sessions across requests or users.
  */
-export async function getAdminSession(): Promise<AdminSessionResult> {
+export const getAdminSession = cache(async (): Promise<AdminSessionResult> => {
   if (!isSupabaseConfigured()) {
     return { status: "unconfigured" };
   }
@@ -80,7 +85,7 @@ export async function getAdminSession(): Promise<AdminSessionResult> {
       assignedPropertyIds,
     },
   };
-}
+});
 
 interface RequireAdminOptions {
   module?: AdminModule;

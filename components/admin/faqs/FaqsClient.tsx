@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Plus, HelpCircle, Pencil, Archive, Save, Send, X } from "lucide-react";
 import type { AdminPropertyListItem } from "@/lib/admin/types";
 import type { AdminFaqRow } from "@/lib/admin/phase3b-types";
@@ -31,7 +30,6 @@ export function FaqsClient({
   isSuperAdmin: boolean;
   canPublish: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -102,8 +100,7 @@ export function FaqsClient({
     }
     pushToast({ tone: "success", title: publishNow ? "FAQ published" : "FAQ draft saved" });
     setEditing(null);
-    router.refresh();
-  };
+      };
 
   return (
     <div className="space-y-5">
@@ -218,8 +215,7 @@ export function FaqsClient({
                       type="button"
                       onClick={async () => {
                         await setFaqStatusAction(f.id, "archived");
-                        router.refresh();
-                      }}
+                                              }}
                       aria-label="Archive FAQ"
                       title="Archive FAQ"
                       className="p-1.5 text-[#62685F] hover:text-[#9E3A2A] rounded cursor-pointer"

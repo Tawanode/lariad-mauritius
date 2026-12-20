@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { Save, Send, CheckCircle2, AlertCircle } from "lucide-react";
 import type { AdminMediaAssetItem, AdminPropertyListItem } from "@/lib/admin/types";
 import type { AdminSiteSettingsView } from "@/lib/admin/phase3b-types";
@@ -21,8 +21,12 @@ import {
   adminSelectClass,
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
-import { MediaPickerModal } from "@/components/admin/ui/MediaPickerModal";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+
+const MediaPickerModal = dynamic(
+  () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
+  { ssr: false }
+);
 
 type SettingsTab = "branding" | "contact" | "localization" | "defaults" | "policies" | "status";
 
@@ -35,7 +39,6 @@ export function SettingsClient({
   properties: AdminPropertyListItem[];
   mediaLibrary: AdminMediaAssetItem[];
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const [tab, setTab] = useState<SettingsTab>("branding");
   const [form, setForm] = useState(initialSettings);
@@ -103,8 +106,8 @@ export function SettingsClient({
                 setBusy(false);
                 if (!r.ok) pushToast({ tone: "error", title: "Publish failed", description: r.error });
                 else {
+                  setForm((prev) => ({ ...prev, hasUnpublishedChanges: false }));
                   pushToast({ tone: "success", title: "Global settings published" });
-                  router.refresh();
                 }
               }}
               className={adminPrimaryBtnClass}

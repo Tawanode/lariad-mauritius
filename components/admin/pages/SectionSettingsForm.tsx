@@ -188,6 +188,8 @@ export function SectionSettingsForm({
                 <img
                   src={selectedMedia.url}
                   alt={selectedMedia.alt}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
               </div>

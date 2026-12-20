@@ -340,15 +340,21 @@ export async function publishRoomAction(
   addId(payload.seo?.ogMediaId);
   for (const g of payload.gallery ?? []) addId(g.mediaAssetId);
 
-  for (const mediaId of mediaIds) {
-    try {
-      await promoteMediaAssetToPublic(supabase, session, mediaId);
-    } catch (err) {
+  const mediaIdsList = Array.from(mediaIds);
+  for (let i = 0; i < mediaIdsList.length; i += 10) {
+    const batch = mediaIdsList.slice(i, i + 10);
+    const results = await Promise.allSettled(
+      batch.map((mediaId) =>
+        promoteMediaAssetToPublic(supabase, session, mediaId)
+      )
+    );
+    const failure = results.find((r) => r.status === "rejected");
+    if (failure && failure.status === "rejected") {
       return {
         ok: false,
         error:
-          err instanceof Error
-            ? `Failed to publish room media: ${err.message}`
+          failure.reason instanceof Error
+            ? `Failed to publish room media: ${failure.reason.message}`
             : "Failed to publish room media.",
       };
     }

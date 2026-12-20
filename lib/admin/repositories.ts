@@ -342,8 +342,58 @@ export async function getAdminBookableUnitById(
   session: AdminSession,
   unitId: string
 ): Promise<AdminBookableUnitListItem | null> {
-  const units = await listAdminBookableUnits(session);
-  return units.find((u) => u.id === unitId) ?? null;
+  const supabase = await createSupabaseServerClient();
+  const [unitRes, mapRes] = await Promise.all([
+    supabase
+      .from("bookable_units")
+      .select(
+        "id, property_id, room_category_id, unit_code, unit_name, internal_notes, is_active, archived_at, updated_at"
+      )
+      .eq("id", unitId)
+      .maybeSingle(),
+    supabase
+      .from("external_accommodation_mappings")
+      .select("id")
+      .eq("bookable_unit_id", unitId)
+      .limit(1),
+  ]);
+
+  const u = unitRes.data;
+  if (!u) return null;
+  if (
+    !canAccessProperty(
+      session.profile.role,
+      session.assignedPropertyIds,
+      u.property_id,
+      session.profile.isActive
+    )
+  ) {
+    return null;
+  }
+
+  const [propRes, roomRes] = await Promise.all([
+    supabase.from("properties").select("id, name").eq("id", u.property_id).maybeSingle(),
+    supabase
+      .from("room_categories")
+      .select("id, name")
+      .eq("id", u.room_category_id)
+      .maybeSingle(),
+  ]);
+
+  return {
+    id: u.id,
+    propertyId: u.property_id,
+    propertyName: propRes.data?.name ?? "Unknown Property",
+    roomCategoryId: u.room_category_id,
+    roomCategoryName: roomRes.data?.name ?? "Unknown Room",
+    unitCode: u.unit_code,
+    unitName: u.unit_name,
+    internalNotes: u.internal_notes ?? null,
+    isActive: Boolean(u.is_active),
+    archivedAt: u.archived_at,
+    externalMappingStatus: (mapRes.data?.length ?? 0) > 0 ? "mapped" : "unmapped",
+    updatedAt: u.updated_at,
+  };
 }
 
 export async function listAdminMediaAssets(
@@ -414,13 +464,47 @@ export async function getAdminDashboardData(
   session: AdminSession
 ): Promise<AdminDashboardData> {
   const supabase = await createSupabaseServerClient();
+  const skipUnits = session.profile.role === "content_editor";
 
-  const [properties, rooms, units, mediaRes, logsRes] = await Promise.all([
-    listAdminProperties(session),
-    listAdminRoomCategories(session),
-    session.profile.role === "content_editor"
-      ? Promise.resolve([] as AdminBookableUnitListItem[])
-      : listAdminBookableUnits(session),
+  const [
+    propsRes,
+    roomsRes,
+    unitsRes,
+    propDraftsRes,
+    roomDraftsRes,
+    mediaRes,
+    logsRes,
+  ] = await Promise.all([
+    supabase
+      .from("properties")
+      .select(
+        "id, slug, name, island, city, region, status, is_primary, booking_mode, hero_media_id, published_at, updated_at"
+      )
+      .order("updated_at", { ascending: false }),
+    supabase
+      .from("room_categories")
+      .select(
+        "id, property_id, slug, name, category_label, status, max_guests, bed_configuration, hero_media_id, sort_order, published_at, updated_at"
+      )
+      .order("updated_at", { ascending: false }),
+    skipUnits
+      ? Promise.resolve({
+          data: [] as Array<{
+            id: string;
+            property_id: string;
+            room_category_id: string;
+            is_active: boolean | null;
+          }>,
+        })
+      : supabase
+          .from("bookable_units")
+          .select("id, property_id, room_category_id, is_active"),
+    supabase
+      .from("property_drafts")
+      .select("property_id, has_unpublished_changes"),
+    supabase
+      .from("room_category_drafts")
+      .select("room_category_id, has_unpublished_changes"),
     supabase
       .from("media_assets")
       .select("id", { count: "exact", head: true })
@@ -434,23 +518,145 @@ export async function getAdminDashboardData(
       .limit(12),
   ]);
 
-  const publishedPropertiesCount = properties.filter(
+  const accessibleProps = (propsRes.data ?? []).filter((p) =>
+    canAccessProperty(
+      session.profile.role,
+      session.assignedPropertyIds,
+      p.id,
+      session.profile.isActive
+    )
+  );
+  const propById = new Map(accessibleProps.map((p) => [p.id, p]));
+
+  const accessibleRooms = (roomsRes.data ?? []).filter((r) =>
+    canAccessProperty(
+      session.profile.role,
+      session.assignedPropertyIds,
+      r.property_id,
+      session.profile.isActive
+    )
+  );
+
+  const accessibleUnits = (unitsRes.data ?? []).filter((u) =>
+    canAccessProperty(
+      session.profile.role,
+      session.assignedPropertyIds,
+      u.property_id,
+      session.profile.isActive
+    )
+  );
+
+  const roomCountByProp = new Map<string, number>();
+  for (const r of roomsRes.data ?? []) {
+    roomCountByProp.set(
+      r.property_id,
+      (roomCountByProp.get(r.property_id) ?? 0) + 1
+    );
+  }
+
+  const unitCountByProp = new Map<string, number>();
+  const unitCountByRoom = new Map<string, number>();
+  for (const u of unitsRes.data ?? []) {
+    unitCountByProp.set(
+      u.property_id,
+      (unitCountByProp.get(u.property_id) ?? 0) + 1
+    );
+    unitCountByRoom.set(
+      u.room_category_id,
+      (unitCountByRoom.get(u.room_category_id) ?? 0) + 1
+    );
+  }
+
+  const draftFlagByProp = new Map<string, boolean>();
+  for (const d of propDraftsRes.data ?? []) {
+    draftFlagByProp.set(d.property_id, Boolean(d.has_unpublished_changes));
+  }
+
+  const draftFlagByRoom = new Map<string, boolean>();
+  for (const d of roomDraftsRes.data ?? []) {
+    draftFlagByRoom.set(d.room_category_id, Boolean(d.has_unpublished_changes));
+  }
+
+  const topProps = accessibleProps.slice(0, 5);
+  const topRooms = accessibleRooms.slice(0, 5);
+
+  const heroIds = Array.from(
+    new Set(
+      [
+        ...topProps.map((p) => p.hero_media_id),
+        ...topRooms.map((r) => r.hero_media_id),
+      ].filter(Boolean) as string[]
+    )
+  );
+
+  const mediaMap = new Map<string, AdminMediaAssetItem>();
+  if (heroIds.length > 0) {
+    const { data: mediaRows } = await supabase
+      .from("media_assets")
+      .select(MEDIA_SELECT)
+      .in("id", heroIds);
+    const resolved = await attachSignedPreviewUrls(
+      supabase,
+      (mediaRows ?? []) as RawMediaRow[]
+    );
+    for (const m of resolved) mediaMap.set(m.id, m);
+  }
+
+  const recentProperties: AdminPropertyListItem[] = topProps.map((p) => {
+    const hero = p.hero_media_id ? mediaMap.get(p.hero_media_id) : undefined;
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      island: p.island ?? null,
+      city: p.city ?? null,
+      region: p.region ?? null,
+      status: p.status as PublicationStatus,
+      isPrimary: Boolean(p.is_primary),
+      bookingMode: p.booking_mode as BookingMode,
+      roomCount: roomCountByProp.get(p.id) ?? 0,
+      unitCount: unitCountByProp.get(p.id) ?? 0,
+      coverUrl: hero?.previewUrl ?? null,
+      coverAlt: hero?.altText || p.name,
+      hasUnpublishedChanges: draftFlagByProp.get(p.id) ?? false,
+      publishedAt: p.published_at,
+      updatedAt: p.updated_at,
+    };
+  });
+
+  const recentRooms: AdminRoomListItem[] = topRooms.map((r) => {
+    const prop = propById.get(r.property_id);
+    const hero = r.hero_media_id ? mediaMap.get(r.hero_media_id) : undefined;
+    return {
+      id: r.id,
+      propertyId: r.property_id,
+      propertyName: prop?.name ?? "Unknown Property",
+      propertySlug: prop?.slug ?? "",
+      slug: r.slug,
+      name: r.name,
+      categoryLabel: r.category_label ?? null,
+      status: r.status as PublicationStatus,
+      maxGuests: r.max_guests,
+      bedConfiguration: r.bed_configuration,
+      unitCount: unitCountByRoom.get(r.id) ?? 0,
+      coverUrl: hero?.previewUrl ?? null,
+      coverAlt: hero?.altText || r.name,
+      hasUnpublishedChanges: draftFlagByRoom.get(r.id) ?? false,
+      sortOrder: r.sort_order ?? 0,
+      publishedAt: r.published_at,
+      updatedAt: r.updated_at,
+    };
+  });
+
+  const publishedPropertiesCount = accessibleProps.filter(
     (p) => p.status === "published"
   ).length;
-  const draftPropertiesCount = properties.filter(
+  const draftPropertiesCount = accessibleProps.filter(
     (p) => p.status === "draft"
   ).length;
-  const archivedPropertiesCount = properties.filter(
+  const archivedPropertiesCount = accessibleProps.filter(
     (p) => p.status === "archived"
   ).length;
-
-  const recentProperties = [...properties]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 5);
-
-  const recentRooms = [...rooms]
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    .slice(0, 5);
 
   const recentActivity: AdminActivityLogItem[] = (logsRes.data ?? []).map(
     (row) => ({
@@ -466,12 +672,12 @@ export async function getAdminDashboardData(
   );
 
   return {
-    accessiblePropertiesCount: properties.length,
+    accessiblePropertiesCount: accessibleProps.length,
     publishedPropertiesCount,
     draftPropertiesCount,
     archivedPropertiesCount,
-    roomCategoriesCount: rooms.length,
-    bookableUnitsCount: units.length,
+    roomCategoriesCount: accessibleRooms.length,
+    bookableUnitsCount: accessibleUnits.length,
     mediaAssetsCount: mediaRes.count ?? 0,
     recentProperties,
     recentRooms,

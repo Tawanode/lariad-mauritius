@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { requireAdminSession } from "@/lib/auth/session";
 import { getAdminExperienceById } from "@/lib/admin/phase3b-repositories";
-import { listAdminMediaAssets, listAdminProperties } from "@/lib/admin/repositories";
+import { listAdminProperties } from "@/lib/admin/repositories";
 import { ExperienceEditorClient } from "@/components/admin/experiences/ExperienceEditorClient";
 
 export const metadata: Metadata = { title: "Edit Experience" };
@@ -12,12 +12,13 @@ export default async function EditExperiencePage({
 }: {
   params: Promise<{ experienceId: string }>;
 }) {
-  const { experienceId } = await params;
-  const session = await requireAdminSession({ module: "experiences" });
-  const [experience, properties, mediaLibrary] = await Promise.all([
+  const [{ experienceId }, session] = await Promise.all([
+    params,
+    requireAdminSession({ module: "experiences" }),
+  ]);
+  const [experience, properties] = await Promise.all([
     getAdminExperienceById(experienceId),
     listAdminProperties(session),
-    listAdminMediaAssets(session),
   ]);
   if (!experience) notFound();
   return (
@@ -25,7 +26,7 @@ export default async function EditExperiencePage({
       mode="edit"
       initialExperience={experience}
       properties={properties}
-      mediaLibrary={mediaLibrary}
+      mediaLibrary={[]}
       isSuperAdmin={session.profile.role === "super_admin"}
     />
   );

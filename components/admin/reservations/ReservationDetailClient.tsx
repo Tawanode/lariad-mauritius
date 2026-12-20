@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, ExternalLink, Info, Send } from "lucide-react";
 import type { AdminReservationDetail } from "@/lib/admin/reservations-types";
 import { addReservationNoteAction } from "@/app/(admin)/admin/reservations/actions";
@@ -45,7 +44,6 @@ export function ReservationDetailClient({
   detail: AdminReservationDetail;
   canAddNotes: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const { t } = useAdminLocale();
   const [noteText, setNoteText] = useState("");
@@ -66,8 +64,7 @@ export function ReservationDetailClient({
     }
     setNoteText("");
     pushToast({ tone: "success", title: "Internal note saved" });
-    router.refresh();
-  };
+      };
 
   return (
     <div className="space-y-6">

@@ -11,8 +11,6 @@ import {
 import { buildCmsRenderData } from "@/lib/cms/public-data";
 import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
 
-export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = {
   title: "Draft Preview | L'Escale Vanille Admin",
   robots: { index: false, follow: false },
@@ -25,13 +23,16 @@ export default async function PreviewCmsPage({
   params: Promise<{ pageId: string }>;
   searchParams: Promise<{ revisionId?: string }>;
 }) {
-  const session = await requireAdminSession({ module: "pages" });
-  const { pageId } = await params;
-  const { revisionId } = await searchParams;
+  const [session, { pageId }, { revisionId }] = await Promise.all([
+    requireAdminSession({ module: "pages" }),
+    params,
+    searchParams,
+  ]);
 
-  const [detail, mediaOptions] = await Promise.all([
+  const [detail, mediaOptions, revisions] = await Promise.all([
     getAdminCmsPageDetail(pageId),
     listAdminCmsMediaOptions(),
+    revisionId ? listAdminCmsRevisions(pageId) : Promise.resolve(null),
   ]);
 
   if (!detail) notFound();
@@ -47,8 +48,7 @@ export default async function PreviewCmsPage({
   let label = `Draft v${detail.draftVersion}`;
 
   if (revisionId) {
-    const revisions = await listAdminCmsRevisions(pageId);
-    const match = revisions.find((r) => r.id === revisionId);
+    const match = (revisions ?? []).find((r) => r.id === revisionId);
     if (!match) notFound();
     sectionsToRender = match.snapshot;
     label = `Historical Revision v${match.versionNumber}`;

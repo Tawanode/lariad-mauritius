@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import {
   Grid,
   List,
@@ -28,10 +28,11 @@ import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { EmptyState } from "@/components/admin/ui/EmptyState";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
-import { MediaUploader } from "@/components/admin/ui/MediaUploader";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import {
   FormField,
+  LoadingSkeleton,
+  Pagination,
   SearchInput,
   adminDangerBtnClass,
   adminInputClass,
@@ -39,6 +40,13 @@ import {
   adminSecondaryBtnClass,
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
+
+const MediaUploader = dynamic(
+  () => import("@/components/admin/ui/MediaUploader").then((m) => m.MediaUploader),
+  { ssr: false, loading: () => <LoadingSkeleton rows={2} /> }
+);
+
+const MEDIA_PAGE_SIZE = 24;
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -59,7 +67,6 @@ export function MediaLibraryClient({
   rooms,
   canPublish,
 }: MediaLibraryClientProps) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [assets, setAssets] = useState<AdminMediaAssetItem[]>(initialAssets);
@@ -71,6 +78,7 @@ export function MediaLibraryClient({
   const [propertyFilter, setPropertyFilter] = useState("all");
   const [roomFilter, setRoomFilter] = useState("all");
   const [visibilityFilter, setVisibilityFilter] = useState("all");
+  const [page, setPage] = useState(1);
 
   const [selected, setSelected] = useState<AdminMediaAssetItem | null>(null);
   const [altText, setAltText] = useState("");
@@ -96,6 +104,17 @@ export function MediaLibraryClient({
       );
     });
   }, [assets, search, propertyFilter, roomFilter, visibilityFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / MEDIA_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginated = useMemo(
+    () =>
+      filtered.slice(
+        (safePage - 1) * MEDIA_PAGE_SIZE,
+        safePage * MEDIA_PAGE_SIZE
+      ),
+    [filtered, safePage]
+  );
 
   const openInspector = async (asset: AdminMediaAssetItem) => {
     setSelected(asset);
@@ -177,7 +196,6 @@ export function MediaLibraryClient({
         : prev
     );
     pushToast({ tone: "success", title: "Image promoted to public storage" });
-    router.refresh();
   };
 
   const handleDelete = async () => {
@@ -193,7 +211,6 @@ export function MediaLibraryClient({
     setAssets((prev) => prev.filter((a) => a.id !== selected.id));
     setSelected(null);
     pushToast({ tone: "success", title: "Image deleted" });
-    router.refresh();
   };
 
   const hasPublishedUsage = usage.some((u) => u.isPublished);
@@ -257,7 +274,10 @@ export function MediaLibraryClient({
       <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3">
         <SearchInput
           value={search}
-          onChange={setSearch}
+          onChange={(next) => {
+            setSearch(next);
+            setPage(1);
+          }}
           placeholder="Search alt text, caption, or filename…"
           ariaLabel="Search media assets"
         />
@@ -267,6 +287,7 @@ export function MediaLibraryClient({
           onChange={(e) => {
             setPropertyFilter(e.target.value);
             setRoomFilter("all");
+            setPage(1);
           }}
           className={`${adminSelectClass} sm:w-48`}
         >
@@ -280,7 +301,10 @@ export function MediaLibraryClient({
         <select
           aria-label="Filter by accommodation"
           value={roomFilter}
-          onChange={(e) => setRoomFilter(e.target.value)}
+          onChange={(e) => {
+            setRoomFilter(e.target.value);
+            setPage(1);
+          }}
           className={`${adminSelectClass} sm:w-48`}
         >
           <option value="all">All accommodations</option>
@@ -295,7 +319,10 @@ export function MediaLibraryClient({
         <select
           aria-label="Filter by visibility"
           value={visibilityFilter}
-          onChange={(e) => setVisibilityFilter(e.target.value)}
+          onChange={(e) => {
+            setVisibilityFilter(e.target.value);
+            setPage(1);
+          }}
           className={`${adminSelectClass} sm:w-44`}
         >
           <option value="all">All visibility</option>
@@ -335,109 +362,127 @@ export function MediaLibraryClient({
               description="Adjust your search or upload new photographs to the library."
             />
           ) : view === "grid" ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {filtered.map((asset) => {
-                const isSelected = selected?.id === asset.id;
-                return (
-                  <button
-                    key={asset.id}
-                    type="button"
-                    onClick={() => void openInspector(asset)}
-                    className={`group overflow-hidden rounded-[6px] border text-left bg-white transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] ${
-                      isSelected
-                        ? "border-[#263E32] ring-2 ring-[#263E32]"
-                        : "border-[#E6D4B7] hover:border-[#263E32]/50"
-                    }`}
-                  >
-                    <div className="aspect-[4/3] w-full bg-[#F8F5EE] overflow-hidden">
-                      {asset.previewUrl ? (
-                        <img
-                          src={asset.previewUrl}
-                          alt={asset.altText || "Media asset"}
-                          className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
-                        />
-                      ) : (
-                        <div className="flex h-full items-center justify-center text-[#62685F]">
-                          <ImageIcon className="h-6 w-6 opacity-35" aria-hidden="true" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-2.5 space-y-1">
-                      <p className="truncate text-xs font-medium text-[#232923]">
-                        {asset.altText || asset.storagePath.split("/").pop()}
-                      </p>
-                      <div className="flex items-center justify-between gap-1">
-                        <StatusBadge
-                          status={asset.visibility}
-                          label={asset.sourceType === "local_static" ? "Static" : undefined}
-                        />
-                        <span className="text-[10px] text-[#62685F]">
-                          {formatBytes(asset.sizeBytes)}
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-[6px] border border-[#E6D4B7] bg-white">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F]">
-                    <th className="px-4 py-3">Asset</th>
-                    <th className="px-4 py-3">Property</th>
-                    <th className="px-4 py-3">Visibility</th>
-                    <th className="px-4 py-3">Dimensions</th>
-                    <th className="px-4 py-3">Size</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F8F5EE] text-xs">
-                  {filtered.map((asset) => (
-                    <tr
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {paginated.map((asset) => {
+                  const isSelected = selected?.id === asset.id;
+                  return (
+                    <button
                       key={asset.id}
+                      type="button"
                       onClick={() => void openInspector(asset)}
-                      className={`cursor-pointer hover:bg-[#F8F5EE]/50 ${
-                        selected?.id === asset.id ? "bg-[#E6D4B7]/25" : ""
+                      className={`group overflow-hidden rounded-[6px] border text-left bg-white transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] ${
+                        isSelected
+                          ? "border-[#263E32] ring-2 ring-[#263E32]"
+                          : "border-[#E6D4B7] hover:border-[#263E32]/50"
                       }`}
                     >
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-3">
-                          <div className="h-9 w-12 rounded-[3px] bg-[#F8F5EE] overflow-hidden shrink-0">
-                            {asset.previewUrl ? (
-                              <img
-                                src={asset.previewUrl}
-                                alt={asset.altText || ""}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : null}
+                      <div className="aspect-[4/3] w-full bg-[#F8F5EE] overflow-hidden">
+                        {asset.previewUrl ? (
+                          <img
+                            src={asset.previewUrl}
+                            alt={asset.altText || "Media asset"}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                          />
+                        ) : (
+                          <div className="flex h-full items-center justify-center text-[#62685F]">
+                            <ImageIcon className="h-6 w-6 opacity-35" aria-hidden="true" />
                           </div>
-                          <span className="font-medium text-[#232923] truncate max-w-[220px]">
-                            {asset.altText || asset.storagePath.split("/").pop()}
+                        )}
+                      </div>
+                      <div className="p-2.5 space-y-1">
+                        <p className="truncate text-xs font-medium text-[#232923]">
+                          {asset.altText || asset.storagePath.split("/").pop()}
+                        </p>
+                        <div className="flex items-center justify-between gap-1">
+                          <StatusBadge
+                            status={asset.visibility}
+                            label={asset.sourceType === "local_static" ? "Static" : undefined}
+                          />
+                          <span className="text-[10px] text-[#62685F]">
+                            {formatBytes(asset.sizeBytes)}
                           </span>
                         </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-[#62685F]">
-                        {asset.propertyName || "Global"}
-                      </td>
-                      <td className="px-4 py-2.5">
-                        <StatusBadge
-                          status={asset.visibility}
-                          label={asset.sourceType === "local_static" ? "Static" : undefined}
-                        />
-                      </td>
-                      <td className="px-4 py-2.5 text-[#62685F]">
-                        {asset.width && asset.height
-                          ? `${asset.width}×${asset.height}`
-                          : "—"}
-                      </td>
-                      <td className="px-4 py-2.5 text-[#62685F]">
-                        {formatBytes(asset.sizeBytes)}
-                      </td>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="overflow-x-auto rounded-[6px] border border-[#E6D4B7] bg-white">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/60 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#62685F]">
+                      <th className="px-4 py-3">Asset</th>
+                      <th className="px-4 py-3">Property</th>
+                      <th className="px-4 py-3">Visibility</th>
+                      <th className="px-4 py-3">Dimensions</th>
+                      <th className="px-4 py-3">Size</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-[#F8F5EE] text-xs">
+                    {paginated.map((asset) => (
+                      <tr
+                        key={asset.id}
+                        onClick={() => void openInspector(asset)}
+                        className={`cursor-pointer hover:bg-[#F8F5EE]/50 ${
+                          selected?.id === asset.id ? "bg-[#E6D4B7]/25" : ""
+                        }`}
+                      >
+                        <td className="px-4 py-2.5">
+                          <div className="flex items-center gap-3">
+                            <div className="h-9 w-12 rounded-[3px] bg-[#F8F5EE] overflow-hidden shrink-0">
+                              {asset.previewUrl ? (
+                                <img
+                                  src={asset.previewUrl}
+                                  alt={asset.altText || ""}
+                                  loading="lazy"
+                                  decoding="async"
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : null}
+                            </div>
+                            <span className="font-medium text-[#232923] truncate max-w-[220px]">
+                              {asset.altText || asset.storagePath.split("/").pop()}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-[#62685F]">
+                          {asset.propertyName || "Global"}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <StatusBadge
+                            status={asset.visibility}
+                            label={asset.sourceType === "local_static" ? "Static" : undefined}
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-[#62685F]">
+                          {asset.width && asset.height
+                            ? `${asset.width}×${asset.height}`
+                            : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-[#62685F]">
+                          {formatBytes(asset.sizeBytes)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
             </div>
           )}
         </div>

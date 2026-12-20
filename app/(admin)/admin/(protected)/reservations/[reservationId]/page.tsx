@@ -8,7 +8,6 @@ export const metadata: Metadata = {
   title: "Reservation Detail",
 };
 
-export const dynamic = "force-dynamic";
 
 export default async function AdminReservationDetailPage({
   params,

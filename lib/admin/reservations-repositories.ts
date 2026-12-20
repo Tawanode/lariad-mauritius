@@ -119,13 +119,12 @@ export async function listAdminReservations(): Promise<{
   }>;
 }> {
   const supabase = await createSupabaseServerClient();
-  const [res, lookups, propsRes, roomsRes, unitsRes] = await Promise.all([
+  const [res, propsRes, roomsRes, unitsRes] = await Promise.all([
     supabase
       .from("reservations")
       .select(RES_LIST_COLUMNS)
       .order("arrival_date", { ascending: false })
       .limit(500),
-    loadLookups(),
     supabase.from("properties").select("id,name").order("name", { ascending: true }),
     supabase.from("room_categories").select("id,name,property_id").order("name", { ascending: true }),
     supabase
@@ -134,29 +133,50 @@ export async function listAdminReservations(): Promise<{
       .order("unit_code", { ascending: true }),
   ]);
 
+  const properties = ((propsRes.data ?? []) as unknown as AnyRow[]).map((p) => ({
+    id: String(p.id),
+    name: String(p.name),
+  }));
+  const rooms = ((roomsRes.data ?? []) as unknown as AnyRow[]).map((r) => ({
+    id: String(r.id),
+    name: String(r.name),
+    propertyId: String(r.property_id),
+  }));
+  const units = ((unitsRes.data ?? []) as unknown as AnyRow[]).map((u) => ({
+    id: String(u.id),
+    propertyId: String(u.property_id),
+    roomCategoryId: String(u.room_category_id),
+    unitCode: String(u.unit_code),
+    unitName: String(u.unit_name),
+    isActive: Boolean(u.is_active),
+  }));
+
+  const lookups = {
+    propById: new Map(properties.map((p) => [p.id, p.name])),
+    roomById: new Map(rooms.map((r) => [r.id, r.name])),
+    unitById: new Map(
+      units.map((u) => [
+        u.id,
+        {
+          code: u.unitCode,
+          name: u.unitName,
+          propertyId: u.propertyId,
+          roomCategoryId: u.roomCategoryId,
+          isActive: u.isActive,
+        },
+      ])
+    ),
+  };
+
   const items = ((res.data ?? []) as unknown as AnyRow[]).map((r) =>
     mapListRow(r, lookups)
   );
 
   return {
     items,
-    properties: ((propsRes.data ?? []) as unknown as AnyRow[]).map((p) => ({
-      id: String(p.id),
-      name: String(p.name),
-    })),
-    rooms: ((roomsRes.data ?? []) as unknown as AnyRow[]).map((r) => ({
-      id: String(r.id),
-      name: String(r.name),
-      propertyId: String(r.property_id),
-    })),
-    units: ((unitsRes.data ?? []) as unknown as AnyRow[]).map((u) => ({
-      id: String(u.id),
-      propertyId: String(u.property_id),
-      roomCategoryId: String(u.room_category_id),
-      unitCode: String(u.unit_code),
-      unitName: String(u.unit_name),
-      isActive: Boolean(u.is_active),
-    })),
+    properties,
+    rooms,
+    units,
   };
 }
 
@@ -337,7 +357,7 @@ export async function getAdminReservationMetrics(): Promise<AdminReservationMetr
       .limit(1000),
     supabase
       .from("external_accommodation_mappings")
-      .select("id")
+      .select("id", { count: "exact", head: true })
       .eq("is_active", true),
     supabase
       .from("integration_accounts")
@@ -364,7 +384,7 @@ export async function getAdminReservationMetrics(): Promise<AdminReservationMetr
       | "mismatch",
   }));
 
-  const mappedActiveUnitCount = (mapsRes.data ?? []).length;
+  const mappedActiveUnitCount = mapsRes.count ?? 0;
   const computed = computeReservationMetrics(
     rows,
     todayTahiti,

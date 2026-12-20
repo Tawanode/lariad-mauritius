@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Plus, Trash2, ArrowUp, ArrowDown, Save, Send, AlertTriangle } from "lucide-react";
 import type { AdminNavigationRow } from "@/lib/admin/phase3b-types";
 import {
@@ -26,7 +25,6 @@ export function NavigationManagerClient({
   initialItems: AdminNavigationRow[];
   hasUnpublishedChanges: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const [items, setItems] = useState<AdminNavigationRow[]>(initialItems);
   const [busy, setBusy] = useState(false);
@@ -92,7 +90,6 @@ export function NavigationManagerClient({
                 if (!r.ok) pushToast({ tone: "error", title: "Publish failed", description: r.error });
                 else {
                   pushToast({ tone: "success", title: "Navigation published" });
-                  router.refresh();
                 }
               }}
               className={adminPrimaryBtnClass}

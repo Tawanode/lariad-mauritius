@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Archive,
   ExternalLink,
@@ -64,7 +63,6 @@ export function PagesListClient({
   properties: Array<{ id: string; name: string }>;
   canPublish: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState("all");
@@ -105,7 +103,6 @@ export function PagesListClient({
       pushToast({ tone: "error", title: "Could not archive page", description: res.error });
     } else {
       pushToast({ tone: "success", title: "Page archived" });
-      router.refresh();
     }
   };
 
@@ -118,7 +115,6 @@ export function PagesListClient({
       pushToast({ tone: "error", title: "Could not delete page", description: res.error });
     } else {
       pushToast({ tone: "success", title: "Page deleted" });
-      router.refresh();
     }
   };
 

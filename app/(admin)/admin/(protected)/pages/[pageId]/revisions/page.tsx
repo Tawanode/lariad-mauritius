@@ -6,7 +6,6 @@ import {
 } from "@/lib/admin/cms-repositories";
 import { PageRevisionsClient } from "@/components/admin/pages/PageRevisionsClient";
 
-export const dynamic = "force-dynamic";
 
 export default async function PageRevisionsPage({
   params,

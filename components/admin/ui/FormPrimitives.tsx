@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, Lock, Search } from "lucide-react";
 
 export function FormSection({
@@ -187,12 +188,45 @@ export function SearchInput({
   onChange,
   placeholder = "Search…",
   ariaLabel = "Search",
+  debounceMs = 180,
 }: {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
   ariaLabel?: string;
+  debounceMs?: number;
 }) {
+  const [localValue, setLocalValue] = useState(value);
+  const [prevValue, setPrevValue] = useState(value);
+  if (prevValue !== value) {
+    setPrevValue(value);
+    setLocalValue(value);
+  }
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleInput = (next: string) => {
+    setLocalValue(next);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    if (next === "" || debounceMs <= 0) {
+      onChangeRef.current(next);
+      return;
+    }
+    timerRef.current = setTimeout(() => {
+      onChangeRef.current(next);
+    }, debounceMs);
+  };
+
   return (
     <div className="relative flex-1 min-w-[200px]">
       <Search
@@ -201,8 +235,8 @@ export function SearchInput({
       />
       <input
         type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
+        value={localValue}
+        onChange={(e) => handleInput(e.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
         className={`${adminInputClass} pl-9`}

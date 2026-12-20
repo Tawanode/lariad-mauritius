@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -81,7 +80,6 @@ export function IntegrationsClient({
   data: AdminIntegrationsDashboardData;
   syncMonitoring: AdminSyncMonitoringData;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const { t } = useAdminLocale();
   const [tab, setTab] = useState<
@@ -173,8 +171,7 @@ export function IntegrationsClient({
         description: res.data.message,
       });
     }
-    router.refresh();
-  };
+      };
 
   const handleRefreshAccommodations = async () => {
     setBusy("discover");
@@ -192,8 +189,7 @@ export function IntegrationsClient({
         title: `Discovered ${res.data.count} accommodation(s)`,
       });
     }
-    router.refresh();
-  };
+      };
 
   return (
     <div className="space-y-5">
@@ -428,8 +424,7 @@ export function IntegrationsClient({
                   setMapUnitId("");
                   setMapNotes("");
                   pushToast({ tone: "success", title: "Mapping saved" });
-                  router.refresh();
-                }
+                                  }
               }}
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
             >
@@ -529,8 +524,7 @@ export function IntegrationsClient({
                                 if (!r.ok) pushToast({ tone: "error", title: "Failed", description: r.error });
                                 else {
                                   pushToast({ tone: "success", title: "Mapping disabled" });
-                                  router.refresh();
-                                }
+                                                                  }
                               }}
                               className="text-xs text-[#9E3A2A] hover:underline cursor-pointer"
                             >
@@ -673,8 +667,7 @@ export function IntegrationsClient({
                         pushToast({ tone: "error", title: "Could not update", description: res.error });
                       } else {
                         pushToast({ tone: "success", title: "Booking configuration saved" });
-                        router.refresh();
-                      }
+                                              }
                     }}
                     className={adminPrimaryBtnClass}
                   >
@@ -756,8 +749,7 @@ export function IntegrationsClient({
                                       tone: "success",
                                       title: `Saved link for ${rl.name}`,
                                     });
-                                    router.refresh();
-                                  }
+                                                                      }
                                 }}
                                 className={adminSecondaryBtnClass}
                               >
@@ -885,8 +877,7 @@ export function IntegrationsClient({
                           ? t.integrations.sync.enabled
                           : t.integrations.sync.paused,
                       });
-                      router.refresh();
-                    }
+                                          }
                   }}
                   className={adminSecondaryBtnClass}
                 >
@@ -916,8 +907,7 @@ export function IntegrationsClient({
                         description: `Fetched ${res.data.recordsFetched} · Created ${res.data.recordsCreated} · Updated ${res.data.recordsUpdated}`,
                       });
                     }
-                    router.refresh();
-                  }}
+                                      }}
                   className={adminPrimaryBtnClass}
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${busy === "sync-now" ? "animate-spin" : ""}`} aria-hidden="true" />
@@ -951,8 +941,7 @@ export function IntegrationsClient({
                     description: `Fetched ${res.data.recordsFetched} · Created ${res.data.recordsCreated} · Unmapped ${res.data.unmappedCount}`,
                   });
                 }
-                router.refresh();
-              }}
+                              }}
               className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end pt-3"
             >
               <FormField label="Initial Import From (arrival date)" htmlFor="import-from">
@@ -1070,8 +1059,7 @@ export function IntegrationsClient({
                                   pushToast({ tone: "error", title: "Retry failed", description: res.error });
                                 } else {
                                   pushToast({ tone: "success", title: "Event queued for retry" });
-                                  router.refresh();
-                                }
+                                                                  }
                               }}
                               className="text-xs font-semibold text-[#263E32] hover:underline cursor-pointer"
                             >
@@ -1136,8 +1124,7 @@ export function IntegrationsClient({
                   if (!r.ok) pushToast({ tone: "error", title: "Failed", description: r.error });
                   else {
                     pushToast({ tone: "success", title: "Booking.com status updated" });
-                    router.refresh();
-                  }
+                                      }
                 }}
                 className={adminPrimaryBtnClass}
               >

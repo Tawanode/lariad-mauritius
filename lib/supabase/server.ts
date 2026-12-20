@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabasePublicEnv } from "@/lib/env";
@@ -7,8 +8,10 @@ import { getSupabasePublicEnv } from "@/lib/env";
 /**
  * Server-side Supabase client for Server Components, Server Actions,
  * and Route Handlers. Enforces user session + PostgreSQL Row Level Security.
+ * Memoized per server request via React `cache()` so multiple calls within
+ * a single render share one client instance without leaking across users.
  */
-export async function createSupabaseServerClient() {
+export const createSupabaseServerClient = cache(async () => {
   const { url, publishableKey } = getSupabasePublicEnv();
   const cookieStore = await cookies();
 
@@ -29,4 +32,4 @@ export async function createSupabaseServerClient() {
       },
     },
   });
-}
+});

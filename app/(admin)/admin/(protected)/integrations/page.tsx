@@ -3,7 +3,6 @@ import { getAdminIntegrationsDashboardData } from "@/lib/admin/integrations-repo
 import { listSyncMonitoringData } from "@/lib/admin/reservations-repositories";
 import { IntegrationsClient } from "@/components/admin/integrations/IntegrationsClient";
 
-export const dynamic = "force-dynamic";
 
 export default async function AdminIntegrationsPage() {
   await requireAdminSession({ module: "integrations" });

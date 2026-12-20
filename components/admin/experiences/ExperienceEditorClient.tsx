@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Save, Send, Archive, RotateCcw, Image as ImageIcon } from "lucide-react";
 import type { AdminMediaAssetItem, AdminPropertyListItem } from "@/lib/admin/types";
@@ -23,8 +24,12 @@ import {
   adminSecondaryBtnClass,
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
-import { MediaPickerModal } from "@/components/admin/ui/MediaPickerModal";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+
+const MediaPickerModal = dynamic(
+  () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
+  { ssr: false }
+);
 
 export function ExperienceEditorClient({
   mode,
@@ -68,6 +73,11 @@ export function ExperienceEditorClient({
   );
 
   const selectedMedia = assets.find((a) => a.id === mediaAssetId);
+  const selectedPreviewUrl =
+    selectedMedia?.previewUrl ??
+    (mediaAssetId && mediaAssetId === initialExperience?.mediaAssetId
+      ? initialExperience?.imageUrl ?? null
+      : null);
 
   const buildPayload = () => ({
     title: title.trim(),
@@ -104,8 +114,6 @@ export function ExperienceEditorClient({
     pushToast({ tone: "success", title: mode === "create" ? "Draft experience created" : "Draft saved" });
     if (mode === "create" && "data" in res && res.data?.id) {
       router.push(`/admin/experiences/${res.data.id}`);
-    } else {
-      router.refresh();
     }
   };
 
@@ -125,7 +133,6 @@ export function ExperienceEditorClient({
       return;
     }
     pushToast({ tone: "success", title: "Experience published" });
-    router.refresh();
   };
 
   return (
@@ -212,8 +219,8 @@ export function ExperienceEditorClient({
       <FormSection title="Featured Photograph">
         <div className="flex flex-col sm:flex-row gap-4 items-start">
           <div className="aspect-[16/10] w-64 rounded-[6px] border border-[#E6D4B7] bg-[#F8F5EE] overflow-hidden shrink-0">
-            {selectedMedia?.previewUrl ? (
-              <img src={selectedMedia.previewUrl} alt={selectedMedia.altText || title} className="h-full w-full object-cover" />
+            {selectedPreviewUrl ? (
+              <img src={selectedPreviewUrl} alt={selectedMedia?.altText || initialExperience?.imageAlt || title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center text-[#62685F]">
                 <ImageIcon className="h-6 w-6 opacity-40" aria-hidden="true" />
@@ -222,9 +229,9 @@ export function ExperienceEditorClient({
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setPickerOpen(true)} className={adminSecondaryBtnClass}>
-              {selectedMedia ? "Change Image" : "Choose or Upload"}
+              {selectedPreviewUrl ? "Change Image" : "Choose or Upload"}
             </button>
-            {selectedMedia && (
+            {selectedPreviewUrl && (
               <button type="button" onClick={() => setMediaAssetId(null)} className={adminDangerBtnClass}>
                 Remove
               </button>
@@ -300,7 +307,6 @@ export function ExperienceEditorClient({
                 const r = await setExperienceStatusAction(initialExperience.id, "archived");
                 if (r.ok) {
                   pushToast({ tone: "success", title: "Experience archived" });
-                  router.refresh();
                 } else {
                   pushToast({ tone: "error", title: "Failed", description: r.error });
                 }
@@ -317,7 +323,6 @@ export function ExperienceEditorClient({
                 const r = await setExperienceStatusAction(initialExperience.id, "draft");
                 if (r.ok) {
                   pushToast({ tone: "success", title: "Restored to draft" });
-                  router.refresh();
                 }
               }}
               className={adminSecondaryBtnClass}
@@ -338,7 +343,15 @@ export function ExperienceEditorClient({
           onClose={() => setPickerOpen(false)}
           onAssetUploaded={(a) => setAssets((prev) => [a, ...prev])}
           onSelect={(chosen) => {
-            if (chosen[0]) setMediaAssetId(chosen[0].id);
+            if (chosen[0]) {
+              const pickedAsset = chosen[0];
+              setAssets((prev) =>
+                prev.some((a) => a.id === pickedAsset.id)
+                  ? prev
+                  : [pickedAsset, ...prev]
+              );
+              setMediaAssetId(pickedAsset.id);
+            }
           }}
         />
       )}

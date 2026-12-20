@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Save,
   Send,
@@ -40,9 +40,13 @@ import {
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
-import { MediaPickerModal } from "@/components/admin/ui/MediaPickerModal";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { useUnsavedChanges } from "@/components/admin/ui/useUnsavedChanges";
+
+const MediaPickerModal = dynamic(
+  () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
+  { ssr: false }
+);
 
 type TabId = "general" | "images" | "amenities" | "units" | "seo" | "publishing";
 
@@ -66,7 +70,6 @@ export function RoomEditorClient({
   canPublish,
   canManageUnits,
 }: RoomEditorClientProps) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<TabId>("general");
@@ -142,7 +145,6 @@ export function RoomEditorClient({
     setHasUnpublished(false);
     setIsDirty(false);
     pushToast({ tone: "success", title: "Accommodation published" });
-    router.refresh();
   };
 
   const handleLifecycle = async (action: "archive" | "restore") => {
@@ -164,7 +166,6 @@ export function RoomEditorClient({
       tone: "success",
       title: action === "archive" ? "Accommodation archived" : "Accommodation restored",
     });
-    router.refresh();
   };
 
   const moveImage = (index: number, delta: number) => {
@@ -395,6 +396,8 @@ export function RoomEditorClient({
                   <img
                     src={heroAsset.previewUrl}
                     alt={heroAsset.altText || draft.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -454,6 +457,8 @@ export function RoomEditorClient({
                           <img
                             src={asset.previewUrl}
                             alt={item.altText || asset.altText || ""}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-cover"
                           />
                         ) : null}

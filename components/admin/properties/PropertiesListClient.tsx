@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Building2,
   ExternalLink,
@@ -51,7 +50,6 @@ export function PropertiesListClient({
   canDelete,
   initialStatusFilter = "all",
 }: PropertiesListClientProps) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [search, setSearch] = useState("");
@@ -129,7 +127,6 @@ export function PropertiesListClient({
                 ? "Property unpublished"
                 : "Property deleted",
     });
-    router.refresh();
   };
 
   return (
@@ -229,6 +226,8 @@ export function PropertiesListClient({
                               <img
                                 src={prop.coverUrl}
                                 alt={prop.coverAlt}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-full w-full object-cover"
                               />
                             ) : null}
@@ -385,6 +384,8 @@ export function PropertiesListClient({
                       <img
                         src={prop.coverUrl}
                         alt={prop.coverAlt}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     ) : null}

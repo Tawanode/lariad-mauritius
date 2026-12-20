@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { requireAdminSession } from "@/lib/auth/session";
-import { listAdminMediaAssets, listAdminProperties } from "@/lib/admin/repositories";
+import { listAdminProperties } from "@/lib/admin/repositories";
 import { ExperienceEditorClient } from "@/components/admin/experiences/ExperienceEditorClient";
 import { PermissionDenied } from "@/components/admin/ui/FormPrimitives";
 
@@ -11,15 +11,12 @@ export default async function NewExperiencePage() {
   if (session.profile.role !== "super_admin") {
     return <PermissionDenied title="Only Super Admins can create global experiences" />;
   }
-  const [properties, mediaLibrary] = await Promise.all([
-    listAdminProperties(session),
-    listAdminMediaAssets(session),
-  ]);
+  const properties = await listAdminProperties(session);
   return (
     <ExperienceEditorClient
       mode="create"
       properties={properties}
-      mediaLibrary={mediaLibrary}
+      mediaLibrary={[]}
       isSuperAdmin
     />
   );

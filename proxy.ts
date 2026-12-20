@@ -139,11 +139,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: claimsData, error: claimsError } =
+    await supabase.auth.getClaims();
+  const hasValidSession = !claimsError && Boolean(claimsData?.claims?.sub);
 
-  if (!user && !isPublicAdminRoute) {
+  if (!hasValidSession && !isPublicAdminRoute) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/admin/login";
     loginUrl.searchParams.set("next", `${pathname}${search}`);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -88,6 +88,35 @@ const GROUP_LABELS: Record<NavItem["group"], string> = {
   system: "System Administration",
 };
 
+const PREFETCH_MODULES = new Set<AdminModule>([
+  "dashboard",
+  "reservations",
+  "calendar",
+  "properties",
+  "rooms",
+  "pages",
+]);
+
+const SIDEBAR_STORAGE_KEY = "lv_admin_sidebar_collapsed";
+const SIDEBAR_CHANGE_EVENT = "lv-admin-sidebar-change";
+
+function subscribeSidebarCollapsed(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(SIDEBAR_CHANGE_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(SIDEBAR_CHANGE_EVENT, callback);
+  };
+}
+
+function getSidebarCollapsedSnapshot(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 interface AdminShellProps {
   session: AdminSession;
   children: React.ReactNode;
@@ -97,12 +126,50 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   const pathname = usePathname();
   const { locale, setLocale, t } = useAdminLocale();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const collapsed = useSyncExternalStore(
+    subscribeSidebarCollapsed,
+    getSidebarCollapsedSnapshot,
+    () => false
+  );
+  const [pendingNav, setPendingNav] = useState<{
+    target: string;
+    fromPathname: string;
+  } | null>(null);
   const closeDrawerBtnRef = useRef<HTMLButtonElement>(null);
 
-  const visibleItems = NAV_ITEMS.filter((item) =>
-    canAccessModule(session.profile.role, item.module)
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      window.dispatchEvent(new Event(SIDEBAR_CHANGE_EVENT));
+    } catch {
+      // Ignore storage write errors.
+    }
+  };
+
+  const visibleItems = useMemo(
+    () =>
+      NAV_ITEMS.filter((item) =>
+        canAccessModule(session.profile.role, item.module)
+      ),
+    [session.profile.role]
   );
+
+  const groupedItems = useMemo(() => {
+    const groups: NavItem["group"][] = [
+      "overview",
+      "property",
+      "website",
+      "operations",
+      "system",
+    ];
+    return groups
+      .map((group) => ({
+        group,
+        items: visibleItems.filter((item) => item.group === group),
+      }))
+      .filter((entry) => entry.items.length > 0);
+  }, [visibleItems]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -115,17 +182,24 @@ export default function AdminShell({ session, children }: AdminShellProps) {
   }, [drawerOpen]);
 
   const roleLabel = t.roles[session.profile.role];
-  const groups: NavItem["group"][] = [
-    "overview",
-    "property",
-    "website",
-    "operations",
-    "system",
-  ];
+  const pendingHref =
+    pendingNav &&
+    pendingNav.fromPathname === pathname &&
+    pendingNav.target !== pathname
+      ? pendingNav.target
+      : null;
+  const isNavigating = pendingHref !== null;
 
   const isRouteActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
     return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const handleNavClick = (href: string) => {
+    setDrawerOpen(false);
+    if (href !== pathname) {
+      setPendingNav({ target: href, fromPathname: pathname });
+    }
   };
 
   const renderSidebar = (isCollapsed: boolean) => (
@@ -137,7 +211,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
       >
         <Link
           href="/admin"
-          onClick={() => setDrawerOpen(false)}
+          onClick={() => handleNavClick("/admin")}
           title="L'Escale Vanille Admin"
           className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded min-w-0"
         >
@@ -165,10 +239,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         aria-label="Admin navigation"
         className="flex-1 overflow-y-auto px-2.5 py-4 space-y-4"
       >
-        {groups.map((group) => {
-          const items = visibleItems.filter((item) => item.group === group);
-          if (items.length === 0) return null;
-          return (
+        {groupedItems.map(({ group, items }) => (
             <div key={group} className="space-y-0.5">
               {!isCollapsed && (
                 <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#E6D4B7]/60">
@@ -177,7 +248,12 @@ export default function AdminShell({ session, children }: AdminShellProps) {
               )}
               {items.map((item) => {
                 const Icon = item.icon;
-                const active = item.href ? isRouteActive(item.href) : false;
+                const active = item.href
+                  ? pendingHref
+                    ? pendingHref === item.href
+                    : isRouteActive(item.href)
+                  : false;
+                const isPending = Boolean(item.href && pendingHref === item.href && pendingHref !== pathname);
                 const itemLabel = t.nav[item.module] ?? item.label;
 
                 if (item.href) {
@@ -185,7 +261,8 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                     <Link
                       key={item.module}
                       href={item.href}
-                      onClick={() => setDrawerOpen(false)}
+                      prefetch={PREFETCH_MODULES.has(item.module) ? undefined : false}
+                      onClick={() => handleNavClick(item.href!)}
                       title={isCollapsed ? itemLabel : undefined}
                       aria-current={active ? "page" : undefined}
                       className={`flex items-center rounded-[4px] py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] ${
@@ -194,7 +271,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                         active
                           ? "bg-[#E6D4B7] text-[#263E32]"
                           : "text-[#F8F5EE]/88 hover:bg-[#F8F5EE]/10 hover:text-[#F8F5EE]"
-                      }`}
+                      } ${isPending ? "opacity-90" : ""}`}
                     >
                       <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                       {!isCollapsed && <span className="truncate">{itemLabel}</span>}
@@ -228,8 +305,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
                 );
               })}
             </div>
-          );
-        })}
+        ))}
       </nav>
 
       <div className="p-2.5 border-t border-[#E6D4B7]/15 space-y-1 shrink-0">
@@ -247,7 +323,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         </Link>
         <button
           type="button"
-          onClick={() => setCollapsed((c) => !c)}
+          onClick={toggleCollapsed}
           aria-label={isCollapsed ? t.shell.expandSidebar : t.shell.collapseMenu}
           className={`hidden lg:flex w-full items-center rounded-[4px] py-1.5 text-xs text-[#F8F5EE]/65 hover:bg-[#F8F5EE]/10 hover:text-[#F8F5EE] transition-colors cursor-pointer ${
             isCollapsed ? "justify-center px-2" : "gap-2 px-3"
@@ -296,6 +372,14 @@ export default function AdminShell({ session, children }: AdminShellProps) {
 
         <div className="flex-1 min-w-0 flex flex-col">
           <header className="sticky top-0 z-30 flex h-14 sm:h-16 items-center justify-between gap-4 border-b border-[#E6D4B7]/80 bg-white px-4 sm:px-6">
+            {isNavigating && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-[#E6D4B7]/50"
+              >
+                <div className="h-full w-1/3 bg-[#263E32] animate-pulse" />
+              </div>
+            )}
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"

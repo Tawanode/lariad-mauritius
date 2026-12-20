@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   CalendarRange,
   Download,
@@ -15,11 +14,14 @@ import type { AdminReservationListItem } from "@/lib/admin/reservations-types";
 import { reconcileUnmappedReservationsAction } from "@/app/(admin)/admin/reservations/actions";
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import {
+  Pagination,
   adminInputClass,
   adminPrimaryBtnClass,
   adminSecondaryBtnClass,
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
+
+const RES_PAGE_SIZE = 25;
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { useAdminLocale } from "@/components/admin/AdminLocaleProvider";
 
@@ -123,7 +125,6 @@ export function ReservationsListClient({
   lastSyncStatus,
   credentialsConfigured,
 }: LookupProps) {
-  const router = useRouter();
   const { pushToast } = useToast();
   const { t } = useAdminLocale();
   const [q, setQ] = useState("");
@@ -134,6 +135,7 @@ export function ReservationsListClient({
   const [status, setStatus] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
+  const [page, setPage] = useState(1);
   const [reconciling, setReconciling] = useState(false);
 
   const filteredRooms = useMemo(
@@ -180,6 +182,17 @@ export function ReservationsListClient({
     });
   }, [items, q, propertyId, roomCategoryId, unitId, channel, status, dateFrom, dateTo]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / RES_PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = useMemo(
+    () =>
+      filteredItems.slice(
+        (safePage - 1) * RES_PAGE_SIZE,
+        safePage * RES_PAGE_SIZE
+      ),
+    [filteredItems, safePage]
+  );
+
   const unmappedCount = useMemo(
     () => items.filter((i) => i.mappingStatus === "unmapped").length,
     [items]
@@ -210,7 +223,6 @@ export function ReservationsListClient({
         tone: "success",
         title: `Reconciled ${res.data.reconciledCount} reservation(s)`,
       });
-      router.refresh();
     }
   };
 
@@ -308,7 +320,10 @@ export function ReservationsListClient({
               name="q"
               type="search"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
               placeholder={t.reservations.searchPlaceholder}
               aria-label={t.reservations.aria.search}
               className={`${adminInputClass} pl-9`}
@@ -318,7 +333,10 @@ export function ReservationsListClient({
             id="res-filter-channel"
             name="channel"
             value={channel}
-            onChange={(e) => setChannel(e.target.value)}
+            onChange={(e) => {
+              setChannel(e.target.value);
+              setPage(1);
+            }}
             aria-label={t.reservations.aria.channel}
             className={adminSelectClass}
           >
@@ -334,7 +352,10 @@ export function ReservationsListClient({
             id="res-filter-status"
             name="status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
             aria-label={t.reservations.aria.status}
             className={adminSelectClass}
           >
@@ -356,6 +377,7 @@ export function ReservationsListClient({
               setPropertyId(e.target.value);
               setRoomCategoryId("");
               setUnitId("");
+              setPage(1);
             }}
             aria-label={t.reservations.aria.property}
             className={adminSelectClass}
@@ -374,6 +396,7 @@ export function ReservationsListClient({
             onChange={(e) => {
               setRoomCategoryId(e.target.value);
               setUnitId("");
+              setPage(1);
             }}
             aria-label={t.reservations.aria.room}
             className={adminSelectClass}
@@ -389,7 +412,10 @@ export function ReservationsListClient({
             id="res-filter-unit"
             name="unitId"
             value={unitId}
-            onChange={(e) => setUnitId(e.target.value)}
+            onChange={(e) => {
+              setUnitId(e.target.value);
+              setPage(1);
+            }}
             aria-label={t.reservations.aria.unit}
             className={adminSelectClass}
           >
@@ -405,7 +431,10 @@ export function ReservationsListClient({
             name="dateFrom"
             type="date"
             value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
             aria-label={t.reservations.aria.dateFrom}
             className={adminInputClass}
           />
@@ -452,7 +481,7 @@ export function ReservationsListClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F8F5EE]">
-                {filteredItems.map((item) => {
+                {paginatedItems.map((item) => {
                   const src = SOURCE_LABELS[item.sourceClassification] ?? SOURCE_LABELS.unknown;
                   const st = STATUS_BADGE[item.status] ?? STATUS_BADGE.confirmed;
                   return (
@@ -528,7 +557,7 @@ export function ReservationsListClient({
 
           {/* Mobile / Tablet Card Layout */}
           <ul className="divide-y divide-[#F8F5EE] lg:hidden">
-            {filteredItems.map((item) => {
+            {paginatedItems.map((item) => {
               const src = SOURCE_LABELS[item.sourceClassification] ?? SOURCE_LABELS.unknown;
               const st = STATUS_BADGE[item.status] ?? STATUS_BADGE.confirmed;
               return (
@@ -575,12 +604,21 @@ export function ReservationsListClient({
             })}
           </ul>
 
-          <div className="border-t border-[#F8F5EE] px-4 py-2.5 text-[11px] text-[#62685F] flex justify-between">
+          <div className="border-t border-[#F8F5EE] px-4 py-2.5 text-[11px] text-[#62685F] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span>
-              Showing {filteredItems.length} of {items.length} reservation{items.length === 1 ? "" : "s"}
+              Showing {paginatedItems.length} of {filteredItems.length} matching ({items.length} total)
             </span>
             <span>{t.reservations.readOnlyMirrorFooter}</span>
           </div>
+          {totalPages > 1 && (
+            <div className="border-t border-[#F8F5EE] px-4 pb-3">
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

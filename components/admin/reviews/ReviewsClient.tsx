@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Plus, Star, Pencil, Archive, Send, Save, X } from "lucide-react";
 import type { AdminPropertyListItem } from "@/lib/admin/types";
 import type { AdminReviewRow } from "@/lib/admin/phase3b-types";
@@ -28,7 +27,6 @@ export function ReviewsClient({
   properties: AdminPropertyListItem[];
   canPublish: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [editing, setEditing] = useState<AdminReviewRow | "new" | null>(null);
@@ -98,8 +96,7 @@ export function ReviewsClient({
     }
     pushToast({ tone: "success", title: publishNow ? "Review published" : "Review draft saved" });
     setEditing(null);
-    router.refresh();
-  };
+      };
 
   return (
     <div className="space-y-5">
@@ -218,8 +215,7 @@ export function ReviewsClient({
                       type="button"
                       onClick={async () => {
                         await setReviewStatusAction(r.id, "archived");
-                        router.refresh();
-                      }}
+                                              }}
                       className="p-1.5 text-[#62685F] hover:text-[#9E3A2A] rounded cursor-pointer"
                       title="Archive"
                     >

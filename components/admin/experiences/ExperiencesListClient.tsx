@@ -88,7 +88,7 @@ export function ExperiencesListClient({
             <div key={exp.id} className="overflow-hidden rounded-[6px] border border-[#E6D4B7] bg-white flex flex-col">
               <div className="aspect-[16/9] w-full bg-[#F8F5EE] overflow-hidden">
                 {exp.imageUrl ? (
-                  <img src={exp.imageUrl} alt={exp.imageAlt} className="h-full w-full object-cover" />
+                  <img src={exp.imageUrl} alt={exp.imageAlt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 ) : null}
               </div>
               <div className="p-4 flex-1 flex flex-col justify-between gap-3">

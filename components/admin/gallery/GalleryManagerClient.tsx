@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { ArrowUp, ArrowDown, Plus, Send, EyeOff, Trash2, Eye } from "lucide-react";
 import type { AdminMediaAssetItem, AdminPropertyListItem } from "@/lib/admin/types";
 import type { AdminGalleryCategoryRow, AdminGalleryItemRow } from "@/lib/admin/phase3b-types";
@@ -17,8 +17,12 @@ import {
 import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { TabBar, adminInputClass, adminPrimaryBtnClass, adminSecondaryBtnClass } from "@/components/admin/ui/FormPrimitives";
-import { MediaPickerModal } from "@/components/admin/ui/MediaPickerModal";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+
+const MediaPickerModal = dynamic(
+  () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
+  { ssr: false }
+);
 
 export function GalleryManagerClient({
   initialCategories,
@@ -35,11 +39,15 @@ export function GalleryManagerClient({
   isSuperAdmin: boolean;
   canPublish: boolean;
 }) {
-  const router = useRouter();
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<"items" | "categories">("items");
   const [items, setItems] = useState(initialItems);
+  const [prevInitialItems, setPrevInitialItems] = useState(initialItems);
+  if (prevInitialItems !== initialItems) {
+    setPrevInitialItems(initialItems);
+    setItems(initialItems);
+  }
   const [assets, setAssets] = useState(mediaLibrary);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [newCatName, setNewCatName] = useState("");
@@ -90,7 +98,7 @@ export function GalleryManagerClient({
               <div className="flex items-center gap-3 min-w-0">
                 <div className="h-14 w-20 rounded-[4px] bg-[#F8F5EE] overflow-hidden shrink-0">
                   {item.imageUrl ? (
-                    <img src={item.imageUrl} alt={item.imageAlt} className="h-full w-full object-cover" />
+                    <img src={item.imageUrl} alt={item.imageAlt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   ) : null}
                 </div>
                 <div className="min-w-0">
@@ -170,7 +178,6 @@ export function GalleryManagerClient({
                 else {
                   setNewCatName("");
                   pushToast({ tone: "success", title: "Category created" });
-                  router.refresh();
                 }
               }}
               className="flex gap-2 max-w-md"
@@ -210,7 +217,6 @@ export function GalleryManagerClient({
                           type="button"
                           onClick={async () => {
                             await updateGalleryCategoryAction(c.id, { isVisible: !c.isVisible });
-                            router.refresh();
                           }}
                           className={adminSecondaryBtnClass}
                         >
@@ -237,20 +243,20 @@ export function GalleryManagerClient({
           onClose={() => setPickerOpen(false)}
           onAssetUploaded={(a) => setAssets((prev) => [a, ...prev])}
           onSelect={async (chosen) => {
-            for (let i = 0; i < chosen.length; i++) {
-              const a = chosen[i];
-              await addGalleryItemAction({
-                mediaAssetId: a.id,
-                propertyId: a.propertyId ?? properties[0].id,
-                roomCategoryId: null,
-                galleryCategoryId: initialCategories[0]?.id ?? null,
-                caption: a.caption ?? a.altText ?? null,
-                isFeatured: false,
-                sortOrder: items.length + i,
-              });
-            }
+            await Promise.all(
+              chosen.map((a, i) =>
+                addGalleryItemAction({
+                  mediaAssetId: a.id,
+                  propertyId: a.propertyId ?? properties[0].id,
+                  roomCategoryId: null,
+                  galleryCategoryId: initialCategories[0]?.id ?? null,
+                  caption: a.caption ?? a.altText ?? null,
+                  isFeatured: false,
+                  sortOrder: items.length + i,
+                })
+              )
+            );
             pushToast({ tone: "success", title: `Added ${chosen.length} draft item(s)` });
-            router.refresh();
           }}
         />
       )}

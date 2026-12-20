@@ -278,26 +278,40 @@ export async function reconcileUnmappedReservationsAction(): Promise<
     });
   }
 
-  let reconciledCount = 0;
+  const rowIdsByExt = new Map<string, string[]>();
   for (const row of unmappedRes.data ?? []) {
     const extId = row.external_accommodation_id
       ? String(row.external_accommodation_id)
       : "";
-    const resolved = extId ? mapByExt.get(extId) : undefined;
-    if (!resolved) continue;
-
-    const { error } = await supabase
-      .from("reservations")
-      .update({
-        property_id: resolved.propertyId,
-        room_category_id: resolved.roomCategoryId,
-        bookable_unit_id: resolved.bookableUnitId,
-        mapping_id: resolved.mappingId,
-        mapping_status: "mapped",
-      })
-      .eq("id", row.id);
-    if (!error) reconciledCount += 1;
+    if (!extId || !mapByExt.has(extId)) continue;
+    const list = rowIdsByExt.get(extId) ?? [];
+    list.push(String(row.id));
+    rowIdsByExt.set(extId, list);
   }
+
+  let reconciledCount = 0;
+  const groupResults = await Promise.all(
+    Array.from(rowIdsByExt.entries()).map(async ([extId, ids]) => {
+      const resolved = mapByExt.get(extId)!;
+      let groupCount = 0;
+      for (let i = 0; i < ids.length; i += 100) {
+        const chunk = ids.slice(i, i + 100);
+        const { error } = await supabase
+          .from("reservations")
+          .update({
+            property_id: resolved.propertyId,
+            room_category_id: resolved.roomCategoryId,
+            bookable_unit_id: resolved.bookableUnitId,
+            mapping_id: resolved.mappingId,
+            mapping_status: "mapped",
+          })
+          .in("id", chunk);
+        if (!error) groupCount += chunk.length;
+      }
+      return groupCount;
+    })
+  );
+  reconciledCount = groupResults.reduce((sum, n) => sum + n, 0);
 
   await writeActivityLog({
     actorId: session.userId,

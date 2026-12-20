@@ -8,7 +8,6 @@ import {
 import { buildCmsRenderData } from "@/lib/cms/public-data";
 import { PageEditorClient } from "@/components/admin/pages/PageEditorClient";
 
-export const dynamic = "force-dynamic";
 
 export default async function EditCmsPage({
   params,

@@ -113,7 +113,6 @@ export function BookableUnitForm({
       title: mode === "create" ? "Unit created" : "Unit updated",
     });
     router.push("/admin/units");
-    router.refresh();
   };
 
   return (
