@@ -316,6 +316,8 @@ export function CalendarClient({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <select
+            id="calendar-filter-property"
+            name="propertyId"
             value={propertyId}
             onChange={(e) => {
               setPropertyId(e.target.value);
@@ -333,6 +335,8 @@ export function CalendarClient({
             ))}
           </select>
           <select
+            id="calendar-filter-room"
+            name="roomCategoryId"
             value={roomCategoryId}
             onChange={(e) => {
               setRoomCategoryId(e.target.value);
@@ -349,6 +353,8 @@ export function CalendarClient({
             ))}
           </select>
           <select
+            id="calendar-filter-unit"
+            name="unitId"
             value={unitId}
             onChange={(e) => setUnitId(e.target.value)}
             aria-label="Filter by unit"
@@ -368,6 +374,8 @@ export function CalendarClient({
               ))}
           </select>
           <select
+            id="calendar-filter-channel"
+            name="channel"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
             aria-label="Filter by channel"
@@ -381,6 +389,8 @@ export function CalendarClient({
             <option value="other_channel">Other Channel</option>
           </select>
           <select
+            id="calendar-filter-status"
+            name="status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             aria-label="Filter by status"

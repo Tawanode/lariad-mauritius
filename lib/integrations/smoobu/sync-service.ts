@@ -16,7 +16,8 @@ import {
   type NormalizedSmoobuReservation,
 } from "./reservation-normalizer";
 
-const SYNC_LOCK_TTL_MS = 5 * 60 * 1000;
+const SYNC_LOCK_TTL_SECONDS = 300;
+const STALE_WEBHOOK_MS = 5 * 60 * 1000;
 const MAX_PAGES_PER_RUN = 5;
 const MAX_EVENTS_PER_RUN = 20;
 
@@ -30,6 +31,10 @@ export interface SyncRunSummary {
   recordsCancelled: number;
   unmappedCount: number;
   eventsProcessed: number;
+  staleEventsRecovered: number;
+  importStatus: "idle" | "in_progress" | "completed" | "partial_failure";
+  nextPage: number;
+  totalPages: number | null;
   durationMs: number;
   errorMessage?: string;
 }
@@ -41,36 +46,36 @@ async function getDbClient(useServiceRole: boolean): Promise<SupabaseClient> {
   return createSupabaseServerClient();
 }
 
+/**
+ * Atomic, ownership-aware fencing lock acquired via SECURITY INVOKER RPC.
+ */
 async function acquireSyncLock(
   supabase: SupabaseClient,
   accountId: string
 ): Promise<string | null> {
-  const nowIso = new Date().toISOString();
-  const { data: acct } = await supabase
-    .from("integration_accounts")
-    .select("sync_lock_token,sync_lock_expires_at")
-    .eq("id", accountId)
-    .maybeSingle();
-
-  const existingToken = acct?.sync_lock_token as string | null;
-  const expiresAt = acct?.sync_lock_expires_at as string | null;
-  if (existingToken && expiresAt && new Date(expiresAt).getTime() > Date.now()) {
+  const token = crypto.randomUUID();
+  const { data, error } = await supabase.rpc("acquire_sync_lock", {
+    p_account_id: accountId,
+    p_token: token,
+    p_ttl_seconds: SYNC_LOCK_TTL_SECONDS,
+  });
+  if (error || data !== true) {
     return null;
   }
-
-  const token = crypto.randomUUID();
-  const newExpiry = new Date(Date.now() + SYNC_LOCK_TTL_MS).toISOString();
-  const { error } = await supabase
-    .from("integration_accounts")
-    .update({
-      sync_lock_token: token,
-      sync_lock_expires_at: newExpiry,
-      last_sync_attempted_at: nowIso,
-    })
-    .eq("id", accountId);
-
-  if (error) return null;
   return token;
+}
+
+async function renewSyncLock(
+  supabase: SupabaseClient,
+  accountId: string,
+  token: string
+): Promise<boolean> {
+  const { data, error } = await supabase.rpc("renew_sync_lock", {
+    p_account_id: accountId,
+    p_token: token,
+    p_ttl_seconds: SYNC_LOCK_TTL_SECONDS,
+  });
+  return !error && data === true;
 }
 
 async function releaseSyncLock(
@@ -78,14 +83,10 @@ async function releaseSyncLock(
   accountId: string,
   token: string
 ): Promise<void> {
-  await supabase
-    .from("integration_accounts")
-    .update({
-      sync_lock_token: null,
-      sync_lock_expires_at: null,
-    })
-    .eq("id", accountId)
-    .eq("sync_lock_token", token);
+  await supabase.rpc("release_sync_lock", {
+    p_account_id: accountId,
+    p_token: token,
+  });
 }
 
 interface MappingLookup {
@@ -235,14 +236,51 @@ export async function upsertNormalizedReservation(
 }
 
 /**
- * Fetch-on-notification processor for a single durable webhook event row.
+ * Recovers webhook rows stuck in 'processing' beyond STALE_WEBHOOK_MS (e.g. Worker timeout/crash).
+ */
+async function recoverStaleWebhookEvents(
+  supabase: SupabaseClient,
+  accountId: string
+): Promise<number> {
+  const cutoffIso = new Date(Date.now() - STALE_WEBHOOK_MS).toISOString();
+  const { data: staleRows } = await supabase
+    .from("webhook_events")
+    .select("id,retry_count")
+    .eq("integration_account_id", accountId)
+    .eq("processing_status", "processing")
+    .lt("processing_started_at", cutoffIso)
+    .limit(50);
+
+  let recovered = 0;
+  for (const row of staleRows ?? []) {
+    const retries = Number(row.retry_count ?? 0) + 1;
+    const nextStatus = retries >= 3 ? "failed" : "retry_pending";
+    const { error } = await supabase
+      .from("webhook_events")
+      .update({
+        processing_status: nextStatus,
+        retry_count: retries,
+        next_retry_at: new Date().toISOString(),
+        error_message: "Recovered from stale processing state.",
+      })
+      .eq("id", row.id)
+      .eq("processing_status", "processing");
+    if (!error) recovered += 1;
+  }
+  return recovered;
+}
+
+/**
+ * Fetch-on-notification processor for durable webhook event rows.
  */
 async function processWebhookEventsQueue(
   supabase: SupabaseClient,
   client: SmoobuClient,
   accountId: string,
   mappings: Map<string, MappingLookup>
-): Promise<number> {
+): Promise<{ processedCount: number; staleRecovered: number }> {
+  const staleRecovered = await recoverStaleWebhookEvents(supabase, accountId);
+
   const { data: events } = await supabase
     .from("webhook_events")
     .select("id,action,external_resource_id,retry_count")
@@ -270,7 +308,10 @@ async function processWebhookEventsQueue(
 
     await supabase
       .from("webhook_events")
-      .update({ processing_status: "processing" })
+      .update({
+        processing_status: "processing",
+        processing_started_at: new Date().toISOString(),
+      })
       .eq("id", evt.id);
 
     try {
@@ -318,7 +359,7 @@ async function processWebhookEventsQueue(
     }
   }
 
-  return processedCount;
+  return { processedCount, staleRecovered };
 }
 
 export async function runReservationSync(params: {
@@ -342,31 +383,43 @@ export async function runReservationSync(params: {
       recordsCancelled: 0,
       unmappedCount: 0,
       eventsProcessed: 0,
+      staleEventsRecovered: 0,
+      importStatus: "idle",
+      nextPage: 1,
+      totalPages: null,
       durationMs: Date.now() - startedMs,
     };
   }
 
   const supabase = await getDbClient(Boolean(params.useServiceRole));
 
-  if (params.triggerType === "scheduled") {
-    const { data: acct } = await supabase
-      .from("integration_accounts")
-      .select("sync_enabled")
-      .eq("id", accountId)
-      .maybeSingle();
-    if (!acct?.sync_enabled) {
-      return {
-        status: "skipped",
-        reason: "scheduled_sync_paused",
-        recordsFetched: 0,
-        recordsCreated: 0,
-        recordsUpdated: 0,
-        recordsCancelled: 0,
-        unmappedCount: 0,
-        eventsProcessed: 0,
-        durationMs: Date.now() - startedMs,
-      };
-    }
+  const { data: acctState } = await supabase
+    .from("integration_accounts")
+    .select(
+      "sync_enabled,import_status,import_date_from,import_date_to,import_next_page,import_total_pages,import_processed_count"
+    )
+    .eq("id", accountId)
+    .maybeSingle();
+
+  if (params.triggerType === "scheduled" && !acctState?.sync_enabled) {
+    return {
+      status: "skipped",
+      reason: "scheduled_sync_paused",
+      recordsFetched: 0,
+      recordsCreated: 0,
+      recordsUpdated: 0,
+      recordsCancelled: 0,
+      unmappedCount: 0,
+      eventsProcessed: 0,
+      staleEventsRecovered: 0,
+      importStatus: (acctState?.import_status as SyncRunSummary["importStatus"]) ?? "idle",
+      nextPage: Number(acctState?.import_next_page ?? 1),
+      totalPages:
+        typeof acctState?.import_total_pages === "number"
+          ? acctState.import_total_pages
+          : null,
+      durationMs: Date.now() - startedMs,
+    };
   }
 
   const lockToken = await acquireSyncLock(supabase, accountId);
@@ -380,8 +433,56 @@ export async function runReservationSync(params: {
       recordsCancelled: 0,
       unmappedCount: 0,
       eventsProcessed: 0,
+      staleEventsRecovered: 0,
+      importStatus: (acctState?.import_status as SyncRunSummary["importStatus"]) ?? "idle",
+      nextPage: Number(acctState?.import_next_page ?? 1),
+      totalPages:
+        typeof acctState?.import_total_pages === "number"
+          ? acctState.import_total_pages
+          : null,
       durationMs: Date.now() - startedMs,
     };
+  }
+
+  // Determine whether to start a fresh bounded initial import or resume pending work
+  const storedStatus = String(acctState?.import_status ?? "idle") as SyncRunSummary["importStatus"];
+  const resumingExisting =
+    params.triggerType !== "initial" &&
+    (storedStatus === "in_progress" || storedStatus === "partial_failure");
+
+  const effectiveDateFrom = resumingExisting
+    ? ((acctState?.import_date_from as string | null) ?? undefined)
+    : params.dateFrom;
+  const effectiveDateTo = resumingExisting
+    ? ((acctState?.import_date_to as string | null) ?? undefined)
+    : params.dateTo;
+
+  let page = resumingExisting ? Math.max(1, Number(acctState?.import_next_page ?? 1)) : 1;
+  let totalPages: number | null = resumingExisting
+    ? typeof acctState?.import_total_pages === "number"
+      ? acctState.import_total_pages
+      : null
+    : null;
+  let cumulativeProcessed = resumingExisting
+    ? Number(acctState?.import_processed_count ?? 0)
+    : 0;
+  let importStatus: SyncRunSummary["importStatus"] = "in_progress";
+
+  if (params.triggerType === "initial" || !resumingExisting) {
+    await supabase
+      .from("integration_accounts")
+      .update({
+        import_status: "in_progress",
+        import_date_from: effectiveDateFrom ?? null,
+        import_date_to: effectiveDateTo ?? null,
+        import_next_page: 1,
+        import_total_pages: null,
+        import_processed_count: 0,
+        import_started_at: new Date().toISOString(),
+        import_completed_at: null,
+      })
+      .eq("id", accountId)
+      .eq("sync_lock_token", lockToken);
   }
 
   const { data: runRow } = await supabase
@@ -391,8 +492,8 @@ export async function runReservationSync(params: {
       trigger_type: params.triggerType,
       status: "running",
       triggered_by: params.triggeredBy ?? null,
-      date_from: params.dateFrom ?? null,
-      date_to: params.dateTo ?? null,
+      date_from: effectiveDateFrom ?? null,
+      date_to: effectiveDateTo ?? null,
     })
     .select("id")
     .single();
@@ -404,6 +505,7 @@ export async function runReservationSync(params: {
   let recordsCancelled = 0;
   let unmappedCount = 0;
   let eventsProcessed = 0;
+  let staleEventsRecovered = 0;
   let finalStatus: "succeeded" | "partial" | "failed" = "succeeded";
   let errorMessage: string | undefined;
 
@@ -411,28 +513,33 @@ export async function runReservationSync(params: {
     const client = new SmoobuClient();
     const mappings = await loadActiveMappings(supabase, accountId);
 
-    eventsProcessed = await processWebhookEventsQueue(
+    const queueOutcome = await processWebhookEventsQueue(
       supabase,
       client,
       accountId,
       mappings
     );
+    eventsProcessed = queueOutcome.processedCount;
+    staleEventsRecovered = queueOutcome.staleRecovered;
 
-    let page = 1;
-    let totalPages = 1;
-    while (page <= totalPages && page <= MAX_PAGES_PER_RUN) {
+    let pagesProcessedThisRun = 0;
+    let resolvedTotalPages = totalPages ?? 1;
+
+    while (page <= resolvedTotalPages && pagesProcessedThisRun < MAX_PAGES_PER_RUN) {
       const res = await client.listReservations({
         page,
         pageSize: 50,
-        arrivalFrom: params.dateFrom,
-        arrivalTo: params.dateTo,
+        arrivalFrom: effectiveDateFrom,
+        arrivalTo: effectiveDateTo,
         showCancellation: true,
         excludeBlocked: false,
         includePriceElements: true,
       });
 
-      totalPages = res.pageCount;
+      resolvedTotalPages = Math.max(1, res.pageCount);
+      totalPages = resolvedTotalPages;
       recordsFetched += res.bookings.length;
+      cumulativeProcessed += res.bookings.length;
 
       for (const raw of res.bookings) {
         const normalized = normalizeSmoobuReservation(raw);
@@ -454,25 +561,62 @@ export async function runReservationSync(params: {
           unmappedCount += 1;
         }
       }
+
       page += 1;
+      pagesProcessedThisRun += 1;
+
+      // Checkpoint progress after every page & renew fencing lease
+      await supabase
+        .from("integration_accounts")
+        .update({
+          import_next_page: page,
+          import_total_pages: totalPages,
+          import_processed_count: cumulativeProcessed,
+        })
+        .eq("id", accountId)
+        .eq("sync_lock_token", lockToken);
+
+      if (page <= resolvedTotalPages && pagesProcessedThisRun < MAX_PAGES_PER_RUN) {
+        const stillOwner = await renewSyncLock(supabase, accountId, lockToken);
+        if (!stillOwner) {
+          finalStatus = "partial";
+          importStatus = "partial_failure";
+          errorMessage = "Sync lock lease lost before import completed.";
+          break;
+        }
+      }
     }
 
-    if (page <= totalPages) {
+    const morePagesRemaining = page <= resolvedTotalPages;
+    if (errorMessage) {
       finalStatus = "partial";
+      importStatus = "partial_failure";
+    } else if (morePagesRemaining) {
+      finalStatus = "partial";
+      importStatus = "in_progress";
+    } else {
+      importStatus = "completed";
     }
 
     const nowIso = new Date().toISOString();
     await supabase
       .from("integration_accounts")
       .update({
+        import_status: importStatus,
+        import_next_page: morePagesRemaining ? page : 1,
+        import_total_pages: totalPages,
+        import_processed_count: cumulativeProcessed,
+        ...(importStatus === "completed" ? { import_completed_at: nowIso } : {}),
         last_sync_at: nowIso,
         last_sync_succeeded_at: nowIso,
         last_sync_status: finalStatus,
-        last_error: null,
+        last_error: errorMessage ?? null,
       })
-      .eq("id", accountId);
+      .eq("id", accountId)
+      .eq("sync_lock_token", lockToken);
   } catch (err) {
     finalStatus = "failed";
+    importStatus = "partial_failure";
     errorMessage =
       err instanceof SmoobuApiError
         ? err.message
@@ -482,11 +626,16 @@ export async function runReservationSync(params: {
     await supabase
       .from("integration_accounts")
       .update({
+        import_status: "partial_failure",
+        import_next_page: page,
+        import_total_pages: totalPages,
+        import_processed_count: cumulativeProcessed,
         last_sync_failed_at: new Date().toISOString(),
         last_sync_status: "failed",
         last_error: errorMessage,
       })
-      .eq("id", accountId);
+      .eq("id", accountId)
+      .eq("sync_lock_token", lockToken);
   } finally {
     const durationMs = Date.now() - startedMs;
     if (runId) {
@@ -517,6 +666,10 @@ export async function runReservationSync(params: {
     recordsCancelled,
     unmappedCount,
     eventsProcessed,
+    staleEventsRecovered,
+    importStatus,
+    nextPage: page,
+    totalPages,
     durationMs: Date.now() - startedMs,
     errorMessage,
   };

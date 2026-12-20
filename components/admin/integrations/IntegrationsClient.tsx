@@ -13,10 +13,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import type { AdminIntegrationsDashboardData } from "@/lib/admin/integrations-types";
-import type {
-  AdminSyncRunItem,
-  AdminWebhookEventItem,
-} from "@/lib/admin/reservations-types";
+import type { AdminSyncMonitoringData } from "@/lib/admin/reservations-types";
 import type { BookingComConnectionStatus } from "@/lib/integrations/smoobu/types";
 import type { BookingMode } from "@/types/database";
 import {
@@ -80,11 +77,7 @@ export function IntegrationsClient({
   syncMonitoring,
 }: {
   data: AdminIntegrationsDashboardData;
-  syncMonitoring: {
-    syncEnabled: boolean;
-    runs: AdminSyncRunItem[];
-    webhookEvents: AdminWebhookEventItem[];
-  };
+  syncMonitoring: AdminSyncMonitoringData;
 }) {
   const router = useRouter();
   const { pushToast } = useToast();
@@ -636,6 +629,78 @@ export function IntegrationsClient({
       {/* Tab 4: Sync & Webhooks */}
       {tab === "sync" && (
         <div className="space-y-5">
+          {/* Phase 6A Operational Health Badges */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Import Progress
+              </p>
+              <p className="text-sm font-semibold text-[#232923] capitalize">
+                {syncMonitoring.importStatus.replace(/_/g, " ")}
+              </p>
+              <p className="text-[11px] text-[#62685F]">
+                {syncMonitoring.importStatus === "in_progress" ||
+                syncMonitoring.importStatus === "partial_failure"
+                  ? `Page ${syncMonitoring.importNextPage}${
+                      syncMonitoring.importTotalPages
+                        ? ` of ${syncMonitoring.importTotalPages}`
+                        : ""
+                    } (${syncMonitoring.importProcessedCount} processed)`
+                  : `${syncMonitoring.importProcessedCount} processed`}
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Pending Webhooks
+              </p>
+              <p className="text-xl font-semibold text-[#232923] tabular-nums">
+                {syncMonitoring.pendingWebhookCount}
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Failed Webhooks
+              </p>
+              <p
+                className={`text-xl font-semibold tabular-nums ${
+                  syncMonitoring.failedWebhookCount > 0 ? "text-[#9E3A2A]" : "text-[#232923]"
+                }`}
+              >
+                {syncMonitoring.failedWebhookCount}
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Last Sync Attempt
+              </p>
+              <p className="text-xs font-medium text-[#232923]">
+                {syncMonitoring.lastSyncAttemptedAt
+                  ? new Date(syncMonitoring.lastSyncAttemptedAt).toLocaleString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "Never"}
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-[#62685F]">
+                Last Sync Succeeded
+              </p>
+              <p className="text-xs font-medium text-[#263E32]">
+                {syncMonitoring.lastSyncSucceededAt
+                  ? new Date(syncMonitoring.lastSyncSucceededAt).toLocaleString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : "Never"}
+              </p>
+            </div>
+          </div>
+
           <FormSection
             title="Reservation Synchronization Controls"
             description="Smoobu remains the operational source of truth. Manual and scheduled sync runs mirror reservations read-only while preserving internal staff notes."

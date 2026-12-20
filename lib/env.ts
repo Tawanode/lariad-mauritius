@@ -97,6 +97,18 @@ export function getCronSecret(): string | null {
   return secret;
 }
 
+export function getAppEnv(): "development" | "staging" | "production" {
+  const explicit = process.env.APP_ENV?.trim().toLowerCase();
+  if (explicit === "staging") return "staging";
+  if (explicit === "production") return "production";
+  if (explicit === "development") return "development";
+  return process.env.NODE_ENV === "production" ? "production" : "development";
+}
+
+export function isStagingEnv(): boolean {
+  return getAppEnv() === "staging";
+}
+
 export function getPreviewSecret(): string | null {
   if (typeof window !== "undefined") return null;
   const secret = process.env.PREVIEW_SECRET?.trim();

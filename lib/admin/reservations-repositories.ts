@@ -12,8 +12,7 @@ import type {
   AdminReservationDetail,
   AdminReservationListItem,
   AdminReservationMetrics,
-  AdminSyncRunItem,
-  AdminWebhookEventItem,
+  AdminSyncMonitoringData,
 } from "./reservations-types";
 
 type AnyRow = Record<string, unknown>;
@@ -236,16 +235,14 @@ export async function getAdminReservationDetail(
   };
 }
 
-export async function listSyncMonitoringData(): Promise<{
-  syncEnabled: boolean;
-  runs: AdminSyncRunItem[];
-  webhookEvents: AdminWebhookEventItem[];
-}> {
+export async function listSyncMonitoringData(): Promise<AdminSyncMonitoringData> {
   const supabase = await createSupabaseServerClient();
-  const [acctRes, runsRes, evtRes] = await Promise.all([
+  const [acctRes, runsRes, evtRes, pendingRes, failedRes] = await Promise.all([
     supabase
       .from("integration_accounts")
-      .select("sync_enabled")
+      .select(
+        "sync_enabled,import_status,import_next_page,import_total_pages,import_processed_count,import_date_from,import_date_to,last_sync_attempted_at,last_sync_succeeded_at,last_sync_failed_at"
+      )
       .eq("id", DEFAULT_SMOOBU_ACCOUNT_ID)
       .maybeSingle(),
     supabase
@@ -262,10 +259,41 @@ export async function listSyncMonitoringData(): Promise<{
       )
       .order("received_at", { ascending: false })
       .limit(25),
+    supabase
+      .from("webhook_events")
+      .select("id", { count: "exact", head: true })
+      .in("processing_status", ["received", "pending", "processing", "retry_pending"]),
+    supabase
+      .from("webhook_events")
+      .select("id", { count: "exact", head: true })
+      .eq("processing_status", "failed"),
   ]);
 
+  const acct = acctRes.data as unknown as AnyRow | null;
+  const rawImportStatus = String(acct?.import_status ?? "idle");
+  const importStatus: AdminSyncMonitoringData["importStatus"] =
+    rawImportStatus === "in_progress" ||
+    rawImportStatus === "completed" ||
+    rawImportStatus === "partial_failure"
+      ? rawImportStatus
+      : "idle";
+
   return {
-    syncEnabled: Boolean(acctRes.data?.sync_enabled),
+    syncEnabled: Boolean(acct?.sync_enabled),
+    importStatus,
+    importNextPage: Math.max(1, Number(acct?.import_next_page ?? 1)),
+    importTotalPages:
+      typeof acct?.import_total_pages === "number"
+        ? acct.import_total_pages
+        : null,
+    importProcessedCount: Number(acct?.import_processed_count ?? 0),
+    importDateFrom: (acct?.import_date_from as string | null) ?? null,
+    importDateTo: (acct?.import_date_to as string | null) ?? null,
+    lastSyncAttemptedAt: (acct?.last_sync_attempted_at as string | null) ?? null,
+    lastSyncSucceededAt: (acct?.last_sync_succeeded_at as string | null) ?? null,
+    lastSyncFailedAt: (acct?.last_sync_failed_at as string | null) ?? null,
+    pendingWebhookCount: pendingRes.count ?? 0,
+    failedWebhookCount: failedRes.count ?? 0,
     runs: ((runsRes.data ?? []) as unknown as AnyRow[]).map((r) => ({
       id: String(r.id),
       triggerType: String(r.trigger_type),

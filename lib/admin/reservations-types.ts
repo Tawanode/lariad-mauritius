@@ -85,6 +85,23 @@ export interface AdminWebhookEventItem {
   processedAt: string | null;
 }
 
+export interface AdminSyncMonitoringData {
+  syncEnabled: boolean;
+  importStatus: "idle" | "in_progress" | "completed" | "partial_failure";
+  importNextPage: number;
+  importTotalPages: number | null;
+  importProcessedCount: number;
+  importDateFrom: string | null;
+  importDateTo: string | null;
+  lastSyncAttemptedAt: string | null;
+  lastSyncSucceededAt: string | null;
+  lastSyncFailedAt: string | null;
+  pendingWebhookCount: number;
+  failedWebhookCount: number;
+  runs: AdminSyncRunItem[];
+  webhookEvents: AdminWebhookEventItem[];
+}
+
 export interface AdminReservationMetrics {
   todayTahiti: string;
   totalActiveCount: number;

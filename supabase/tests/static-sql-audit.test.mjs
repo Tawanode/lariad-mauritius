@@ -228,4 +228,30 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.match(combined, /create\s+policy\s+reservations_manage_super/i);
     assert.match(combined, /create\s+policy\s+reservation_notes_update_ops/i);
   });
+
+  it("enforces Phase 6A resumable import columns, stale webhook recovery index, and SECURITY INVOKER fencing lock RPCs", () => {
+    const p6aPath = path.join(
+      MIGRATIONS_DIR,
+      "20261220001900_phase6a_resumable_sync_atomic_locks_and_recovery.sql"
+    );
+    const p6aSql = fs.readFileSync(p6aPath, "utf8");
+
+    assert.match(p6aSql, /add\s+column\s+if\s+not\s+exists\s+import_status\s+text/i);
+    assert.match(p6aSql, /add\s+column\s+if\s+not\s+exists\s+import_next_page\s+integer/i);
+    assert.match(p6aSql, /add\s+column\s+if\s+not\s+exists\s+import_processed_count\s+integer/i);
+    assert.match(p6aSql, /add\s+column\s+if\s+not\s+exists\s+processing_started_at\s+timestamptz/i);
+    assert.match(p6aSql, /idx_webhook_events_stale_processing/i);
+
+    assert.equal(
+      /security\s+definer/i.test(p6aSql),
+      false,
+      "Phase 6A lock RPCs must stay SECURITY INVOKER"
+    );
+    assert.match(p6aSql, /create\s+or\s+replace\s+function\s+public\.acquire_sync_lock/i);
+    assert.match(p6aSql, /create\s+or\s+replace\s+function\s+public\.renew_sync_lock/i);
+    assert.match(p6aSql, /create\s+or\s+replace\s+function\s+public\.release_sync_lock/i);
+    assert.match(p6aSql, /revoke\s+all\s+on\s+function\s+public\.acquire_sync_lock\(uuid,\s*text,\s*integer\)\s+from\s+public,\s*anon/i);
+    assert.match(p6aSql, /revoke\s+all\s+on\s+function\s+public\.renew_sync_lock\(uuid,\s*text,\s*integer\)\s+from\s+public,\s*anon/i);
+    assert.match(p6aSql, /revoke\s+all\s+on\s+function\s+public\.release_sync_lock\(uuid,\s*text\)\s+from\s+public,\s*anon/i);
+  });
 });

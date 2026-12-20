@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { isSupabaseConfigured, getSupabasePublicEnv } from "@/lib/env";
+import { isSupabaseConfigured, getSupabasePublicEnv, isStagingEnv } from "@/lib/env";
 
 const PUBLIC_ADMIN_PATHS = new Set([
   "/admin/login",
@@ -16,9 +16,17 @@ function applyPrivateHeaders(response: NextResponse) {
   return response;
 }
 
+function applyStagingNoIndex(response: NextResponse) {
+  if (isStagingEnv()) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  }
+  return response;
+}
+
 /**
  * Next.js 16 `proxy.ts` — Cloudflare Workers compatible (Web APIs only).
  * Refreshes Supabase SSR auth cookies and guards `/admin/*` routes.
+ * Enforces `X-Robots-Tag: noindex, nofollow` across all routes on staging.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -31,7 +39,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!pathname.startsWith("/admin")) {
-    return NextResponse.next({ request });
+    return applyStagingNoIndex(NextResponse.next({ request }));
   }
 
   const isPublicAdminRoute = PUBLIC_ADMIN_PATHS.has(pathname);
@@ -83,5 +91,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/:path*"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|images/).*)"],
 };

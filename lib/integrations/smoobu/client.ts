@@ -36,6 +36,21 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function parseRetryAfterMs(headerValue: string | null): number | null {
+  if (!headerValue) return null;
+  const trimmed = headerValue.trim();
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.min(5000, Math.round(seconds * 1000));
+  }
+  const dateMs = Date.parse(trimmed);
+  if (!Number.isNaN(dateMs)) {
+    const delta = dateMs - Date.now();
+    if (delta >= 0) return Math.min(5000, delta);
+  }
+  return null;
+}
+
 function validateReadPath(path: string): string {
   if (!path.startsWith("/api/") || path.includes("..") || path.includes("://")) {
     throw new SmoobuApiError(
@@ -82,6 +97,7 @@ export class SmoobuClient {
     let lastError: SmoobuApiError | null = null;
 
     for (let attempt = 0; attempt <= this.maxRetries; attempt += 1) {
+      let retryAfterDelayMs: number | null = null;
       const signed = await createSignedSmoobuHeaders({
         method: "GET",
         path: safePath,
@@ -124,6 +140,7 @@ export class SmoobuClient {
         }
 
         if (response.status === 429) {
+          retryAfterDelayMs = parseRetryAfterMs(response.headers.get("retry-after"));
           lastError = new SmoobuApiError(
             "rate_limited",
             "Smoobu API rate limit reached (429 Too Many Requests).",
@@ -174,7 +191,8 @@ export class SmoobuClient {
 
       if (attempt < this.maxRetries) {
         const jitter = Math.floor(Math.random() * 60);
-        await sleep(this.baseBackoffMs * Math.pow(2, attempt) + jitter);
+        const backoff = retryAfterDelayMs ?? this.baseBackoffMs * Math.pow(2, attempt) + jitter;
+        await sleep(backoff);
       }
     }
 
