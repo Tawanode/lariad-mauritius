@@ -74,6 +74,16 @@ export default async function PublicLayout({
       : {}),
   };
 
+  const isBookingEnabled = Boolean(
+    primaryProperty &&
+      primaryProperty.bookingMode !== "enquiry_only" &&
+      (primaryProperty.smoobuBookingUrl || primaryProperty.smoobuEmbedUrl)
+  );
+  const bookingHref = isBookingEnabled ? "/booking" : "/contact#enquiry-form";
+  const bookingLabel = isBookingEnabled
+    ? primaryProperty?.bookingCtaLabel?.trim() || "Book Your Stay"
+    : "Enquire Now";
+
   return (
     <>
       <script
@@ -85,6 +95,8 @@ export default async function PublicLayout({
           navLinks={navigation.header}
           propertyAddress={fullAddress}
           brandName={brand.brandName}
+          bookingHref={bookingHref}
+          bookingLabel={bookingLabel}
         />
         <main className="flex-grow flex flex-col">{children}</main>
         <Footer
@@ -92,8 +104,14 @@ export default async function PublicLayout({
           legalLinks={navigation.footerLegal}
           brand={brand}
           primaryProperty={primaryProperty}
+          bookingHref={bookingHref}
+          bookingLabel={bookingLabel}
         />
-        <FloatingCTA />
+        <FloatingCTA
+          bookingHref={bookingHref}
+          bookingLabel={bookingLabel}
+          phone={primaryProperty?.phone ?? undefined}
+        />
       </SmoothScroll>
     </>
   );

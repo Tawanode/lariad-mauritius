@@ -74,10 +74,14 @@ export function buildStaticPrimaryProperty(): PublicPropertyCard {
     maxAdults: 4,
     maxChildren: 3,
     bedConfiguration: r.bedConfig,
+    categoryLabel: r.size,
+    bedroomCount: 1,
+    bathroomCount: 1,
     sizeSqm: null,
     shortDescription: r.description,
     fullDescription: r.description,
     bookingUrlOverride: null,
+    verifiedSmoobuApartmentId: null,
     sortOrder: idx + 1,
     heroImage: {
       id: `static-img-${r.id}`,
@@ -124,6 +128,8 @@ export function buildStaticPrimaryProperty(): PublicPropertyCard {
     checkOutPolicy: propertyDetails.checkOut,
     bookingMode: "enquiry_only",
     smoobuBookingUrl: null,
+    bookingCtaLabel: "Enquire Now",
+    enquiryFallbackEnabled: true,
     heroImage: {
       id: "static-hero",
       url: siteSeoDefaults.ogImage,

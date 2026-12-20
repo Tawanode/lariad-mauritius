@@ -29,6 +29,8 @@ interface FooterProps {
   legalLinks?: PublicNavigationItem[];
   brand?: PublicBrandSettings;
   primaryProperty?: PublicPropertyCard | null;
+  bookingHref?: string;
+  bookingLabel?: string;
 }
 
 export default function Footer({
@@ -36,6 +38,8 @@ export default function Footer({
   legalLinks,
   brand,
   primaryProperty,
+  bookingHref = "/booking",
+  bookingLabel = "Book Your Stay",
 }: FooterProps = {}) {
   const resolvedExplore =
     exploreLinks && exploreLinks.length > 0 ? exploreLinks : DEFAULT_EXPLORE_LINKS;
@@ -166,10 +170,10 @@ export default function Footer({
             </p>
             <div className="flex flex-col gap-3 pt-1">
               <Link
-                href="/contact#enquiry-form"
+                href={bookingHref}
                 className="w-full inline-flex items-center justify-center bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] rounded-[4px] py-3 px-5 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
               >
-                Enquire Now
+                {bookingLabel}
               </Link>
               <Link
                 href="/contact"

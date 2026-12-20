@@ -66,8 +66,14 @@ export function resolvePublicMediaUrl(
   return null;
 }
 
+const APPROVED_SMOOBU_BOOKING_HOSTS = new Set([
+  "booking.smoobu.com",
+  "login.smoobu.com",
+]);
+
 /**
- * Validates that an external Smoobu booking link uses HTTPS.
+ * Validates that an external Smoobu booking link uses HTTPS and belongs
+ * strictly to an approved Smoobu origin (no credentials, javascript:, or arbitrary hosts).
  */
 export function sanitizeExternalBookingUrl(
   url: string | null | undefined
@@ -78,6 +84,32 @@ export function sanitizeExternalBookingUrl(
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== "https:") return null;
+    if (parsed.username || parsed.password) return null;
+    if (!APPROVED_SMOOBU_BOOKING_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds an apartment-specific Smoobu booking URL from a verified property-level
+ * Smoobu booking engine URL and an active external Smoobu accommodation ID.
+ */
+export function buildSmoobuApartmentBookingUrl(
+  baseBookingUrl: string | null | undefined,
+  externalApartmentId: string | null | undefined
+): string | null {
+  const safeBase = sanitizeExternalBookingUrl(baseBookingUrl);
+  const aptId = externalApartmentId?.trim();
+  if (!safeBase || !aptId || !/^[0-9A-Za-z_-]{1,64}$/.test(aptId)) {
+    return null;
+  }
+  try {
+    const parsed = new URL(safeBase);
+    parsed.searchParams.set("apartmentId", aptId);
     return parsed.toString();
   } catch {
     return null;
@@ -87,7 +119,12 @@ export function sanitizeExternalBookingUrl(
 /**
  * Resolves the safe public CTA target for a property or room based on `bookingMode`.
  * - `smoobu_embed` routes to the internal `/booking` page with context params.
- * - `smoobu_link` routes directly to the verified HTTPS booking URL (or `/booking` fallback).
+ * - `smoobu_link`:
+ *   - Room-level CTA: uses explicit `roomBookingUrlOverride` (approved Smoobu host)
+ *     OR auto-generated URL from `smoobuBookingUrl` + `verifiedSmoobuApartmentId`.
+ *     If a room has NO verified Smoobu mapping or override, it safely falls back to
+ *     `enquiry_only` so unmapped future rooms never advertise false instant booking.
+ *   - Property-level CTA: routes directly to the verified HTTPS Smoobu URL.
  * - `enquiry_only` routes to `/contact?property=...&room=...#enquiry-form`.
  */
 export function resolveBookingCtaTarget(input: {
@@ -96,7 +133,9 @@ export function resolveBookingCtaTarget(input: {
   roomSlug?: string | null;
   smoobuBookingUrl?: string | null;
   roomBookingUrlOverride?: string | null;
+  verifiedSmoobuApartmentId?: string | null;
   smoobuEmbedUrl?: string | null;
+  bookingCtaLabel?: string | null;
 }): { href: string; isExternal: boolean; label: string } {
   const contextParams = new URLSearchParams();
   contextParams.set("property", input.propertySlug);
@@ -111,20 +150,42 @@ export function resolveBookingCtaTarget(input: {
       return {
         href: `/booking?${contextParams.toString()}`,
         isExternal: false,
-        label: input.roomSlug ? "Check Availability & Book" : "Book Direct",
+        label: input.roomSlug
+          ? "Check Availability"
+          : input.bookingCtaLabel?.trim() || "Book Your Stay",
       };
     }
   }
 
   if (input.bookingMode === "smoobu_link" || input.bookingMode === "smoobu_embed") {
-    const safeUrl =
-      sanitizeExternalBookingUrl(input.roomBookingUrlOverride) ??
-      sanitizeExternalBookingUrl(input.smoobuBookingUrl);
-    if (safeUrl) {
+    if (input.roomSlug) {
+      const safeRoomUrl =
+        sanitizeExternalBookingUrl(input.roomBookingUrlOverride) ??
+        buildSmoobuApartmentBookingUrl(
+          input.smoobuBookingUrl,
+          input.verifiedSmoobuApartmentId
+        );
+      if (safeRoomUrl) {
+        return {
+          href: safeRoomUrl,
+          isExternal: true,
+          label: "Check Availability",
+        };
+      }
+      // Unmapped future room -> honest enquiry-only fallback
       return {
-        href: safeUrl,
+        href: enquiryHref,
+        isExternal: false,
+        label: "Enquire About This Apartment",
+      };
+    }
+
+    const safePropertyUrl = sanitizeExternalBookingUrl(input.smoobuBookingUrl);
+    if (safePropertyUrl) {
+      return {
+        href: safePropertyUrl,
         isExternal: true,
-        label: input.roomSlug ? "Check Availability & Book" : "Book Direct",
+        label: input.bookingCtaLabel?.trim() || "Book Your Stay",
       };
     }
   }
@@ -132,6 +193,6 @@ export function resolveBookingCtaTarget(input: {
   return {
     href: enquiryHref,
     isExternal: false,
-    label: input.roomSlug ? "Enquire About This Room" : "Enquire About Your Stay",
+    label: input.roomSlug ? "Enquire About This Apartment" : "Enquire About Your Stay",
   };
 }

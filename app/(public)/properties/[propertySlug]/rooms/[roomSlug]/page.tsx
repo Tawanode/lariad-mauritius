@@ -287,8 +287,9 @@ export default async function RoomDetailPage({
                   roomSlug={room.slug}
                   bookingMode={property.bookingMode}
                   smoobuBookingUrl={property.smoobuBookingUrl}
+                  smoobuEmbedUrl={property.smoobuEmbedUrl}
                   roomBookingUrlOverride={room.bookingUrlOverride}
-                  label="Enquire About This Room"
+                  verifiedSmoobuApartmentId={room.verifiedSmoobuApartmentId}
                   className="w-full"
                 />
                 <p className="font-button text-xs text-[#62685F] leading-[1.6] text-center">

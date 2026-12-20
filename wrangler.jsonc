@@ -19,8 +19,11 @@
   ],
   "observability": {
     "enabled": true,
+    "logs": {
+      "invocation_logs": false
+    },
     "traces": {
-      "enabled": true
+      "enabled": false
     }
   },
   // Prepared for Phase 5 Smoobu scheduled reconciliation (safely no-ops until configured)

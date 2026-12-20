@@ -155,6 +155,8 @@ export default function PropertiesDirectory({
                 propertySlug={property.slug}
                 bookingMode={property.bookingMode}
                 smoobuBookingUrl={property.smoobuBookingUrl}
+                smoobuEmbedUrl={property.smoobuEmbedUrl}
+                bookingCtaLabel={property.bookingCtaLabel}
                 variant="outline-dark"
                 className="bg-transparent"
               />
@@ -293,7 +295,8 @@ export default function PropertiesDirectory({
                     propertySlug={property.slug}
                     bookingMode={property.bookingMode}
                     smoobuBookingUrl={property.smoobuBookingUrl}
-                    label="Enquire Now"
+                    smoobuEmbedUrl={property.smoobuEmbedUrl}
+                    bookingCtaLabel={property.bookingCtaLabel}
                     variant="outline-dark"
                     className="px-5 py-3 text-xs"
                   />

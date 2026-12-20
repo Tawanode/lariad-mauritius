@@ -83,11 +83,15 @@ export default function Navbar({
   navLinks,
   propertyAddress = "2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia",
   brandName = "L'Escale Vanille",
+  bookingHref = "/booking",
+  bookingLabel = "Book Your Stay",
 }: {
   variant?: NavbarVariant;
   navLinks?: NavbarLinkItem[];
   propertyAddress?: string;
   brandName?: string;
+  bookingHref?: string;
+  bookingLabel?: string;
 } = {}) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
@@ -287,7 +291,7 @@ export default function Navbar({
         {/* Right: Desktop CTA Button */}
         <div className="hidden lg:flex items-center justify-self-end shrink-0">
           <Link
-            href="/contact#enquiry-form"
+            href={bookingHref}
             className={cn(
               "inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-[3px] px-4 py-2 text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2",
               isLight
@@ -295,7 +299,7 @@ export default function Navbar({
                 : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
             )}
           >
-            Enquire Now
+            {bookingLabel}
           </Link>
         </div>
 
@@ -389,7 +393,7 @@ export default function Navbar({
                 )}
               >
                 <Link
-                  href="/contact#enquiry-form"
+                  href={bookingHref}
                   onClick={() => setIsMobileMenuOpen(false)}
                   className={cn(
                     "w-full inline-flex items-center justify-center rounded-[3px] py-3 font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
@@ -398,7 +402,7 @@ export default function Navbar({
                       : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
                   )}
                 >
-                  Enquire Now
+                  {bookingLabel}
                 </Link>
                 <div
                   className={cn(

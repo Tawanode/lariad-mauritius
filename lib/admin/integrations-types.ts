@@ -53,6 +53,15 @@ export interface AdminAccommodationMapping {
   updatedAt: string;
 }
 
+export interface AdminRoomBookingLinkConfig {
+  roomCategoryId: string;
+  name: string;
+  slug: string;
+  bookingUrlOverride: string | null;
+  mappedExternalId: string | null;
+  autoBookingUrl: string | null;
+}
+
 export interface AdminPropertyBookingConfig {
   id: string;
   name: string;
@@ -61,9 +70,12 @@ export interface AdminPropertyBookingConfig {
   bookingMode: BookingMode;
   smoobuBookingUrl: string | null;
   smoobuEmbedUrl: string | null;
+  bookingCtaLabel: string | null;
+  enquiryFallbackEnabled: boolean;
   bookingVerifiedAt: string | null;
   mappedUnitCount: number;
   activeUnitCount: number;
+  roomLinks: AdminRoomBookingLinkConfig[];
 }
 
 export interface AdminIntegrationsDashboardData {

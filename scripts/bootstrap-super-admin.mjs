@@ -45,9 +45,21 @@ async function main() {
     return;
   }
 
+  const siteUrlRaw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  let redirectTo;
+  if (siteUrlRaw) {
+    try {
+      const origin = new URL(siteUrlRaw).origin;
+      redirectTo = `${origin}/admin/auth/callback?next=/admin/reset-password`;
+    } catch {
+      throw new Error("NEXT_PUBLIC_SITE_URL is not a valid URL.");
+    }
+  }
+
   const { data: inviteData, error: inviteError } =
     await supabase.auth.admin.inviteUserByEmail(adminEmail, {
       data: { display_name: fullName },
+      ...(redirectTo ? { redirectTo } : {}),
     });
 
   if (inviteError || !inviteData.user) {

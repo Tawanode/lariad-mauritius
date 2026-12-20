@@ -6,7 +6,15 @@ import { useState } from "react";
 import { Phone } from "lucide-react";
 import { propertyDetails } from "@/data/content";
 
-export default function FloatingCTA() {
+export default function FloatingCTA({
+  bookingHref = "/booking",
+  bookingLabel = "Book Your Stay",
+  phone,
+}: {
+  bookingHref?: string;
+  bookingLabel?: string;
+  phone?: string;
+} = {}) {
   const { scrollY } = useScroll();
   const [isVisible, setIsVisible] = useState(false);
 
@@ -17,6 +25,9 @@ export default function FloatingCTA() {
       setIsVisible(false);
     }
   });
+
+  const displayPhone = phone ?? propertyDetails.phone;
+  const telHref = `tel:${displayPhone.replace(/[^\d+]/g, "")}`;
 
   return (
     <>
@@ -31,16 +42,16 @@ export default function FloatingCTA() {
         transition={{ duration: 0.3 }}
       >
         <Link
-          href="/contact#enquiry-form"
+          href={bookingHref}
           className="flex-1 inline-flex items-center justify-center bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] shadow-xl rounded-full py-3.5 px-6 text-sm font-button font-semibold uppercase tracking-[0.12em] transition-colors"
         >
-          Enquire Now
+          {bookingLabel}
         </Link>
         <a
-          href={`tel:${propertyDetails.phoneRaw}`}
+          href={telHref}
           className="w-12 h-12 bg-palm-green text-white rounded-full flex items-center justify-center shadow-xl hover:bg-palm-green/90 transition-colors shrink-0"
-          title={`Call ${propertyDetails.phone}`}
-          aria-label={`Call ${propertyDetails.phone}`}
+          title={`Call ${displayPhone}`}
+          aria-label={`Call ${displayPhone}`}
         >
           <Phone className="w-5 h-5" />
         </a>

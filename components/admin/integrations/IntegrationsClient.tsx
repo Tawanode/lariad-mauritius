@@ -22,6 +22,7 @@ import {
   testSmoobuConnectionAction,
   updateBookingComStatusAction,
   updatePropertyBookingConfigAction,
+  updateRoomBookingUrlAction,
   upsertAccommodationMappingAction,
 } from "@/app/(admin)/admin/integrations/actions";
 import {
@@ -110,19 +111,43 @@ export function IntegrationsClient({
   const [bookingDrafts, setBookingDrafts] = useState<
     Record<
       string,
-      { mode: BookingMode; hostedUrl: string; embedUrl: string }
+      {
+        mode: BookingMode;
+        hostedUrl: string;
+        embedUrl: string;
+        ctaLabel: string;
+        enquiryFallbackEnabled: boolean;
+      }
     >
   >(() => {
     const out: Record<
       string,
-      { mode: BookingMode; hostedUrl: string; embedUrl: string }
+      {
+        mode: BookingMode;
+        hostedUrl: string;
+        embedUrl: string;
+        ctaLabel: string;
+        enquiryFallbackEnabled: boolean;
+      }
     > = {};
     for (const cfg of data.bookingConfigs) {
       out[cfg.id] = {
         mode: cfg.bookingMode,
         hostedUrl: cfg.smoobuBookingUrl ?? "",
         embedUrl: cfg.smoobuEmbedUrl ?? "",
+        ctaLabel: cfg.bookingCtaLabel ?? "Book Your Stay",
+        enquiryFallbackEnabled: cfg.enquiryFallbackEnabled,
       };
+    }
+    return out;
+  });
+
+  const [roomLinkDrafts, setRoomLinkDrafts] = useState<Record<string, string>>(() => {
+    const out: Record<string, string> = {};
+    for (const cfg of data.bookingConfigs) {
+      for (const r of cfg.roomLinks) {
+        out[r.roomCategoryId] = r.bookingUrlOverride ?? "";
+      }
     }
     return out;
   });
@@ -531,6 +556,8 @@ export function IntegrationsClient({
               mode: cfg.bookingMode,
               hostedUrl: cfg.smoobuBookingUrl ?? "",
               embedUrl: cfg.smoobuEmbedUrl ?? "",
+              ctaLabel: cfg.bookingCtaLabel ?? "Book Your Stay",
+              enquiryFallbackEnabled: cfg.enquiryFallbackEnabled,
             };
             return (
               <FormSection
@@ -571,7 +598,7 @@ export function IntegrationsClient({
                     <input
                       id={`bu-${cfg.id}`}
                       value={draft.hostedUrl}
-                      placeholder="https://login.smoobu.com/..."
+                      placeholder="https://booking.smoobu.com/..."
                       onChange={(e) =>
                         setBookingDrafts((prev) => ({
                           ...prev,
@@ -596,6 +623,37 @@ export function IntegrationsClient({
                     />
                   </FormField>
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center pt-1">
+                  <FormField label="Primary Booking CTA Label" htmlFor={`bl-${cfg.id}`}>
+                    <input
+                      id={`bl-${cfg.id}`}
+                      value={draft.ctaLabel}
+                      maxLength={40}
+                      placeholder="Book Your Stay"
+                      onChange={(e) =>
+                        setBookingDrafts((prev) => ({
+                          ...prev,
+                          [cfg.id]: { ...draft, ctaLabel: e.target.value },
+                        }))
+                      }
+                      className={adminInputClass}
+                    />
+                  </FormField>
+                  <label className="inline-flex items-center gap-2.5 text-sm text-[#232923] pt-5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={draft.enquiryFallbackEnabled}
+                      onChange={(e) =>
+                        setBookingDrafts((prev) => ({
+                          ...prev,
+                          [cfg.id]: { ...draft, enquiryFallbackEnabled: e.target.checked },
+                        }))
+                      }
+                      className="h-4 w-4 rounded border-[#D9CEB8] text-[#263E32] focus:ring-[#263E32]"
+                    />
+                    <span>Show WhatsApp &amp; direct enquiry fallback</span>
+                  </label>
+                </div>
                 <div className="flex justify-end">
                   <button
                     type="button"
@@ -607,6 +665,8 @@ export function IntegrationsClient({
                         bookingMode: draft.mode,
                         smoobuBookingUrl: draft.hostedUrl || undefined,
                         smoobuEmbedUrl: draft.embedUrl || undefined,
+                        bookingCtaLabel: draft.ctaLabel || undefined,
+                        enquiryFallbackEnabled: draft.enquiryFallbackEnabled,
                       });
                       setBusy(null);
                       if (!res.ok) {
@@ -621,6 +681,95 @@ export function IntegrationsClient({
                     Save Booking Config
                   </button>
                 </div>
+
+                {/* Accommodation-Specific Booking Links */}
+                {cfg.roomLinks.length > 0 ? (
+                  <div className="border-t border-[#E6D4B7] pt-5 space-y-3">
+                    <div className="space-y-0.5">
+                      <h4 className="text-sm font-semibold text-[#232923]">
+                        Accommodation-Specific Booking Links
+                      </h4>
+                      <p className="text-xs text-[#62685F]">
+                        Only HTTPS URLs on booking.smoobu.com or login.smoobu.com are accepted. Unmapped rooms automatically fall back to Enquiry Only.
+                      </p>
+                    </div>
+                    <div className="space-y-3">
+                      {cfg.roomLinks.map((rl) => {
+                        const roomVal = roomLinkDrafts[rl.roomCategoryId] ?? "";
+                        return (
+                          <div
+                            key={rl.roomCategoryId}
+                            className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end rounded-[6px] border border-[#E6D4B7]/75 bg-[#F8F5EE]/55 p-3.5"
+                          >
+                            <div className="lg:col-span-4 space-y-1">
+                              <p className="text-sm font-medium text-[#232923]">{rl.name}</p>
+                              <p className="text-[11px] text-[#62685F]">
+                                {rl.mappedExternalId ? (
+                                  <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#263E32]/10 px-2 py-0.5 text-[#263E32] font-medium">
+                                    Smoobu ID {rl.mappedExternalId}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#B87D3B]/15 px-2 py-0.5 text-[#6B4214] font-medium">
+                                    Unmapped — Enquiry Only
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <div className="lg:col-span-6">
+                              <FormField
+                                label="Override Booking URL (optional)"
+                                htmlFor={`rl-${rl.roomCategoryId}`}
+                              >
+                                <input
+                                  id={`rl-${rl.roomCategoryId}`}
+                                  value={roomVal}
+                                  placeholder={rl.autoBookingUrl ?? "Leave blank to use mapped Smoobu URL"}
+                                  onChange={(e) =>
+                                    setRoomLinkDrafts((prev) => ({
+                                      ...prev,
+                                      [rl.roomCategoryId]: e.target.value,
+                                    }))
+                                  }
+                                  className={adminInputClass}
+                                />
+                              </FormField>
+                            </div>
+                            <div className="lg:col-span-2 flex justify-end">
+                              <button
+                                type="button"
+                                disabled={busy !== null}
+                                onClick={async () => {
+                                  setBusy(`rl-${rl.roomCategoryId}`);
+                                  const res = await updateRoomBookingUrlAction({
+                                    roomCategoryId: rl.roomCategoryId,
+                                    bookingUrlOverride: roomVal || undefined,
+                                  });
+                                  setBusy(null);
+                                  if (!res.ok) {
+                                    pushToast({
+                                      tone: "error",
+                                      title: "Invalid URL",
+                                      description: res.error,
+                                    });
+                                  } else {
+                                    pushToast({
+                                      tone: "success",
+                                      title: `Saved link for ${rl.name}`,
+                                    });
+                                    router.refresh();
+                                  }
+                                }}
+                                className={adminSecondaryBtnClass}
+                              >
+                                Save Link
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </FormSection>
             );
           })}

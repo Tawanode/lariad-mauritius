@@ -12,6 +12,7 @@ interface RoomBookingButtonProps {
   bookingMode?: BookingMode;
   smoobuBookingUrl?: string | null;
   roomBookingUrlOverride?: string | null;
+  verifiedSmoobuApartmentId?: string | null;
   variant?: "primary" | "vanilla" | "outline-light" | "outline-dark";
   className?: string;
 }
@@ -45,6 +46,7 @@ export default function RoomBookingButton({
   bookingMode = "enquiry_only",
   smoobuBookingUrl,
   roomBookingUrlOverride,
+  verifiedSmoobuApartmentId,
   variant = "primary",
   className,
 }: RoomBookingButtonProps) {
@@ -67,6 +69,7 @@ export default function RoomBookingButton({
       roomSlug: roomSlug ?? null,
       smoobuBookingUrl,
       roomBookingUrlOverride,
+      verifiedSmoobuApartmentId,
     });
     if (target.isExternal) {
       return (

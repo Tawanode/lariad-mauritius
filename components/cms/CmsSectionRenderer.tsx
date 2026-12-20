@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import {
   ArrowDown,
   ArrowRight,
@@ -566,6 +567,28 @@ export function CmsSectionRenderer({
                       </span>
                     ) : null}
                   </div>
+                  {primaryProp && !isPreview ? (
+                    <div className="flex flex-wrap items-center gap-3 pt-3">
+                      <PropertyBookingCTA
+                        propertySlug={primaryProp.slug}
+                        roomSlug={activeRoom.slug}
+                        bookingMode={primaryProp.bookingMode}
+                        smoobuBookingUrl={primaryProp.smoobuBookingUrl}
+                        smoobuEmbedUrl={primaryProp.smoobuEmbedUrl}
+                        roomBookingUrlOverride={activeRoom.bookingUrlOverride}
+                        verifiedSmoobuApartmentId={activeRoom.verifiedSmoobuApartmentId}
+                        bookingCtaLabel={primaryProp.bookingCtaLabel}
+                      />
+                      {primaryProp.enquiryFallbackEnabled ? (
+                        <Link
+                          href={`/contact?property=${encodeURIComponent(primaryProp.slug)}&room=${encodeURIComponent(activeRoom.slug)}#enquiry-form`}
+                          className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-6 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
+                        >
+                          Send Enquiry
+                        </Link>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
                 {activeRoom.heroImage ? (
                   <div className="lg:col-span-6">
@@ -661,15 +684,26 @@ export function CmsSectionRenderer({
                       <div className="flex flex-wrap items-center gap-4 pt-1">
                         {isPreview ? (
                           <span className="inline-flex items-center justify-center bg-[#263E32] text-[#F8F5EE] rounded-[4px] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em]">
-                            Enquire Now
+                            Check Availability
                           </span>
                         ) : (
                           <>
+                            <PropertyBookingCTA
+                              propertySlug={propSlug}
+                              roomSlug={room.slug}
+                              bookingMode={primaryProp?.bookingMode ?? "enquiry_only"}
+                              smoobuBookingUrl={primaryProp?.smoobuBookingUrl}
+                              smoobuEmbedUrl={primaryProp?.smoobuEmbedUrl}
+                              roomBookingUrlOverride={room.bookingUrlOverride}
+                              verifiedSmoobuApartmentId={room.verifiedSmoobuApartmentId}
+                              bookingCtaLabel={primaryProp?.bookingCtaLabel}
+                              className="px-6 py-3 text-xs"
+                            />
                             <Link
-                              href={`/contact?room=${room.slug}#enquiry-form`}
-                              className="inline-flex items-center justify-center bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] rounded-[4px] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors"
+                              href={`/contact?property=${encodeURIComponent(propSlug)}&room=${encodeURIComponent(room.slug)}#enquiry-form`}
+                              className="font-button text-xs font-medium uppercase tracking-[0.12em] text-[#62685F] hover:text-[#263E32] underline underline-offset-4"
                             >
-                              Enquire Now
+                              Enquire
                             </Link>
                             <Link
                               href={roomHref}
@@ -742,21 +776,26 @@ export function CmsSectionRenderer({
                       <div className="mt-auto pt-4 flex flex-wrap gap-3">
                         {isPreview ? (
                           <span className="inline-flex items-center justify-center rounded-[4px] bg-[#263E32] px-5 py-2.5 text-xs font-button font-semibold uppercase tracking-[0.12em] text-[#F8F5EE]">
-                            View Details
+                            Check Availability
                           </span>
                         ) : (
                           <>
+                            <PropertyBookingCTA
+                              propertySlug={propSlug}
+                              roomSlug={room.slug}
+                              bookingMode={primaryProp?.bookingMode ?? "enquiry_only"}
+                              smoobuBookingUrl={primaryProp?.smoobuBookingUrl}
+                              smoobuEmbedUrl={primaryProp?.smoobuEmbedUrl}
+                              roomBookingUrlOverride={room.bookingUrlOverride}
+                              verifiedSmoobuApartmentId={room.verifiedSmoobuApartmentId}
+                              bookingCtaLabel={primaryProp?.bookingCtaLabel}
+                              className="px-5 py-2.5 text-xs"
+                            />
                             <Link
                               href={`/properties/${propSlug}/rooms/${room.slug}`}
-                              className="inline-flex items-center justify-center rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-5 py-2.5 text-xs font-button font-semibold uppercase tracking-[0.12em] text-[#F8F5EE]"
-                            >
-                              View Details
-                            </Link>
-                            <Link
-                              href={`/contact?room=${room.slug}#enquiry-form`}
                               className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-5 py-2.5 text-xs font-button font-semibold uppercase tracking-[0.12em] text-[#263E32]"
                             >
-                              Enquire
+                              View Details
                             </Link>
                           </>
                         )}

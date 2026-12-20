@@ -4,17 +4,21 @@ import { ChevronRight } from "lucide-react";
 import { getPublishedProperties } from "@/lib/repositories";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
-  sanitizeSmoobuBookingUrl,
-  sanitizeSmoobuEmbedUrl,
-} from "@/lib/integrations/smoobu/config";
-import { BookingEngineClient } from "@/components/booking/BookingEngineClient";
+  buildSmoobuApartmentBookingUrl,
+  sanitizeExternalBookingUrl,
+} from "@/lib/media/resolve";
+import { sanitizeSmoobuEmbedUrl } from "@/lib/integrations/smoobu/config";
+import {
+  BookingEngineClient,
+  type BookingRoomCardData,
+} from "@/components/booking/BookingEngineClient";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = buildPageMetadata({
   title: "Book Your Stay | L'Escale Vanille, Tahiti",
   description:
-    "Check availability via our official booking partner or send a direct reservation enquiry for L'Escale Vanille in Fa'a'ā, Tahiti.",
+    "Check live availability and XPF pricing for Vanira Iti and Vanira Nui through our official Smoobu booking engine, or contact L'Escale Vanille directly.",
   canonicalPath: "/booking",
 });
 
@@ -38,11 +42,44 @@ export default async function BookingPage({
       ? selectedProperty.rooms.find((r) => r.slug === roomSlugParam) ?? null
       : null;
 
-  const hostedBookingUrl = sanitizeSmoobuBookingUrl(
-    selectedRoom?.bookingUrlOverride ?? selectedProperty?.smoobuBookingUrl
+  const effectiveMode = selectedProperty?.bookingMode ?? "enquiry_only";
+  const hostedBookingUrl = sanitizeExternalBookingUrl(
+    selectedProperty?.smoobuBookingUrl
   );
   const embedUrl = sanitizeSmoobuEmbedUrl(selectedProperty?.smoobuEmbedUrl);
-  const effectiveMode = selectedProperty?.bookingMode ?? "enquiry_only";
+  const enquiryFallbackEnabled = selectedProperty?.enquiryFallbackEnabled ?? true;
+
+  const roomCards: BookingRoomCardData[] = (selectedProperty?.rooms ?? []).map(
+    (room) => {
+      const verifiedUrl =
+        effectiveMode === "smoobu_link"
+          ? sanitizeExternalBookingUrl(room.bookingUrlOverride) ??
+            buildSmoobuApartmentBookingUrl(
+              hostedBookingUrl,
+              room.verifiedSmoobuApartmentId
+            )
+          : null;
+
+      return {
+        id: room.id,
+        slug: room.slug,
+        name: room.name,
+        categoryLabel: room.categoryLabel,
+        maxGuests: room.maxGuests,
+        bedroomCount: room.bedroomCount,
+        bathroomCount: room.bathroomCount,
+        bedConfiguration: room.bedConfiguration,
+        shortDescription: room.shortDescription,
+        detailHref: `/properties/${selectedProperty?.slug ?? "lescale-vanille"}/rooms/${room.slug}`,
+        verifiedBookingUrl: verifiedUrl,
+        isHighlighted: selectedRoom?.slug === room.slug,
+      };
+    }
+  );
+
+  const locationEyebrow = selectedProperty?.city
+    ? `${selectedProperty.city.toUpperCase()} · FRENCH POLYNESIA`
+    : "DIRECT RESERVATIONS";
 
   return (
     <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">
@@ -68,17 +105,17 @@ export default async function BookingPage({
 
           <div className="max-w-[780px] mx-auto text-center">
             <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
-              {selectedProperty?.city
-                ? `${selectedProperty.city.toUpperCase()} · FRENCH POLYNESIA`
-                : "DIRECT RESERVATIONS"}
+              {locationEyebrow}
             </p>
             <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
-              {selectedRoom ? `Book ${selectedRoom.name}` : "Book Your Stay"}
+              Book Your Stay
             </h1>
             <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.7] max-w-2xl mx-auto">
-              {selectedProperty
-                ? `Plan your independent stay at ${selectedProperty.name} with verified availability or a direct enquiry.`
-                : "Send a direct reservation enquiry to confirm availability and arrival arrangements."}
+              {selectedProperty && effectiveMode !== "enquiry_only" && hostedBookingUrl
+                ? `Choose your apartment at ${selectedProperty.name} to check live availability and verified ${selectedProperty.currency} rates on our official Smoobu booking page.`
+                : selectedProperty
+                  ? `Select an apartment at ${selectedProperty.name} to enquire directly with our team about dates and availability.`
+                  : "Send a direct reservation enquiry to confirm availability and arrival arrangements."}
             </p>
           </div>
         </div>
@@ -88,16 +125,23 @@ export default async function BookingPage({
         <BookingEngineClient
           propertyName={selectedProperty?.name ?? "L'Escale Vanille"}
           propertySlug={selectedProperty?.slug ?? "lescale-vanille"}
-          roomName={selectedRoom?.name ?? null}
-          roomSlug={selectedRoom?.slug ?? null}
+          currency={selectedProperty?.currency ?? "XPF"}
+          selectedRoomSlug={selectedRoom?.slug ?? null}
+          rooms={roomCards}
           bookingMode={effectiveMode}
           hostedBookingUrl={hostedBookingUrl}
           embedUrl={embedUrl}
+          enquiryFallbackEnabled={enquiryFallbackEnabled}
           phone={selectedProperty?.phone ?? "+689 89 73 55 76"}
           whatsAppUrl={
             selectedProperty?.whatsAppUrl ??
             "https://wa.me/68989735576?text=Hello%2C%20I%20would%20like%20to%20enquire%20about%20a%20stay%20at%20L'Escale%20Vanille."
           }
+          properties={properties.map((p) => ({
+            slug: p.slug,
+            name: p.name,
+            isActive: p.slug === selectedProperty?.slug,
+          }))}
         />
       </section>
     </div>

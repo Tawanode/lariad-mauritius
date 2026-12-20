@@ -6,6 +6,7 @@ import {
   DEFAULT_SMOOBU_ACCOUNT_ID,
   getSmoobuCredentials,
 } from "@/lib/integrations/smoobu/config";
+import { buildSmoobuApartmentBookingUrl } from "@/lib/media/resolve";
 import type {
   BookingComConnectionStatus,
   SmoobuConnectionStatus,
@@ -50,13 +51,13 @@ export async function getAdminIntegrationsDashboardData(): Promise<AdminIntegrat
       supabase
         .from("properties")
         .select(
-          "id,name,slug,status,booking_mode,smoobu_booking_url,smoobu_embed_url,booking_verified_at"
+          "id,name,slug,status,booking_mode,smoobu_booking_url,smoobu_embed_url,booking_cta_label,enquiry_fallback_enabled,booking_verified_at"
         )
         .order("is_primary", { ascending: false })
         .order("name", { ascending: true }),
       supabase
         .from("room_categories")
-        .select("id,property_id,name")
+        .select("id,property_id,name,slug,booking_url_override")
         .order("sort_order", { ascending: true }),
       supabase
         .from("bookable_units")
@@ -98,6 +99,11 @@ export async function getAdminIntegrationsDashboardData(): Promise<AdminIntegrat
     bookingMode: (p.booking_mode as BookingMode) ?? "enquiry_only",
     smoobuBookingUrl: (p.smoobu_booking_url as string | null) ?? null,
     smoobuEmbedUrl: (p.smoobu_embed_url as string | null) ?? null,
+    bookingCtaLabel: (p.booking_cta_label as string | null) ?? null,
+    enquiryFallbackEnabled:
+      typeof p.enquiry_fallback_enabled === "boolean"
+        ? p.enquiry_fallback_enabled
+        : true,
     bookingVerifiedAt: (p.booking_verified_at as string | null) ?? null,
   }));
   const propById = new Map(props.map((p) => [p.id, p]));
@@ -106,6 +112,8 @@ export async function getAdminIntegrationsDashboardData(): Promise<AdminIntegrat
     id: String(r.id),
     propertyId: String(r.property_id),
     name: String(r.name),
+    slug: String(r.slug ?? ""),
+    bookingUrlOverride: (r.booking_url_override as string | null) ?? null,
   }));
   const roomById = new Map(rooms.map((r) => [r.id, r]));
 
@@ -173,6 +181,7 @@ export async function getAdminIntegrationsDashboardData(): Promise<AdminIntegrat
   const bookingConfigs: AdminPropertyBookingConfig[] = props.map((p) => {
     const pUnits = units.filter((u) => u.propertyId === p.id && u.isActive);
     const pMapped = activeMappings.filter((m) => m.propertyId === p.id);
+    const pRooms = rooms.filter((r) => r.propertyId === p.id);
     return {
       id: p.id,
       name: p.name,
@@ -181,9 +190,25 @@ export async function getAdminIntegrationsDashboardData(): Promise<AdminIntegrat
       bookingMode: p.bookingMode,
       smoobuBookingUrl: p.smoobuBookingUrl,
       smoobuEmbedUrl: p.smoobuEmbedUrl,
+      bookingCtaLabel: p.bookingCtaLabel,
+      enquiryFallbackEnabled: p.enquiryFallbackEnabled,
       bookingVerifiedAt: p.bookingVerifiedAt,
       mappedUnitCount: pMapped.length,
       activeUnitCount: pUnits.length,
+      roomLinks: pRooms.map((r) => {
+        const match = pMapped.find((m) => m.roomCategoryId === r.id);
+        const mappedExternalId = match?.externalAccommodationId ?? null;
+        return {
+          roomCategoryId: r.id,
+          name: r.name,
+          slug: r.slug,
+          bookingUrlOverride: r.bookingUrlOverride,
+          mappedExternalId,
+          autoBookingUrl: mappedExternalId
+            ? buildSmoobuApartmentBookingUrl(p.smoobuBookingUrl, mappedExternalId)
+            : null,
+        };
+      }),
     };
   });
 
@@ -195,7 +220,7 @@ export async function getAdminIntegrationsDashboardData(): Promise<AdminIntegrat
     discovered,
     mappings,
     properties: props.map((p) => ({ id: p.id, name: p.name, status: p.status })),
-    rooms,
+    rooms: rooms.map((r) => ({ id: r.id, propertyId: r.propertyId, name: r.name })),
     units,
     bookingConfigs,
     stats: {

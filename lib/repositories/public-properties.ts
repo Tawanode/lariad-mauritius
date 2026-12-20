@@ -142,6 +142,11 @@ function mapPropertyRow(
     bookingMode: (p.booking_mode as BookingMode) ?? "enquiry_only",
     smoobuBookingUrl: (p.smoobu_booking_url as string | null) ?? null,
     smoobuEmbedUrl: (p.smoobu_embed_url as string | null) ?? null,
+    bookingCtaLabel: (p.booking_cta_label as string | null) ?? null,
+    enquiryFallbackEnabled:
+      typeof p.enquiry_fallback_enabled === "boolean"
+        ? p.enquiry_fallback_enabled
+        : true,
     heroImage: heroMedia,
     ogImage: ogMedia,
     phone,
@@ -152,11 +157,36 @@ function mapPropertyRow(
   };
 }
 
+async function fetchRoomSmoobuMappingsMap(
+  supabase: ReturnType<typeof createSupabasePublicClient>
+): Promise<Map<string, string>> {
+  try {
+    const { data, error } = await supabase.rpc("get_public_room_smoobu_mappings");
+    if (error || !Array.isArray(data)) return new Map();
+    const map = new Map<string, string>();
+    for (const row of data as Array<{
+      room_category_id?: unknown;
+      external_accommodation_id?: unknown;
+    }>) {
+      if (row.room_category_id && row.external_accommodation_id) {
+        map.set(
+          String(row.room_category_id),
+          String(row.external_accommodation_id).trim()
+        );
+      }
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
 function mapRoomRow(
   r: AnyRow,
   propertySlug: string,
   mediaById: Map<string, AnyRow>,
-  amenities: PublicAmenityItem[]
+  amenities: PublicAmenityItem[],
+  verifiedSmoobuApartmentId: string | null = null
 ): PublicRoomSummary {
   const hero = r.hero_media_id
     ? toMediaItem(mediaById.get(String(r.hero_media_id)))
@@ -171,10 +201,24 @@ function mapRoomRow(
     maxAdults: typeof r.max_adults === "number" ? r.max_adults : null,
     maxChildren: typeof r.max_children === "number" ? r.max_children : null,
     bedConfiguration: (r.bed_configuration as string | null) ?? null,
+    categoryLabel: (r.category_label as string | null) ?? null,
+    bedroomCount:
+      typeof r.bedroom_count === "number"
+        ? r.bedroom_count
+        : r.bedroom_count != null
+          ? Number(r.bedroom_count)
+          : null,
+    bathroomCount:
+      typeof r.bathroom_count === "number"
+        ? r.bathroom_count
+        : r.bathroom_count != null
+          ? Number(r.bathroom_count)
+          : null,
     sizeSqm: typeof r.size_sqm === "number" ? Number(r.size_sqm) : null,
     shortDescription: (r.short_description as string | null) ?? null,
     fullDescription: (r.full_description as string | null) ?? null,
     bookingUrlOverride: (r.booking_url_override as string | null) ?? null,
+    verifiedSmoobuApartmentId,
     sortOrder: Number(r.sort_order ?? 0),
     heroImage: hero,
     amenities,
@@ -256,7 +300,7 @@ export const getPublishedProperties = cache(async function getPublishedPropertie
     if (r.hero_media_id) mediaIds.add(String(r.hero_media_id));
   }
 
-  const [mediaRes, roomAmRes] = await Promise.all([
+  const [mediaRes, roomAmRes, smoobuMappings] = await Promise.all([
     mediaIds.size > 0
       ? supabase
           .from("media_assets")
@@ -271,6 +315,7 @@ export const getPublishedProperties = cache(async function getPublishedPropertie
           .in("room_category_id", roomIds)
           .order("sort_order", { ascending: true })
       : Promise.resolve({ data: [] as AnyRow[] }),
+    fetchRoomSmoobuMappingsMap(supabase),
   ]);
 
   const mediaById = new Map<string, AnyRow>(
@@ -321,7 +366,8 @@ export const getPublishedProperties = cache(async function getPublishedPropertie
         r,
         String(parentProp.slug),
         mediaById,
-        mapAmenityJoin(roomAmByRoom.get(String(r.id)) ?? [], amenitiesById)
+        mapAmenityJoin(roomAmByRoom.get(String(r.id)) ?? [], amenitiesById),
+        smoobuMappings.get(String(r.id)) ?? null
       )
     );
     roomsByProp.set(pid, list);
@@ -534,12 +580,14 @@ export async function getPublishedPropertyBySlug(
     roomAmByRoom.set(rid, list);
   }
 
+  const smoobuMappings = await fetchRoomSmoobuMappingsMap(supabase);
   const rooms: PublicRoomSummary[] = roomRows.map((r) =>
     mapRoomRow(
       r,
       propertySlug,
       mediaById,
-      mapAmenityJoin(roomAmByRoom.get(String(r.id)) ?? [], amenitiesById)
+      mapAmenityJoin(roomAmByRoom.get(String(r.id)) ?? [], amenitiesById),
+      smoobuMappings.get(String(r.id)) ?? null
     )
   );
 

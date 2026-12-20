@@ -70,6 +70,8 @@ export default function PropertyDetailView({
               propertySlug={property.slug}
               bookingMode={property.bookingMode}
               smoobuBookingUrl={property.smoobuBookingUrl}
+              smoobuEmbedUrl={property.smoobuEmbedUrl}
+              bookingCtaLabel={property.bookingCtaLabel}
               variant="vanilla"
             />
             {property.rooms.length > 0 ? (
@@ -230,8 +232,9 @@ export default function PropertyDetailView({
                         roomSlug={room.slug}
                         bookingMode={property.bookingMode}
                         smoobuBookingUrl={property.smoobuBookingUrl}
+                        smoobuEmbedUrl={property.smoobuEmbedUrl}
                         roomBookingUrlOverride={room.bookingUrlOverride}
-                        label="Enquire Now"
+                        verifiedSmoobuApartmentId={room.verifiedSmoobuApartmentId}
                         variant="outline-dark"
                         className="px-5 py-3 text-xs"
                       />
@@ -468,6 +471,8 @@ export default function PropertyDetailView({
               propertySlug={property.slug}
               bookingMode={property.bookingMode}
               smoobuBookingUrl={property.smoobuBookingUrl}
+              smoobuEmbedUrl={property.smoobuEmbedUrl}
+              bookingCtaLabel={property.bookingCtaLabel}
               variant="vanilla"
             />
             {property.phone ? (

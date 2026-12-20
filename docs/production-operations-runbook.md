@@ -78,7 +78,9 @@ Never place secret values in `wrangler.jsonc`, `NEXT_PUBLIC_*`, Git commits, or 
 
 The database currently holds **zero** permanent `admin_users` rows after QA cleanup.
 
-1. Confirm the property owner's real email address with the client.
+**Confirmed Owner Administrator Email:** `info@hotu-vanilla.pf` *(do NOT run bootstrap/invite until client approves and SMTP + Redirect URLs are active).*
+
+1. Confirm the property owner can receive emails at `info@hotu-vanilla.pf`.
 2. In **Supabase Auth → URL Configuration**, add Site URL and Redirect URLs for:
    - Local: `http://localhost:3000/admin/auth/callback`, `http://localhost:8787/admin/auth/callback`
    - Staging: `https://lescale-vanille-tahiti-staging.workers.dev/admin/auth/callback`
@@ -86,11 +88,12 @@ The database currently holds **zero** permanent `admin_users` rows after QA clea
    - Also allow `/admin/reset-password` for each origin.
 3. Configure custom **SMTP** in **Supabase Auth → Settings → SMTP** so invitations and password resets deliver reliably (no Worker-side SMTP credentials needed).
 4. Disable public sign-ups in Supabase Auth (already enforced application-side: no public registration route exists; only invited rows in `public.admin_users` can enter `/admin`).
-5. Run the idempotent one-time bootstrap script locally (never hardcode credentials):
+5. Run the idempotent one-time bootstrap script locally (never hardcode credentials; `redirectTo` is automatically set when `NEXT_PUBLIC_SITE_URL` is supplied):
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=https://kfuqmoqljviicexcfmvj.supabase.co \
+   NEXT_PUBLIC_SITE_URL=https://<APPROVED_ORIGIN> \
    SUPABASE_SECRET_KEY=<secret> \
-   INITIAL_SUPER_ADMIN_EMAIL=<confirmed-owner-email> \
+   INITIAL_SUPER_ADMIN_EMAIL=info@hotu-vanilla.pf \
    INITIAL_SUPER_ADMIN_NAME="Property Owner" \
    npm run admin:bootstrap
    ```
@@ -122,7 +125,8 @@ Supabase Security Advisor reports **0 errors** and exactly **8 intentional `WARN
 
 - **Zero public guest PII:** Public routes and `anon` database role have `REVOKE ALL` on `reservations`, `reservation_notes`, `sync_runs`, `webhook_events`, `enquiries`, `admin_users`, and `activity_logs`.
 - **Log/error redaction:** `sanitizeAuditMetadata()` strips `password`, `secret`, `token`, `api_key`, `authorization`, `cookie`, `email`, `phone`, `guest_name`, and `raw_payload`.
-- **Minimal webhook envelopes:** `POST /api/webhooks/smoobu` stores only `{ action, user, resourceId, externalUpdatedAt }` — never raw guest payloads.
+- **Minimal webhook envelopes:** `POST /api/webhooks/smoobu/[token]` stores only `{ action, user, resourceId, externalUpdatedAt }` — never raw guest payloads, and `webhook-handler.ts` never logs `request.url`, `pathname`, or `pathToken`.
+- **Cloudflare observability secret protection:** `wrangler.jsonc` sets `observability.logs.invocation_logs = false` and `observability.traces.enabled = false` so Cloudflare automatic request logs/traces never record raw `/api/webhooks/smoobu/<SMOOBU_WEBHOOK_SECRET>` paths. Keep invocation logs/traces disabled whenever path-token webhooks are active.
 - **CSV export safety:** `/api/admin/reservations/export` requires authentication + `reservations` module permission, respects RLS property scoping, applies `escapeCsvCell()` against formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`), sets `Cache-Control: no-store, private` + `X-Robots-Tag: noindex, nofollow`, and logs every export in `activity_logs`.
 - **Retention guidance (operational policy pending client legal review):**
   - Processed `webhook_events`: retain 90 days for diagnostics; failed events retained until manually resolved.
@@ -186,7 +190,20 @@ Staging safety guarantees:
 - `app/robots.ts` returns `Disallow: /` (no sitemap) when `APP_ENV=staging`.
 - Scheduled cron is disabled (`crons: []`) so staging never competes for production sync locks.
 - **Shared-DB Warning:** Until an isolated staging Supabase project is approved, staging shares `kfuqmoqljviicexcfmvj`. Never run destructive tests, register real Smoobu webhooks, or create permanent QA fixtures against staging while connected to the production database.
-- **Staging Access Protection:** Before deploying `lescale-vanille-tahiti-staging`, protect the staging hostname using **Cloudflare Zero Trust / Access** (allowlist approved client/developer emails on `/*`), with a narrowly scoped bypass rule strictly for `/api/webhooks/smoobu` if you later test non-production webhook deliveries.
+- **Staging Access Protection:** Before deploying `lescale-vanille-tahiti-staging`, protect the staging hostname using **Cloudflare Zero Trust / Access** (allowlist approved client/developer emails on `/*`), with a narrowly scoped bypass rule strictly for `/api/webhooks/smoobu/*` if you later test non-production webhook deliveries.
+
+### Cloudflare Staging Deployment Checklist (Do Not Execute Without Approval)
+
+- [ ] Confirm approval to deploy `lescale-vanille-tahiti-staging` (`env.staging` in `wrangler.jsonc`).
+- [ ] Verify Cloudflare Workers plan covers OpenNext SSR bundle (~11 MiB uncompressed / ~2.3 MiB gzip) and CPU limits.
+- [ ] Upload staging secrets via `wrangler secret put <NAME> --env staging`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `PREVIEW_SECRET`, `CRON_SECRET`, `SMOOBU_API_KEY`, `SMOOBU_API_SECRET`, `SMOOBU_WEBHOOK_SECRET`.
+- [ ] Confirm `observability.logs.invocation_logs` is `false` and `observability.traces.enabled` is `false` before registering any path-token webhook.
+- [ ] Confirm `triggers.crons` remains `[]` on staging and `integration_accounts.sync_enabled` remains `false`.
+- [ ] Protect `lescale-vanille-tahiti-staging.workers.dev` with Cloudflare Access (Zero Trust) and verify `X-Robots-Tag: noindex, nofollow` and `robots.txt` (`Disallow: /`).
+- [ ] Configure Supabase Auth **Redirect URLs** (`https://lescale-vanille-tahiti-staging.workers.dev/admin/auth/callback`, `/admin/reset-password`) and custom **SMTP** provider.
+- [ ] Run initial approved reservation import ONLY after written confirmation of date scope and guest-data retention authorization.
+- [ ] Invite `info@hotu-vanilla.pf` via `npm run admin:bootstrap` ONLY after SMTP and live callback URL are active.
+- [ ] Verify `/booking`, Smoobu hosted URLs, `/admin/units`, `/admin/integrations`, `/admin/reservations`, and `/admin/calendar` on staging before any production cutover.
 
 ---
 

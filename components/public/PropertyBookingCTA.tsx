@@ -11,6 +11,8 @@ interface PropertyBookingCTAProps {
   smoobuEmbedUrl?: string | null;
   roomSlug?: string | null;
   roomBookingUrlOverride?: string | null;
+  verifiedSmoobuApartmentId?: string | null;
+  bookingCtaLabel?: string | null;
   label?: string;
   variant?: "primary" | "vanilla" | "outline-light" | "outline-dark";
   className?: string;
@@ -42,6 +44,8 @@ export default function PropertyBookingCTA({
   smoobuEmbedUrl,
   roomSlug,
   roomBookingUrlOverride,
+  verifiedSmoobuApartmentId,
+  bookingCtaLabel,
   label,
   variant = "primary",
   className,
@@ -53,6 +57,8 @@ export default function PropertyBookingCTA({
     smoobuBookingUrl,
     smoobuEmbedUrl,
     roomBookingUrlOverride,
+    verifiedSmoobuApartmentId,
+    bookingCtaLabel,
   });
 
   const classes = cn(

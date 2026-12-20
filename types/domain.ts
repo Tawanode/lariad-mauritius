@@ -114,10 +114,14 @@ export interface PublicRoomSummary {
   maxAdults: number | null;
   maxChildren: number | null;
   bedConfiguration: string | null;
+  categoryLabel: string | null;
+  bedroomCount: number | null;
+  bathroomCount: number | null;
   sizeSqm: number | null;
   shortDescription: string | null;
   fullDescription: string | null;
   bookingUrlOverride: string | null;
+  verifiedSmoobuApartmentId: string | null;
   sortOrder: number;
   heroImage: PublicMediaItem | null;
   amenities: PublicAmenityItem[];
@@ -149,6 +153,8 @@ export interface PublicPropertyCard {
   bookingMode: BookingMode;
   smoobuBookingUrl: string | null;
   smoobuEmbedUrl?: string | null;
+  bookingCtaLabel: string | null;
+  enquiryFallbackEnabled: boolean;
   heroImage: PublicMediaItem | null;
   ogImage: PublicMediaItem | null;
   phone: string | null;

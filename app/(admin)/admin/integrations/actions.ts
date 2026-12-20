@@ -296,13 +296,33 @@ const bookingConfigSchema = z.object({
   bookingMode: z.enum(["enquiry_only", "smoobu_link", "smoobu_embed"]),
   smoobuBookingUrl: z.string().trim().max(500).optional(),
   smoobuEmbedUrl: z.string().trim().max(500).optional(),
+  bookingCtaLabel: z.string().trim().max(40).optional(),
+  enquiryFallbackEnabled: z.boolean().optional(),
 });
+
+function revalidatePublicBookingPaths() {
+  for (const p of [
+    "/admin/integrations",
+    "/",
+    "/booking",
+    "/rooms",
+    "/properties",
+    "/about",
+    "/experiences",
+    "/gallery",
+    "/contact",
+  ]) {
+    revalidatePath(p);
+  }
+}
 
 export async function updatePropertyBookingConfigAction(input: {
   propertyId: string;
   bookingMode: "enquiry_only" | "smoobu_link" | "smoobu_embed";
   smoobuBookingUrl?: string;
   smoobuEmbedUrl?: string;
+  bookingCtaLabel?: string;
+  enquiryFallbackEnabled?: boolean;
 }): Promise<ActionResult<{ updated: true }>> {
   const session = await requireAdminSession({ module: "integrations" });
   const parsed = bookingConfigSchema.safeParse(input);
@@ -310,10 +330,23 @@ export async function updatePropertyBookingConfigAction(input: {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid booking config." };
   }
 
-  const { propertyId, bookingMode, smoobuBookingUrl, smoobuEmbedUrl } = parsed.data;
+  const {
+    propertyId,
+    bookingMode,
+    smoobuBookingUrl,
+    smoobuEmbedUrl,
+    bookingCtaLabel,
+    enquiryFallbackEnabled,
+  } = parsed.data;
   const safeHosted = smoobuBookingUrl ? sanitizeSmoobuBookingUrl(smoobuBookingUrl) : null;
   const safeEmbed = smoobuEmbedUrl ? sanitizeSmoobuEmbedUrl(smoobuEmbedUrl) : null;
 
+  if (bookingCtaLabel && /<[^>]*>|javascript:/i.test(bookingCtaLabel)) {
+    return {
+      ok: false,
+      error: "Booking CTA label must be plain text without HTML or script markup.",
+    };
+  }
   if (smoobuBookingUrl && !safeHosted) {
     return {
       ok: false,
@@ -346,6 +379,9 @@ export async function updatePropertyBookingConfigAction(input: {
       booking_mode: bookingMode,
       smoobu_booking_url: safeHosted,
       smoobu_embed_url: safeEmbed,
+      booking_cta_label: bookingCtaLabel?.trim() || null,
+      enquiry_fallback_enabled:
+        typeof enquiryFallbackEnabled === "boolean" ? enquiryFallbackEnabled : true,
       booking_verified_at: bookingMode === "enquiry_only" ? null : new Date().toISOString(),
     })
     .eq("id", propertyId);
@@ -358,12 +394,63 @@ export async function updatePropertyBookingConfigAction(input: {
     entityType: "property",
     entityId: propertyId,
     propertyId,
-    metadata: { bookingMode, hasHostedUrl: Boolean(safeHosted), hasEmbedUrl: Boolean(safeEmbed) },
+    metadata: {
+      bookingMode,
+      hasHostedUrl: Boolean(safeHosted),
+      hasEmbedUrl: Boolean(safeEmbed),
+      enquiryFallbackEnabled: enquiryFallbackEnabled ?? true,
+    },
   });
 
-  revalidatePath("/admin/integrations");
-  revalidatePath("/booking");
-  revalidatePath("/properties");
+  revalidatePublicBookingPaths();
+  return { ok: true, data: { updated: true } };
+}
+
+const roomBookingUrlSchema = z.object({
+  roomCategoryId: uuidSchema,
+  bookingUrlOverride: z.string().trim().max(500).optional(),
+});
+
+export async function updateRoomBookingUrlAction(input: {
+  roomCategoryId: string;
+  bookingUrlOverride?: string;
+}): Promise<ActionResult<{ updated: true }>> {
+  const session = await requireAdminSession({ module: "integrations" });
+  const parsed = roomBookingUrlSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid booking URL." };
+  }
+
+  const rawUrl = parsed.data.bookingUrlOverride?.trim() ?? "";
+  const safeUrl = rawUrl ? sanitizeSmoobuBookingUrl(rawUrl) : null;
+
+  if (rawUrl && !safeUrl) {
+    return {
+      ok: false,
+      error: "Accommodation booking URL must be an HTTPS URL on booking.smoobu.com or login.smoobu.com.",
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase
+    .from("room_categories")
+    .update({
+      booking_url_override: safeUrl,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", parsed.data.roomCategoryId);
+
+  if (error) return { ok: false, error: error.message };
+
+  await writeActivityLog({
+    actorId: session.userId,
+    action: "room_booking_url_updated",
+    entityType: "room_category",
+    entityId: parsed.data.roomCategoryId,
+    metadata: { hasOverrideUrl: Boolean(safeUrl) },
+  });
+
+  revalidatePublicBookingPaths();
   return { ok: true, data: { updated: true } };
 }
 
