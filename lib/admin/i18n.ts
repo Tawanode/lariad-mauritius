@@ -93,6 +93,8 @@ export interface AdminDictionary {
       departuresToday: string;
       currentlyStaying: string;
       upcomingConfirmed: string;
+      confirmed: string;
+      blockedInventory: string;
       cancelled: string;
       unresolvedMappings: string;
       activeByChannel: string;
@@ -362,6 +364,8 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
         departuresToday: "Today's Departures",
         currentlyStaying: "Currently Staying",
         upcomingConfirmed: "Upcoming Confirmed",
+        confirmed: "Confirmed",
+        blockedInventory: "Blocked Inventory",
         cancelled: "Cancelled",
         unresolvedMappings: "Unresolved Mappings",
         activeByChannel: "Active Reservations by Channel",
@@ -647,6 +651,8 @@ export const ADMIN_DICTIONARIES: Record<AdminLocale, AdminDictionary> = {
         departuresToday: "Départs du jour",
         currentlyStaying: "Séjours en cours",
         upcomingConfirmed: "À venir confirmées",
+        confirmed: "Confirmées",
+        blockedInventory: "Dates bloquées",
         cancelled: "Annulées",
         unresolvedMappings: "Correspondances manquantes",
         activeByChannel: "Réservations actives par canal",

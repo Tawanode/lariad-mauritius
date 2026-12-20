@@ -230,9 +230,11 @@ export default async function AdminDashboardPage({
             <PlugZap className="h-4 w-4 text-[#263E32]" aria-hidden="true" />
           </div>
           <p className="text-sm font-semibold text-[#232923]">
-            {data.smoobuReady
-              ? t.dashboard.credentialsPresent
-              : t.dashboard.notConfigured}
+            {resMetrics?.connectionStatus === "connected_verified"
+              ? "Connected & Verified"
+              : data.smoobuReady
+                ? t.dashboard.credentialsPresent
+                : t.dashboard.notConfigured}
           </p>
           <p className="text-xs text-[#62685F] leading-[1.5]">
             {resMetrics?.lastSyncAt
@@ -289,12 +291,14 @@ export default async function AdminDashboardPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-xs">
             {[
               { label: t.dashboard.metrics.arrivalsToday, value: resMetrics.arrivalsToday },
               { label: t.dashboard.metrics.departuresToday, value: resMetrics.departuresToday },
               { label: t.dashboard.metrics.currentlyStaying, value: resMetrics.currentlyStaying },
               { label: t.dashboard.metrics.upcomingConfirmed, value: resMetrics.upcomingConfirmed },
+              { label: t.dashboard.metrics.confirmed, value: resMetrics.confirmedCount },
+              { label: t.dashboard.metrics.blockedInventory, value: resMetrics.blockedCount },
               { label: t.dashboard.metrics.cancelled, value: resMetrics.cancelledCount },
               {
                 label: t.dashboard.metrics.unresolvedMappings,

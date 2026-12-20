@@ -109,6 +109,8 @@ export interface AdminReservationMetrics {
   departuresToday: number;
   currentlyStaying: number;
   upcomingConfirmed: number;
+  confirmedCount: number;
+  blockedCount: number;
   cancelledCount: number;
   unresolvedMappings: number;
   byChannel: Record<string, number>;
@@ -117,5 +119,6 @@ export interface AdminReservationMetrics {
   mappedActiveUnitCount: number;
   lastSyncAt: string | null;
   lastSyncStatus: string | null;
+  connectionStatus: string | null;
   syncEnabled: boolean;
 }

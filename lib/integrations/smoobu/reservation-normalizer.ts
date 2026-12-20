@@ -168,7 +168,8 @@ export function normalizeSmoobuReservation(
     options?.eventAction === "cancelReservation";
   const isBlocked =
     Boolean(rawInput["is-blocked-booking"]) ||
-    bookingType?.toLowerCase().includes("blocked") === true;
+    bookingType?.toLowerCase().includes("blocked") === true ||
+    channelName?.toLowerCase().includes("blocked") === true;
 
   let status: NormalizedReservationStatus = "confirmed";
   if (isDeleted) status = "deleted";
@@ -330,6 +331,8 @@ export function computeReservationMetrics(
   let departuresToday = 0;
   let currentlyStaying = 0;
   let upcomingConfirmed = 0;
+  let confirmedCount = 0;
+  let blockedCount = 0;
   let cancelledCount = 0;
   let unresolvedMappings = 0;
   const byChannel: Record<string, number> = {};
@@ -346,23 +349,27 @@ export function computeReservationMetrics(
       continue;
     }
 
+    if (r.status === "blocked") {
+      blockedCount += 1;
+      continue;
+    }
+
+    confirmedCount += 1;
     byChannel[r.sourceClassification] = (byChannel[r.sourceClassification] ?? 0) + 1;
 
-    if (r.status !== "blocked") {
-      if (r.arrivalDate === todayIso) arrivalsToday += 1;
-      if (r.departureDate === todayIso) departuresToday += 1;
-      // Stay-night convention: arrival inclusive, departure exclusive
-      if (r.arrivalDate <= todayIso && todayIso < r.departureDate) {
-        currentlyStaying += 1;
-        if (r.mappingStatus === "mapped") occupiedNightsToday += 1;
-      }
-      if (r.arrivalDate > todayIso) upcomingConfirmed += 1;
+    if (r.arrivalDate === todayIso) arrivalsToday += 1;
+    if (r.departureDate === todayIso) departuresToday += 1;
+    // Stay-night convention: arrival inclusive, departure exclusive
+    if (r.arrivalDate <= todayIso && todayIso < r.departureDate) {
+      currentlyStaying += 1;
+      if (r.mappingStatus === "mapped") occupiedNightsToday += 1;
+    }
+    if (r.arrivalDate > todayIso) upcomingConfirmed += 1;
 
-      if (r.totalPrice !== null && r.currency) {
-        const cur = r.currency.toUpperCase();
-        grossBookedByCurrency[cur] =
-          (grossBookedByCurrency[cur] ?? 0) + r.totalPrice;
-      }
+    if (r.totalPrice !== null && r.currency) {
+      const cur = r.currency.toUpperCase();
+      grossBookedByCurrency[cur] =
+        (grossBookedByCurrency[cur] ?? 0) + r.totalPrice;
     }
   }
 
@@ -376,6 +383,8 @@ export function computeReservationMetrics(
     departuresToday,
     currentlyStaying,
     upcomingConfirmed,
+    confirmedCount,
+    blockedCount,
     cancelledCount,
     unresolvedMappings,
     byChannel,

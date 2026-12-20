@@ -341,7 +341,7 @@ export async function getAdminReservationMetrics(): Promise<AdminReservationMetr
       .eq("is_active", true),
     supabase
       .from("integration_accounts")
-      .select("last_sync_at,last_sync_status,sync_enabled")
+      .select("last_sync_at,last_sync_status,last_sync_succeeded_at,connection_status,sync_enabled")
       .eq("id", DEFAULT_SMOOBU_ACCOUNT_ID)
       .maybeSingle(),
   ]);
@@ -373,13 +373,15 @@ export async function getAdminReservationMetrics(): Promise<AdminReservationMetr
 
   return {
     todayTahiti,
-    totalActiveCount: rows.filter(
-      (r) => r.status !== "cancelled" && r.status !== "deleted"
-    ).length,
+    totalActiveCount: computed.confirmedCount,
     ...computed,
     mappedActiveUnitCount,
-    lastSyncAt: (acctRes.data?.last_sync_at as string | null) ?? null,
+    lastSyncAt:
+      (acctRes.data?.last_sync_succeeded_at as string | null) ??
+      (acctRes.data?.last_sync_at as string | null) ??
+      null,
     lastSyncStatus: (acctRes.data?.last_sync_status as string | null) ?? null,
+    connectionStatus: (acctRes.data?.connection_status as string | null) ?? null,
     syncEnabled: Boolean(acctRes.data?.sync_enabled),
   };
 }
