@@ -8,6 +8,7 @@ interface PropertyBookingCTAProps {
   propertySlug: string;
   bookingMode?: BookingMode;
   smoobuBookingUrl?: string | null;
+  smoobuEmbedUrl?: string | null;
   roomSlug?: string | null;
   roomBookingUrlOverride?: string | null;
   label?: string;
@@ -38,6 +39,7 @@ export default function PropertyBookingCTA({
   propertySlug,
   bookingMode = "enquiry_only",
   smoobuBookingUrl,
+  smoobuEmbedUrl,
   roomSlug,
   roomBookingUrlOverride,
   label,
@@ -49,6 +51,7 @@ export default function PropertyBookingCTA({
     propertySlug,
     roomSlug,
     smoobuBookingUrl,
+    smoobuEmbedUrl,
     roomBookingUrlOverride,
   });
 

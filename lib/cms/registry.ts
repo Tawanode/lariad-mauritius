@@ -36,6 +36,7 @@ export const RESERVED_PUBLIC_SLUGS = new Set([
   "gallery",
   "about",
   "contact",
+  "booking",
   "auth",
   "login",
   "logout",

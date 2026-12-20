@@ -26,7 +26,7 @@ export interface NavbarLinkItem {
   href: string;
 }
 
-const LIGHT_HEADER_ROUTES = ["/experiences", "/gallery", "/about", "/contact"];
+const LIGHT_HEADER_ROUTES = ["/experiences", "/gallery", "/about", "/contact", "/booking"];
 
 const DEFAULT_NAV_LINKS: NavbarLinkItem[] = [
   { label: "Home", href: "/" },

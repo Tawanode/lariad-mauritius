@@ -33,6 +33,7 @@ export const PUBLIC_PROPERTY_COLUMNS = [
   "check_out_policy",
   "booking_mode",
   "smoobu_booking_url",
+  "smoobu_embed_url",
   "hero_media_id",
   "og_media_id",
   "published_at",

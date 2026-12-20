@@ -206,4 +206,12 @@ describe("Static Supabase SQL Migration Security Audit", () => {
     assert.match(p4SeedSql, /if\s+not\s+exists\s*\(\s*select\s+1\s+from\s+public\.cms_publications/i);
     assert.equal(/\b(truncate|delete\s+from)\b/i.test(p4SeedSql), false, "Phase 4 seed migration must be non-destructive");
   });
+
+  it("enforces Phase 5A Smoobu discovery table isolation, mapping history protection, and safe default account seeding", () => {
+    assert.match(combined, /alter\s+table\s+public\.external_accommodations\s+enable\s+row\s+level\s+security/i);
+    assert.match(combined, /revoke\s+all\s+on\s+public\.external_accommodations\s+from\s+anon/i);
+    assert.match(combined, /private\.protect_mapped_reservation_history\s*\(/i);
+    assert.match(combined, /trg_mappings_protect_reservation_history/i);
+    assert.match(combined, /grant\s+select\s*\(\s*smoobu_embed_url\s*\)\s+on\s+public\.properties\s+to\s+anon/i);
+  });
 });

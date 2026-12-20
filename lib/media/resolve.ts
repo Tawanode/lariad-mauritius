@@ -77,7 +77,8 @@ export function sanitizeExternalBookingUrl(
   if (!trimmed) return null;
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === "https:" ? parsed.toString() : null;
+    if (parsed.protocol !== "https:") return null;
+    return parsed.toString();
   } catch {
     return null;
   }
@@ -85,8 +86,9 @@ export function sanitizeExternalBookingUrl(
 
 /**
  * Resolves the safe public CTA target for a property or room based on `bookingMode`.
- * During Phase 2, `smoobu_embed` falls back cleanly to an external HTTPS booking URL
- * or the verified WhatsApp enquiry route — never displaying a fake calendar.
+ * - `smoobu_embed` routes to the internal `/booking` page with context params.
+ * - `smoobu_link` routes directly to the verified HTTPS booking URL (or `/booking` fallback).
+ * - `enquiry_only` routes to `/contact?property=...&room=...#enquiry-form`.
  */
 export function resolveBookingCtaTarget(input: {
   bookingMode: "enquiry_only" | "smoobu_link" | "smoobu_embed";
@@ -94,13 +96,25 @@ export function resolveBookingCtaTarget(input: {
   roomSlug?: string | null;
   smoobuBookingUrl?: string | null;
   roomBookingUrlOverride?: string | null;
+  smoobuEmbedUrl?: string | null;
 }): { href: string; isExternal: boolean; label: string } {
-  const enquiryParams = new URLSearchParams();
-  enquiryParams.set("property", input.propertySlug);
+  const contextParams = new URLSearchParams();
+  contextParams.set("property", input.propertySlug);
   if (input.roomSlug) {
-    enquiryParams.set("room", input.roomSlug);
+    contextParams.set("room", input.roomSlug);
   }
-  const enquiryHref = `/contact?${enquiryParams.toString()}#enquiry-form`;
+  const enquiryHref = `/contact?${contextParams.toString()}#enquiry-form`;
+
+  if (input.bookingMode === "smoobu_embed") {
+    const safeEmbed = sanitizeExternalBookingUrl(input.smoobuEmbedUrl);
+    if (safeEmbed) {
+      return {
+        href: `/booking?${contextParams.toString()}`,
+        isExternal: false,
+        label: input.roomSlug ? "Check Availability & Book" : "Book Direct",
+      };
+    }
+  }
 
   if (input.bookingMode === "smoobu_link" || input.bookingMode === "smoobu_embed") {
     const safeUrl =

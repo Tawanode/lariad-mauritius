@@ -76,7 +76,7 @@ const NAV_ITEMS: NavItem[] = [
   { module: "users", label: "Users & Permissions", href: "/admin/users", icon: Users, group: "system" },
   { module: "settings", label: "Settings", href: "/admin/settings", icon: Settings, group: "system" },
   { module: "activity_logs", label: "Activity Logs", href: "/admin/activity-logs", icon: ClipboardList, group: "system" },
-  { module: "integrations", label: "Integrations", icon: PlugZap, group: "system", phase: "Phase 5" },
+  { module: "integrations", label: "Integrations", href: "/admin/integrations", icon: PlugZap, group: "system" },
 ];
 
 const GROUP_LABELS: Record<NavItem["group"], string> = {

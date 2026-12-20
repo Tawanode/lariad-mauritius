@@ -1,0 +1,697 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  CheckCircle2,
+  ExternalLink,
+  Link2,
+  RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
+  WifiOff,
+} from "lucide-react";
+import type { AdminIntegrationsDashboardData } from "@/lib/admin/integrations-types";
+import type { BookingComConnectionStatus } from "@/lib/integrations/smoobu/types";
+import type { BookingMode } from "@/types/database";
+import {
+  disableAccommodationMappingAction,
+  refreshSmoobuAccommodationsAction,
+  testSmoobuConnectionAction,
+  updateBookingComStatusAction,
+  updatePropertyBookingConfigAction,
+  upsertAccommodationMappingAction,
+} from "@/app/(admin)/admin/integrations/actions";
+import { PageHeader } from "@/components/admin/ui/PageHeader";
+import {
+  FormField,
+  FormSection,
+  adminInputClass,
+  adminPrimaryBtnClass,
+  adminSecondaryBtnClass,
+  adminSelectClass,
+  adminTextareaClass,
+} from "@/components/admin/ui/FormPrimitives";
+import { useToast } from "@/components/admin/ui/ToastProvider";
+
+const STATUS_BADGE: Record<string, { label: string; cls: string }> = {
+  not_configured: {
+    label: "Not Configured",
+    cls: "bg-[#B87D3B]/15 text-[#6B4214] border-[#B87D3B]/35",
+  },
+  configured_unverified: {
+    label: "Configured (Unverified)",
+    cls: "bg-[#263E32]/10 text-[#263E32] border-[#263E32]/25",
+  },
+  connected_verified: {
+    label: "Connected & Verified",
+    cls: "bg-[#263E32] text-[#F8F5EE] border-[#263E32]",
+  },
+  auth_failed: {
+    label: "Authentication Failed",
+    cls: "bg-[#9E3A2A]/12 text-[#9E3A2A] border-[#9E3A2A]/35",
+  },
+  permission_denied: {
+    label: "Permission Denied",
+    cls: "bg-[#9E3A2A]/12 text-[#9E3A2A] border-[#9E3A2A]/35",
+  },
+  temporarily_unavailable: {
+    label: "Temporarily Unavailable",
+    cls: "bg-[#B87D3B]/15 text-[#6B4214] border-[#B87D3B]/35",
+  },
+  disabled: {
+    label: "Disabled",
+    cls: "bg-[#F8F5EE] text-[#62685F] border-[#D8CBB3]",
+  },
+};
+
+export function IntegrationsClient({
+  data,
+}: {
+  data: AdminIntegrationsDashboardData;
+}) {
+  const router = useRouter();
+  const { pushToast } = useToast();
+  const [tab, setTab] = useState<"overview" | "mapping" | "booking" | "readiness">(
+    "overview"
+  );
+  const [busy, setBusy] = useState<string | null>(null);
+
+  // Mapping form state
+  const [extId, setExtId] = useState("");
+  const [extName, setExtName] = useState("");
+  const [mapPropId, setMapPropId] = useState(data.properties[0]?.id ?? "");
+  const [mapUnitId, setMapUnitId] = useState("");
+  const [mapNotes, setMapNotes] = useState("");
+
+  // Booking.com status state
+  const [bookingComStatus, setBookingComStatus] =
+    useState<BookingComConnectionStatus>(
+      data.account?.bookingComStatus ?? "not_established"
+    );
+  const [bookingComNotes, setBookingComNotes] = useState(
+    data.account?.bookingComNotes ?? ""
+  );
+
+  // Per-property booking config draft state
+  const [bookingDrafts, setBookingDrafts] = useState<
+    Record<
+      string,
+      { mode: BookingMode; hostedUrl: string; embedUrl: string }
+    >
+  >(() => {
+    const out: Record<
+      string,
+      { mode: BookingMode; hostedUrl: string; embedUrl: string }
+    > = {};
+    for (const cfg of data.bookingConfigs) {
+      out[cfg.id] = {
+        mode: cfg.bookingMode,
+        hostedUrl: cfg.smoobuBookingUrl ?? "",
+        embedUrl: cfg.smoobuEmbedUrl ?? "",
+      };
+    }
+    return out;
+  });
+
+  const statusKey = data.account?.connectionStatus ?? "not_configured";
+  const badge = STATUS_BADGE[statusKey] ?? STATUS_BADGE.not_configured;
+  const filteredUnits = data.units.filter((u) => u.propertyId === mapPropId);
+
+  const handleTestConnection = async () => {
+    setBusy("test");
+    const res = await testSmoobuConnectionAction();
+    setBusy(null);
+    if (!res.ok) {
+      pushToast({
+        tone: "error",
+        title: "Connection check did not succeed",
+        description: res.error,
+      });
+    } else {
+      pushToast({
+        tone: "success",
+        title: "Smoobu connection verified",
+        description: res.data.message,
+      });
+    }
+    router.refresh();
+  };
+
+  const handleRefreshAccommodations = async () => {
+    setBusy("discover");
+    const res = await refreshSmoobuAccommodationsAction();
+    setBusy(null);
+    if (!res.ok) {
+      pushToast({
+        tone: "error",
+        title: "Discovery unavailable",
+        description: res.error,
+      });
+    } else {
+      pushToast({
+        tone: "success",
+        title: `Discovered ${res.data.count} accommodation(s)`,
+      });
+    }
+    router.refresh();
+  };
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        breadcrumbs={[
+          { label: "Dashboard", href: "/admin" },
+          { label: "Integrations" },
+        ]}
+        title="Smoobu & Direct Booking Integrations"
+        subtitle="Manage HMAC-authenticated Smoobu connectivity, accommodation unit mappings, and verified booking engine settings. Live reservation sync is scheduled for Phase 5B."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleRefreshAccommodations}
+              className={adminSecondaryBtnClass}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{busy === "discover" ? "Refreshing…" : "Refresh Accommodations"}</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleTestConnection}
+              className={adminPrimaryBtnClass}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{busy === "test" ? "Testing…" : "Test Connection"}</span>
+            </button>
+          </div>
+        }
+      />
+
+      {!data.credentialsConfigured && (
+        <div className="flex items-start gap-2.5 rounded-[6px] border border-[#B87D3B]/40 bg-[#B87D3B]/[0.08] px-4 py-3 text-xs text-[#6B4214]">
+          <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+          <p>
+            <strong>Credentials Required:</strong>{" "}
+            <code>SMOOBU_API_KEY</code> and <code>SMOOBU_API_SECRET</code> are not configured on the server. All public booking flows remain safely in{" "}
+            <strong>Enquiry Only</strong> mode until client credentials and official booking engine URLs are supplied.
+          </p>
+        </div>
+      )}
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-1 rounded-[6px] border border-[#E6D4B7] bg-white p-1">
+        {(
+          [
+            { id: "overview", label: "Overview & Health" },
+            { id: "mapping", label: `Accommodation Mapping (${data.stats.mappedActiveCount})` },
+            { id: "booking", label: "Booking Engine" },
+            { id: "readiness", label: "Channels & Phase 5B Readiness" },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`rounded-[4px] px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+              tab === t.id
+                ? "bg-[#263E32] text-[#F8F5EE]"
+                : "text-[#62685F] hover:bg-[#F8F5EE]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab 1: Overview & Health */}
+      {tab === "overview" && (
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4 space-y-1.5">
+              <p className="text-[11px] uppercase tracking-wider text-[#62685F]">
+                Smoobu Status
+              </p>
+              <span className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-xs font-semibold ${badge.cls}`}>
+                {statusKey === "connected_verified" ? (
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {badge.label}
+              </span>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4">
+              <p className="text-[11px] uppercase tracking-wider text-[#62685F]">
+                Discovered Accommodations
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-[#232923]">
+                {data.stats.discoveredCount}
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4">
+              <p className="text-[11px] uppercase tracking-wider text-[#62685F]">
+                Active Mapped Units
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-[#263E32]">
+                {data.stats.mappedActiveCount}
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-4">
+              <p className="text-[11px] uppercase tracking-wider text-[#62685F]">
+                Unmapped Local Units
+              </p>
+              <p className="mt-1 text-2xl font-semibold text-[#232923]">
+                {data.stats.unmappedLocalUnitCount}
+              </p>
+            </div>
+          </div>
+
+          <FormSection
+            title="Primary Smoobu Account"
+            description="Secrets stay exclusively in server environment variables and Cloudflare Worker secrets — never stored in ordinary database columns."
+          >
+            <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              <div>
+                <dt className="text-[#62685F]">Authentication Method</dt>
+                <dd className="mt-0.5 font-semibold text-[#232923]">
+                  HMAC-SHA256 (Web Crypto API)
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#62685F]">API Origin Allowlist</dt>
+                <dd className="mt-0.5 font-semibold text-[#232923]">
+                  https://login.smoobu.com/api
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#62685F]">API Credentials</dt>
+                <dd className="mt-0.5 font-semibold text-[#232923]">
+                  {data.credentialsConfigured ? "Configured on server" : "Not configured"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#62685F]">Last Verified Check</dt>
+                <dd className="mt-0.5 text-[#232923]">
+                  {data.account?.lastVerifiedAt
+                    ? new Date(data.account.lastVerifiedAt).toLocaleString("en-GB")
+                    : "Never verified"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#62685F]">Last Failed Check</dt>
+                <dd className="mt-0.5 text-[#232923]">
+                  {data.account?.lastFailedAt
+                    ? new Date(data.account.lastFailedAt).toLocaleString("en-GB")
+                    : "None"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#62685F]">Last Discovery Refresh</dt>
+                <dd className="mt-0.5 text-[#232923]">
+                  {data.account?.lastDiscoveryAt
+                    ? new Date(data.account.lastDiscoveryAt).toLocaleString("en-GB")
+                    : "Not yet refreshed"}
+                </dd>
+              </div>
+            </dl>
+            {data.account?.lastError && (
+              <p className="rounded-[4px] border border-[#9E3A2A]/30 bg-[#9E3A2A]/[0.06] px-3 py-2 text-xs text-[#6F2217]">
+                Last diagnostic: {data.account.lastError}
+              </p>
+            )}
+          </FormSection>
+        </div>
+      )}
+
+      {/* Tab 2: Accommodation Mapping */}
+      {tab === "mapping" && (
+        <div className="space-y-5">
+          <FormSection
+            title="Discovered Smoobu Accommodations"
+            description="Read-only snapshot from GET /api/apartments. Discovered items never auto-create website properties."
+          >
+            {data.discovered.length === 0 ? (
+              <p className="text-xs text-[#62685F]">
+                No Smoobu accommodations discovered yet. Configure API credentials and click{" "}
+                <strong>Refresh Accommodations</strong>.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/60 text-[11px] uppercase tracking-wider text-[#62685F]">
+                      <th className="px-3 py-2">External ID</th>
+                      <th className="px-3 py-2">Name</th>
+                      <th className="px-3 py-2">Max Guests</th>
+                      <th className="px-3 py-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F8F5EE]">
+                    {data.discovered.map((d) => (
+                      <tr key={d.id}>
+                        <td className="px-3 py-2 font-mono">{d.externalAccommodationId}</td>
+                        <td className="px-3 py-2 font-medium text-[#232923]">{d.name}</td>
+                        <td className="px-3 py-2">{d.maxOccupancy ?? "—"}</td>
+                        <td className="px-3 py-2">
+                          {d.isAvailableExternally ? "Active in Smoobu" : "Missing externally"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FormSection>
+
+          <FormSection
+            title="Create or Update Mapping"
+            description="Map a verified Smoobu accommodation ID to a local Property → Bookable Unit. Database constraints enforce 1:1 active mapping and property ownership consistency."
+          >
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setBusy("map");
+                const res = await upsertAccommodationMappingAction({
+                  externalAccommodationId: extId,
+                  externalAccommodationName: extName || undefined,
+                  propertyId: mapPropId,
+                  bookableUnitId: mapUnitId,
+                  notes: mapNotes || undefined,
+                });
+                setBusy(null);
+                if (!res.ok) {
+                  pushToast({ tone: "error", title: "Mapping rejected", description: res.error });
+                } else {
+                  setExtId("");
+                  setExtName("");
+                  setMapUnitId("");
+                  setMapNotes("");
+                  pushToast({ tone: "success", title: "Mapping saved" });
+                  router.refresh();
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+            >
+              <FormField label="Smoobu Accommodation ID" htmlFor="map-ext-id" required>
+                <input
+                  id="map-ext-id"
+                  required
+                  value={extId}
+                  onChange={(e) => setExtId(e.target.value)}
+                  placeholder="e.g. 1234567"
+                  className={adminInputClass}
+                />
+              </FormField>
+              <FormField label="Local Property" htmlFor="map-prop" required>
+                <select
+                  id="map-prop"
+                  required
+                  value={mapPropId}
+                  onChange={(e) => {
+                    setMapPropId(e.target.value);
+                    setMapUnitId("");
+                  }}
+                  className={adminSelectClass}
+                >
+                  {data.properties.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <FormField label="Physical Bookable Unit" htmlFor="map-unit" required>
+                <select
+                  id="map-unit"
+                  required
+                  value={mapUnitId}
+                  onChange={(e) => setMapUnitId(e.target.value)}
+                  className={adminSelectClass}
+                >
+                  <option value="">
+                    {filteredUnits.length === 0
+                      ? "No units created for this property yet"
+                      : "Select bookable unit…"}
+                  </option>
+                  {filteredUnits.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.unitCode} — {u.unitName}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+              <button
+                type="submit"
+                disabled={busy !== null || filteredUnits.length === 0}
+                className={`${adminPrimaryBtnClass} h-10`}
+              >
+                <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Save Mapping</span>
+              </button>
+            </form>
+          </FormSection>
+
+          <FormSection title="Existing Mappings">
+            {data.mappings.length === 0 ? (
+              <p className="text-xs text-[#62685F]">No accommodation mappings exist yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E6D4B7] bg-[#F8F5EE]/60 text-[11px] uppercase tracking-wider text-[#62685F]">
+                      <th className="px-3 py-2">Smoobu ID</th>
+                      <th className="px-3 py-2">Property / Room / Unit</th>
+                      <th className="px-3 py-2">Status</th>
+                      <th className="px-3 py-2 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F8F5EE]">
+                    {data.mappings.map((m) => (
+                      <tr key={m.id}>
+                        <td className="px-3 py-2 font-mono">{m.externalAccommodationId}</td>
+                        <td className="px-3 py-2">
+                          <span className="font-semibold text-[#232923]">{m.propertyName}</span>
+                          {" → "}
+                          {m.roomCategoryName}
+                          {" → "}
+                          <span className="font-mono">{m.unitCode}</span>
+                        </td>
+                        <td className="px-3 py-2">
+                          {m.isActive ? "Active" : "Disabled"}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          {m.isActive && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const r = await disableAccommodationMappingAction(m.id);
+                                if (!r.ok) pushToast({ tone: "error", title: "Failed", description: r.error });
+                                else {
+                                  pushToast({ tone: "success", title: "Mapping disabled" });
+                                  router.refresh();
+                                }
+                              }}
+                              className="text-xs text-[#9E3A2A] hover:underline cursor-pointer"
+                            >
+                              Disable
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </FormSection>
+        </div>
+      )}
+
+      {/* Tab 3: Booking Engine Configuration */}
+      {tab === "booking" && (
+        <div className="space-y-4">
+          {data.bookingConfigs.map((cfg) => {
+            const draft = bookingDrafts[cfg.id] ?? {
+              mode: cfg.bookingMode,
+              hostedUrl: cfg.smoobuBookingUrl ?? "",
+              embedUrl: cfg.smoobuEmbedUrl ?? "",
+            };
+            return (
+              <FormSection
+                key={cfg.id}
+                title={cfg.name}
+                description={`Active units: ${cfg.activeUnitCount} · Mapped units: ${cfg.mappedUnitCount}`}
+                actions={
+                  <Link
+                    href={`/booking?property=${cfg.slug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={adminSecondaryBtnClass}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Preview /booking</span>
+                  </Link>
+                }
+              >
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <FormField label="Booking Mode" htmlFor={`bm-${cfg.id}`}>
+                    <select
+                      id={`bm-${cfg.id}`}
+                      value={draft.mode}
+                      onChange={(e) =>
+                        setBookingDrafts((prev) => ({
+                          ...prev,
+                          [cfg.id]: { ...draft, mode: e.target.value as BookingMode },
+                        }))
+                      }
+                      className={adminSelectClass}
+                    >
+                      <option value="enquiry_only">Enquiry Only (WhatsApp / Contact)</option>
+                      <option value="smoobu_link">Hosted Smoobu Booking Page</option>
+                      <option value="smoobu_embed">Embedded Smoobu Booking Engine</option>
+                    </select>
+                  </FormField>
+                  <FormField label="Verified Hosted Booking URL" htmlFor={`bu-${cfg.id}`}>
+                    <input
+                      id={`bu-${cfg.id}`}
+                      value={draft.hostedUrl}
+                      placeholder="https://login.smoobu.com/..."
+                      onChange={(e) =>
+                        setBookingDrafts((prev) => ({
+                          ...prev,
+                          [cfg.id]: { ...draft, hostedUrl: e.target.value },
+                        }))
+                      }
+                      className={adminInputClass}
+                    />
+                  </FormField>
+                  <FormField label="Verified Embed Iframe URL" htmlFor={`be-${cfg.id}`}>
+                    <input
+                      id={`be-${cfg.id}`}
+                      value={draft.embedUrl}
+                      placeholder="https://login.smoobu.com/en/booking-tool/iframe/..."
+                      onChange={(e) =>
+                        setBookingDrafts((prev) => ({
+                          ...prev,
+                          [cfg.id]: { ...draft, embedUrl: e.target.value },
+                        }))
+                      }
+                      className={adminInputClass}
+                    />
+                  </FormField>
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={busy !== null}
+                    onClick={async () => {
+                      setBusy(`bc-${cfg.id}`);
+                      const res = await updatePropertyBookingConfigAction({
+                        propertyId: cfg.id,
+                        bookingMode: draft.mode,
+                        smoobuBookingUrl: draft.hostedUrl || undefined,
+                        smoobuEmbedUrl: draft.embedUrl || undefined,
+                      });
+                      setBusy(null);
+                      if (!res.ok) {
+                        pushToast({ tone: "error", title: "Could not update", description: res.error });
+                      } else {
+                        pushToast({ tone: "success", title: "Booking configuration saved" });
+                        router.refresh();
+                      }
+                    }}
+                    className={adminPrimaryBtnClass}
+                  >
+                    Save Booking Config
+                  </button>
+                </div>
+              </FormSection>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Tab 4: Channels, Webhooks & Sync Readiness */}
+      {tab === "readiness" && (
+        <div className="space-y-5">
+          <FormSection
+            title="Booking.com Channel Representation"
+            description="Booking.com reservations flow through Smoobu's channel manager. Smoobu API authentication alone does not prove Booking.com is connected."
+          >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <FormField label="Booking.com Connection Status" htmlFor="bcom-status">
+                <select
+                  id="bcom-status"
+                  value={bookingComStatus}
+                  onChange={(e) =>
+                    setBookingComStatus(e.target.value as BookingComConnectionStatus)
+                  }
+                  className={adminSelectClass}
+                >
+                  <option value="not_established">Connection Not Established</option>
+                  <option value="client_reported_unverified">Client-Reported (Unverified)</option>
+                  <option value="confirmed">Channel Connection Confirmed</option>
+                  <option value="unavailable">Status Unavailable</option>
+                </select>
+              </FormField>
+              <FormField label="Notes" htmlFor="bcom-notes">
+                <textarea
+                  id="bcom-notes"
+                  rows={2}
+                  value={bookingComNotes}
+                  onChange={(e) => setBookingComNotes(e.target.value)}
+                  className={adminTextareaClass}
+                />
+              </FormField>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={async () => {
+                  setBusy("bcom");
+                  const r = await updateBookingComStatusAction({
+                    status: bookingComStatus,
+                    notes: bookingComNotes || undefined,
+                  });
+                  setBusy(null);
+                  if (!r.ok) pushToast({ tone: "error", title: "Failed", description: r.error });
+                  else {
+                    pushToast({ tone: "success", title: "Booking.com status updated" });
+                    router.refresh();
+                  }
+                }}
+                className={adminPrimaryBtnClass}
+              >
+                Save Channel Status
+              </button>
+            </div>
+          </FormSection>
+
+          <FormSection title="Phase 5B Webhook & Scheduled Sync Readiness">
+            <ul className="space-y-2 text-xs text-[#232923]">
+              <li>
+                <strong>Webhook Secret (<code>SMOOBU_WEBHOOK_SECRET</code>):</strong>{" "}
+                {data.webhookSecretConfigured ? "Configured" : "Not configured"} — public endpoint{" "}
+                <code>/api/webhooks/smoobu</code> remains inactive until Phase 5B.
+              </li>
+              <li>
+                <strong>Cron Secret (<code>CRON_SECRET</code>):</strong>{" "}
+                {data.cronSecretConfigured ? "Configured" : "Not configured"} — Cloudflare Cron{" "}
+                <code>*/30 * * * *</code> currently safe no-ops in{" "}
+                <code>/api/cron/smoobu-sync</code>.
+              </li>
+              <li>
+                <strong>Reservation Sync Engine:</strong> Scheduled for Phase 5B (zero simulated sync runs).
+              </li>
+            </ul>
+          </FormSection>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,19 +1,35 @@
 import "server-only";
 
-import { isSmoobuConfigured } from "@/lib/env";
+import { getSmoobuCredentials } from "./config";
 
-/**
- * Smoobu integration boundary (Phase 5).
- *
- * Authentication model: HMAC-SHA256 using `SMOOBU_API_KEY` + `SMOOBU_API_SECRET`.
- * Base URL: `https://login.smoobu.com/api`
- *
- * No live network calls are made during Phase 0–1.
- */
+export {
+  SMOOBU_API_BASE_URL,
+  SMOOBU_API_ORIGIN,
+  APPROVED_SMOOBU_BOOKING_HOSTS,
+  DEFAULT_SMOOBU_ACCOUNT_ID,
+  getSmoobuCredentials,
+  sanitizeSmoobuBookingUrl,
+  sanitizeSmoobuEmbedUrl,
+} from "./config";
+export { SmoobuApiError, mapErrorCodeToConnectionStatus, redactSecrets } from "./errors";
+export {
+  SmoobuClient,
+  testSmoobuConnection,
+  discoverSmoobuAccommodations,
+} from "./client";
+export type {
+  SmoobuConnectionStatus,
+  BookingComConnectionStatus,
+  SmoobuAccountProfile,
+  DiscoveredSmoobuAccommodation,
+} from "./types";
+
 export function getSmoobuIntegrationStatus() {
+  const creds = getSmoobuCredentials();
   return {
-    configured: isSmoobuConfigured(),
-    mode: "read_only_mirror_planned" as const,
+    configured: Boolean(creds),
+    webhookSecretConfigured: Boolean(creds?.webhookSecret),
+    mode: "connection_and_discovery" as const,
     baseUrl: "https://login.smoobu.com/api",
   };
 }

@@ -148,6 +148,7 @@ export interface PublicPropertyCard {
   checkOutPolicy: string | null;
   bookingMode: BookingMode;
   smoobuBookingUrl: string | null;
+  smoobuEmbedUrl?: string | null;
   heroImage: PublicMediaItem | null;
   ogImage: PublicMediaItem | null;
   phone: string | null;

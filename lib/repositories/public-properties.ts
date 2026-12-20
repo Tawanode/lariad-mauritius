@@ -140,6 +140,7 @@ function mapPropertyRow(
     checkOutPolicy: (p.check_out_policy as string | null) ?? null,
     bookingMode: (p.booking_mode as BookingMode) ?? "enquiry_only",
     smoobuBookingUrl: (p.smoobu_booking_url as string | null) ?? null,
+    smoobuEmbedUrl: (p.smoobu_embed_url as string | null) ?? null,
     heroImage: heroMedia,
     ogImage: ogMedia,
     phone,
