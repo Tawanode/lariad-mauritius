@@ -1,16 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import {
+  collectSensitiveValues,
+  sanitizeNextEnvContent,
+  scanDirsForLeaks,
+} from "./cf-build-security.mjs";
 
 const isStaging = process.argv.includes("--staging");
-const STAGING_ORIGIN = "https://lescale-vanille-tahiti-staging.tawanjotsingh408.workers.dev";
-const STAGING_ALLOWED_NEXT_ENV_KEYS = new Set([
-  "APP_ENV",
-  "NEXT_PUBLIC_SITE_URL",
-  "NEXT_PUBLIC_ADMIN_URL",
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
-]);
+const STAGING_ORIGIN =
+  "https://lescale-vanille-tahiti-staging.tawanjotsingh408.workers.dev";
+const appEnv = isStaging ? "staging" : "production";
+const siteOrigin = isStaging ? STAGING_ORIGIN : "https://lescalevanille.com";
+const adminOrigin = isStaging
+  ? STAGING_ORIGIN
+  : "https://admin.lescalevanille.com";
 
 /**
  * Forces canonical public origins into the environment BEFORE `next build` /
@@ -20,9 +24,9 @@ const STAGING_ALLOWED_NEXT_ENV_KEYS = new Set([
 const env = {
   ...process.env,
   NODE_ENV: "production",
-  APP_ENV: isStaging ? "staging" : "production",
-  NEXT_PUBLIC_SITE_URL: isStaging ? STAGING_ORIGIN : "https://lescalevanille.com",
-  NEXT_PUBLIC_ADMIN_URL: isStaging ? STAGING_ORIGIN : "https://admin.lescalevanille.com",
+  APP_ENV: appEnv,
+  NEXT_PUBLIC_SITE_URL: siteOrigin,
+  NEXT_PUBLIC_ADMIN_URL: adminOrigin,
 };
 
 const result = spawnSync("npx", ["opennextjs-cloudflare", "build"], {
@@ -41,39 +45,45 @@ if ((result.status ?? 1) !== 0) {
 }
 
 /**
+ * Universal build secret protection:
  * OpenNext embeds `.env.local` into `.open-next/cloudflare/next-env.mjs`.
- * For public-only staging builds, strip all privileged server secrets so
- * staging never inherits production credentials from a developer machine.
+ * Strip ALL privileged server secrets for BOTH production and staging builds
+ * so runtime credentials come exclusively from Cloudflare Worker secrets.
  */
-if (isStaging) {
-  const nextEnvPath = path.join(".open-next", "cloudflare", "next-env.mjs");
-  if (fs.existsSync(nextEnvPath)) {
-    const raw = fs.readFileSync(nextEnvPath, "utf8");
-    const sanitizeExport = (content, exportName) =>
-      content.replace(
-        new RegExp(`export const ${exportName} = (\\{[\\s\\S]*?\\});`),
-        (_, objText) => {
-          const parsed = JSON.parse(objText);
-          const filtered = {};
-          for (const [key, value] of Object.entries(parsed)) {
-            if (STAGING_ALLOWED_NEXT_ENV_KEYS.has(key)) {
-              filtered[key] = value;
-            }
-          }
-          if (exportName === "production") {
-            filtered.APP_ENV = "staging";
-            filtered.NEXT_PUBLIC_SITE_URL = STAGING_ORIGIN;
-            filtered.NEXT_PUBLIC_ADMIN_URL = STAGING_ORIGIN;
-          }
-          return `export const ${exportName} = ${JSON.stringify(filtered)};`;
-        }
-      );
-
-    let sanitized = sanitizeExport(raw, "production");
-    sanitized = sanitizeExport(sanitized, "development");
-    fs.writeFileSync(nextEnvPath, sanitized, "utf8");
-    console.log("Sanitized .open-next/cloudflare/next-env.mjs for public-only staging.");
-  }
+const nextEnvPath = path.join(".open-next", "cloudflare", "next-env.mjs");
+if (fs.existsSync(nextEnvPath)) {
+  const raw = fs.readFileSync(nextEnvPath, "utf8");
+  const sanitized = sanitizeNextEnvContent(raw, {
+    appEnv,
+    siteOrigin,
+    adminOrigin,
+  });
+  fs.writeFileSync(nextEnvPath, sanitized, "utf8");
+  console.log(
+    `Sanitized .open-next/cloudflare/next-env.mjs for ${appEnv} build.`
+  );
 }
 
+// Universal fail-closed guard: abort if any sensitive credential is embedded.
+const secrets = collectSensitiveValues();
+const { scannedCount, leaks } = scanDirsForLeaks(
+  [
+    path.join(".open-next", "assets"),
+    path.join(".open-next", "cloudflare"),
+    path.join(".open-next", "server-functions"),
+  ],
+  secrets
+);
+
+if (leaks.length > 0) {
+  console.error(
+    `FAIL-CLOSED (${appEnv}): Sensitive credentials detected in generated artifacts:`,
+    leaks
+  );
+  process.exit(1);
+}
+
+console.log(
+  `Fail-closed ${appEnv} secret guard passed (0 leaks across ${scannedCount} files).`
+);
 process.exit(0);
