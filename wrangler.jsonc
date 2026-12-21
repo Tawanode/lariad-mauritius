@@ -84,8 +84,8 @@
       },
       "vars": {
         "APP_ENV": "staging",
-        "NEXT_PUBLIC_SITE_URL": "https://lescale-vanille-tahiti-staging.workers.dev",
-        "NEXT_PUBLIC_ADMIN_URL": "https://lescale-vanille-tahiti-staging.workers.dev"
+        "NEXT_PUBLIC_SITE_URL": "https://lescale-vanille-tahiti-staging.tawanjotsingh408.workers.dev",
+        "NEXT_PUBLIC_ADMIN_URL": "https://lescale-vanille-tahiti-staging.tawanjotsingh408.workers.dev"
       }
     }
   }
