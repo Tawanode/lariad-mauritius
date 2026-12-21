@@ -9,7 +9,7 @@ import {
   getPublishedNavigation,
 } from "@/lib/repositories";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export default async function PublicLayout({
   children,
@@ -98,7 +98,7 @@ export default async function PublicLayout({
           bookingHref={bookingHref}
           bookingLabel={bookingLabel}
         />
-        <main className="flex-grow flex flex-col">{children}</main>
+        <main className="min-h-screen flex-grow flex flex-col">{children}</main>
         <Footer
           exploreLinks={navigation.footerExplore}
           legalLinks={navigation.footerLegal}

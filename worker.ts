@@ -1,5 +1,7 @@
 import openNextWorker from "./.open-next/worker.js";
 
+export { DOQueueHandler, DOShardedTagCache } from "./.open-next/worker.js";
+
 interface ServiceBindingLike {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
 }
@@ -22,7 +24,19 @@ interface WorkerEnv {
 }
 
 const worker = {
-  fetch: openNextWorker.fetch,
+  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContextLike) {
+    const response = await openNextWorker.fetch(request, env, ctx);
+    const contentType = response.headers.get("content-type") ?? "";
+    // OpenNext owns the invalidatable route cache. A second HTTP cache could
+    // retain old HTML or Flight payloads after a CMS publication is withdrawn.
+    if (/^(text\/html|text\/x-component)\b/i.test(contentType) &&
+        response.headers.get("cache-control")?.includes("s-maxage")) {
+      const fresh = new Response(response.body, response);
+      fresh.headers.set("Cache-Control", "private, no-store");
+      return fresh;
+    }
+    return response;
+  },
 
   /**
    * Cloudflare Cron Trigger handler prepared for Phase 5 Smoobu reconciliation.

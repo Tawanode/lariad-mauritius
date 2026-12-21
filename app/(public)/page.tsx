@@ -14,7 +14,7 @@ import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const FALLBACK_TITLE = "L'Escale Vanille | Accommodation Near Tahiti Airport";
 const FALLBACK_DESC =

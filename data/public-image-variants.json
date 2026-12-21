@@ -1,0 +1,67 @@
+{
+  "/images/fautaua_waterfall.webp": {
+    "width": 1400,
+    "height": 1050,
+    "srcSet": "/images/responsive/fautaua_waterfall-384.webp 384w, /images/responsive/fautaua_waterfall-640.webp 640w, /images/responsive/fautaua_waterfall-960.webp 960w, /images/fautaua_waterfall.webp 1400w"
+  },
+  "/images/lescale-vanille-exterior.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-exterior-384.webp 384w, /images/responsive/lescale-vanille-exterior-640.webp 640w, /images/responsive/lescale-vanille-exterior-960.webp 960w, /images/lescale-vanille-exterior.webp 1376w"
+  },
+  "/images/lescale-vanille-kitchenette.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-kitchenette-384.webp 384w, /images/responsive/lescale-vanille-kitchenette-640.webp 640w, /images/responsive/lescale-vanille-kitchenette-960.webp 960w, /images/lescale-vanille-kitchenette.webp 1376w"
+  },
+  "/images/lescale-vanille-one-bedroom-apartment.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-one-bedroom-apartment-384.webp 384w, /images/responsive/lescale-vanille-one-bedroom-apartment-640.webp 640w, /images/responsive/lescale-vanille-one-bedroom-apartment-960.webp 960w, /images/lescale-vanille-one-bedroom-apartment.webp 1376w"
+  },
+  "/images/lescale-vanille-private-bathroom.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-private-bathroom-384.webp 384w, /images/responsive/lescale-vanille-private-bathroom-640.webp 640w, /images/responsive/lescale-vanille-private-bathroom-960.webp 960w, /images/lescale-vanille-private-bathroom.webp 1376w"
+  },
+  "/images/lescale-vanille-studio-bedroom.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-studio-bedroom-384.webp 384w, /images/responsive/lescale-vanille-studio-bedroom-640.webp 640w, /images/responsive/lescale-vanille-studio-bedroom-960.webp 960w, /images/lescale-vanille-studio-bedroom.webp 1376w"
+  },
+  "/images/lescale-vanille-terrace-walkway.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-terrace-walkway-384.webp 384w, /images/responsive/lescale-vanille-terrace-walkway-640.webp 640w, /images/responsive/lescale-vanille-terrace-walkway-960.webp 960w, /images/lescale-vanille-terrace-walkway.webp 1376w"
+  },
+  "/images/lescale-vanille-tropical-garden.webp": {
+    "width": 1376,
+    "height": 768,
+    "srcSet": "/images/responsive/lescale-vanille-tropical-garden-384.webp 384w, /images/responsive/lescale-vanille-tropical-garden-640.webp 640w, /images/responsive/lescale-vanille-tropical-garden-960.webp 960w, /images/lescale-vanille-tropical-garden.webp 1376w"
+  },
+  "/images/marche_papeete.webp": {
+    "width": 1400,
+    "height": 1050,
+    "srcSet": "/images/responsive/marche_papeete-384.webp 384w, /images/responsive/marche_papeete-640.webp 640w, /images/responsive/marche_papeete-960.webp 960w, /images/marche_papeete.webp 1400w"
+  },
+  "/images/papeete_town_marina.webp": {
+    "width": 1400,
+    "height": 1050,
+    "srcSet": "/images/responsive/papeete_town_marina-384.webp 384w, /images/responsive/papeete_town_marina-640.webp 640w, /images/responsive/papeete_town_marina-960.webp 960w, /images/papeete_town_marina.webp 1400w"
+  },
+  "/images/pointe_venus.webp": {
+    "width": 1400,
+    "height": 1050,
+    "srcSet": "/images/responsive/pointe_venus-384.webp 384w, /images/responsive/pointe_venus-640.webp 640w, /images/responsive/pointe_venus-960.webp 960w, /images/pointe_venus.webp 1400w"
+  },
+  "/images/tahiti_faaa_airport.webp": {
+    "width": 1400,
+    "height": 1050,
+    "srcSet": "/images/responsive/tahiti_faaa_airport-384.webp 384w, /images/responsive/tahiti_faaa_airport-640.webp 640w, /images/responsive/tahiti_faaa_airport-960.webp 960w, /images/tahiti_faaa_airport.webp 1400w"
+  },
+  "/images/vaima_shopping.webp": {
+    "width": 1400,
+    "height": 1050,
+    "srcSet": "/images/responsive/vaima_shopping-384.webp 384w, /images/responsive/vaima_shopping-640.webp 640w, /images/responsive/vaima_shopping-960.webp 960w, /images/vaima_shopping.webp 1400w"
+  }
+}

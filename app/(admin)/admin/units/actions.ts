@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -103,6 +104,7 @@ export async function createBookableUnitAction(
   }
 
   revalidatePath("/admin");
+  invalidatePublishedContent();
   revalidatePath("/admin/units");
   revalidatePath(`/admin/rooms/${data.roomCategoryId}`);
   revalidatePath(`/admin/properties/${data.propertyId}`);
@@ -198,6 +200,7 @@ export async function updateBookableUnitAction(
   }
 
   revalidatePath("/admin");
+  invalidatePublishedContent();
   revalidatePath("/admin/units");
   revalidatePath(`/admin/units/${unitId}`);
   revalidatePath(`/admin/rooms/${data.roomCategoryId}`);
@@ -261,6 +264,7 @@ export async function toggleBookableUnitActiveAction(
   }
 
   revalidatePath("/admin");
+  invalidatePublishedContent();
   revalidatePath("/admin/units");
   revalidatePath(`/admin/rooms/${existing.room_category_id}`);
   return { ok: true };

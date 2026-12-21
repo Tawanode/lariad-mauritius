@@ -30,6 +30,7 @@ const amenities = [
 export default function Highlights() {
   return (
     <section
+      id="home-highlights"
       aria-label="Property amenities and highlights"
       className="bg-[#F8F5EE] border-b border-[#E6D4B7]/60 py-8 md:py-10"
     >

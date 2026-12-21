@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -100,6 +101,7 @@ export async function updateMediaMetadataAction(
     // non-blocking
   }
 
+  invalidatePublishedContent();
   revalidatePath("/admin/media");
   revalidatePath("/gallery");
   return { ok: true };
@@ -135,6 +137,7 @@ export async function publishMediaAssetAction(
     } catch {
       // non-blocking
     }
+    invalidatePublishedContent();
     revalidatePath("/admin/media");
     return { ok: true, data: { publicUrl: promoted.publicUrl } };
   } catch (err) {
@@ -171,6 +174,7 @@ export async function deleteMediaAssetAction(
     } catch {
       // non-blocking
     }
+    invalidatePublishedContent();
     revalidatePath("/admin/media");
     return { ok: true };
   } catch (err) {

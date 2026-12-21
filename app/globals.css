@@ -135,23 +135,3 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-palm-green);
 }
-
-@keyframes hero-slow-zoom {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.08);
-  }
-}
-
-.animate-hero-zoom {
-  animation: hero-slow-zoom 24s ease-out forwards;
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-hero-zoom {
-    animation: none;
-  }
-}

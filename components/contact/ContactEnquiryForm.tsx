@@ -89,6 +89,7 @@ export default function ContactEnquiryForm({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [roomId, setRoomId] = useState<RoomOptionId>(initialSelection.roomId);
+  const [todayIso, setTodayIso] = useState(initialTodayIso);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
   const [adults, setAdults] = useState(2);
@@ -501,7 +502,8 @@ export default function ContactEnquiryForm({
                   id="contact-check-in"
                   name="checkIn"
                   type="date"
-                  min={initialTodayIso}
+                  min={todayIso}
+                  onFocus={() => setTodayIso(getTahitiTodayIso())}
                   value={checkIn}
                   onChange={(e) => {
                     setCheckIn(e.target.value);
@@ -544,7 +546,8 @@ export default function ContactEnquiryForm({
                   id="contact-check-out"
                   name="checkOut"
                   type="date"
-                  min={checkIn || initialTodayIso}
+                  min={checkIn || todayIso}
+                  onFocus={() => setTodayIso(getTahitiTodayIso())}
                   value={checkOut}
                   onChange={(e) => {
                     setCheckOut(e.target.value);

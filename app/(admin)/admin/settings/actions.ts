@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -136,6 +137,7 @@ export async function publishSettingsAction(
     entityType: "site_settings",
   }).catch(() => {});
 
+  invalidatePublishedContent();
   revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
   return { ok: true };

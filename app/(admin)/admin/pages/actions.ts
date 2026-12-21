@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { requireAdminSession } from "@/lib/auth/session";
 import { canPublishContent } from "@/lib/auth/roles";
@@ -308,6 +309,7 @@ export async function publishCmsPageAction(input: {
   revalidatePath(`/admin/pages/${idCheck.data}/revisions`);
   revalidatePath("/");
   revalidatePath(`/${scope.slug}`);
+  invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
 
   return {
@@ -363,6 +365,7 @@ export async function setCmsPageStatusAction(
   revalidatePath("/admin/pages");
   revalidatePath(`/admin/pages/${idCheck.data}`);
   revalidatePath(`/${scope.slug}`);
+  invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
   return { ok: true, data: { status: String(result.status ?? targetStatus) } };
 }
@@ -428,6 +431,7 @@ export async function deleteCmsPageAction(pageId: string): Promise<ActionResult<
 
   revalidatePath("/admin/pages");
   revalidatePath(`/${scope.slug}`);
+  invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
   return { ok: true, data: { deleted: true } };
 }

@@ -1,3 +1,4 @@
+import { PublicImage } from "@/components/public/PublicImage";
 import { Suspense } from "react";
 import Link from "next/link";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
@@ -263,7 +264,8 @@ function renderPublicSection(
           } flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]`}
         >
           <div className="absolute inset-0 z-0 pointer-events-none">
-            <img
+            <PublicImage
+              sizes="100vw"
               src={heroMedia.url}
               alt={str(c.imageAlt, heroMedia.alt || heading)}
               fetchPriority={isFirstSection ? "high" : undefined}
@@ -360,7 +362,7 @@ function renderPublicSection(
                 </div>
                 <div className="lg:col-span-7">
                   <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
-                    <img
+                    <PublicImage
                       src={splitMedia.url}
                       alt={str(c.imageAlt, splitMedia.alt || heading)}
                       fetchPriority={isFirstSection ? "high" : undefined}
@@ -475,7 +477,7 @@ function renderPublicSection(
               <div className={`lg:col-span-6 ${imgLeft ? "lg:order-1" : "lg:order-2"}`}>
                 {img ? (
                   <div className={`relative w-full ${aspect} rounded-[6px] overflow-hidden bg-[#E6D4B7]/30`}>
-                    <img
+                    <PublicImage
                       src={img.url}
                       alt={str(c.imageAlt, img.alt || heading)}
                       loading="lazy"
@@ -512,7 +514,7 @@ function renderPublicSection(
               {prop.heroImage ? (
                 <div className="lg:col-span-6">
                   <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
-                    <img
+                    <PublicImage
                       src={prop.heroImage.url}
                       alt={prop.heroImage.alt || prop.name}
                       fetchPriority={isFirstSection ? "high" : undefined}
@@ -594,7 +596,7 @@ function renderPublicSection(
                 {activeRoom.heroImage ? (
                   <div className="lg:col-span-6">
                     <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
-                      <img
+                      <PublicImage
                         src={activeRoom.heroImage.url}
                         alt={activeRoom.heroImage.alt || activeRoom.name}
                         fetchPriority={isFirstSection ? "high" : undefined}
@@ -657,7 +659,7 @@ function renderPublicSection(
                     <div className={`lg:col-span-7 ${isEven ? "lg:order-1" : "lg:order-2"}`}>
                       <div className="relative block w-full aspect-[4/3] rounded-[6px] overflow-hidden bg-[#F8F5EE]">
                         {room.heroImage ? (
-                          <img
+                          <PublicImage
                             src={room.heroImage.url}
                             alt={room.heroImage.alt || room.name}
                             loading="lazy"
@@ -743,7 +745,7 @@ function renderPublicSection(
                   >
                     {room.heroImage ? (
                       <div className="relative aspect-[16/10] w-full bg-[#F8F5EE]">
-                        <img
+                        <PublicImage
                           src={room.heroImage.url}
                           alt={room.heroImage.alt || room.name}
                           loading="lazy"
@@ -830,7 +832,7 @@ function renderPublicSection(
                       <div className={`lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
                         {media ? (
                           <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
-                            <img
+                            <PublicImage
                               src={media.url}
                               alt={str(item.imageAlt, media.alt || str(item.title))}
                               loading="lazy"
@@ -870,7 +872,7 @@ function renderPublicSection(
                   >
                     {isPhoto && media ? (
                       <div className="relative w-full aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30 mb-5">
-                        <img
+                        <PublicImage
                           src={media.url}
                           alt={str(item.imageAlt, media.alt || str(item.title))}
                           loading="lazy"
@@ -973,7 +975,7 @@ function renderPublicSection(
                   key={photo.id}
                   className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30"
                 >
-                  <img
+                  <PublicImage
                     src={photo.src}
                     alt={photo.alt}
                     loading="lazy"
@@ -1023,7 +1025,7 @@ function renderPublicSection(
                 <article key={exp.id} className="flex flex-col">
                   {exp.image ? (
                     <div className="relative aspect-[4/3] w-full rounded-[6px] overflow-hidden bg-[#F8F5EE] mb-4">
-                      <img
+                      <PublicImage
                         src={exp.image.url}
                         alt={exp.image.alt || exp.title}
                         loading="lazy"

@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -90,6 +91,7 @@ export async function publishNavigationAction(
     metadata: { count: parsed.data.length },
   }).catch(() => {});
 
+  invalidatePublishedContent();
   revalidatePath("/", "layout");
   revalidatePath("/admin/navigation");
   return { ok: true };

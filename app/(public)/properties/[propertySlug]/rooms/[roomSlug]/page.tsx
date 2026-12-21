@@ -15,7 +15,7 @@ import RoomGallery from "@/components/rooms/RoomGallery";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import AmenityIcon from "@/components/public/AmenityIcon";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

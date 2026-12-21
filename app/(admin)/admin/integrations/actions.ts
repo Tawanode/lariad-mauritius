@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdminSession } from "@/lib/auth/session";
@@ -261,7 +262,7 @@ export async function upsertAccommodationMappingAction(input: {
     metadata: { externalAccommodationId, bookableUnitId },
   });
 
-  revalidatePath("/admin/integrations");
+  revalidatePublicBookingPaths();
   return { ok: true, data: { mappingId: String(created.id) } };
 }
 
@@ -288,7 +289,7 @@ export async function disableAccommodationMappingAction(
     entityId: mappingId,
   });
 
-  revalidatePath("/admin/integrations");
+  revalidatePublicBookingPaths();
   return { ok: true, data: { disabled: true } };
 }
 
@@ -302,6 +303,7 @@ const bookingConfigSchema = z.object({
 });
 
 function revalidatePublicBookingPaths() {
+  invalidatePublishedContent();
   for (const p of [
     "/admin/integrations",
     "/",

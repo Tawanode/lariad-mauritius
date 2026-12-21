@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -29,6 +30,7 @@ function collectFieldErrors(
 }
 
 function revalidateRoomPaths(propertySlug?: string | null, roomSlug?: string | null) {
+  invalidatePublishedContent();
   revalidatePath("/admin");
   revalidatePath("/admin/rooms");
   revalidatePath("/admin/properties");

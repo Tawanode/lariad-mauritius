@@ -6,7 +6,7 @@ import { isReservedPublicSlug } from "@/lib/cms/registry";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata({
   params,

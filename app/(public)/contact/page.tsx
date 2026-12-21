@@ -10,7 +10,7 @@ import {
   type PropertyEnquiryOption,
 } from "@/lib/contact-enquiry";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await getPublishedCmsPageBySlug("contact");

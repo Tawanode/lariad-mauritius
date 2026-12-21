@@ -7,7 +7,7 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import PropertiesDirectory from "@/components/properties/PropertiesDirectory";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await getPublishedCmsPageBySlug("properties");

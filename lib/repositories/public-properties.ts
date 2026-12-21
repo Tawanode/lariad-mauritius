@@ -161,7 +161,7 @@ async function fetchRoomSmoobuMappingsMap(
   supabase: ReturnType<typeof createSupabasePublicClient>
 ): Promise<Map<string, string>> {
   try {
-    const { data, error } = await supabase.rpc("get_public_room_smoobu_mappings");
+    const { data, error } = await supabase.rpc("get_public_room_smoobu_mappings", {}, { get: true });
     if (error || !Array.isArray(data)) return new Map();
     const map = new Map<string, string>();
     for (const row of data as Array<{

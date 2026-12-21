@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import { faqInputSchema } from "@/lib/admin/phase3b-validation";
 import type { ActionResult } from "@/app/(admin)/admin/properties/actions";
 
 function revalidateFaqPaths() {
+  invalidatePublishedContent();
   revalidatePath("/admin/faqs");
   revalidatePath("/");
   revalidatePath("/rooms");

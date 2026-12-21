@@ -1,5 +1,6 @@
 "use server";
 
+import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -17,6 +18,7 @@ import {
 import type { ActionResult } from "@/app/(admin)/admin/properties/actions";
 
 function revalidateGalleryPaths() {
+  invalidatePublishedContent();
   revalidatePath("/admin/gallery");
   revalidatePath("/gallery");
   revalidatePath("/properties");

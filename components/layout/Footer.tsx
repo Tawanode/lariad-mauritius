@@ -103,6 +103,7 @@ export default function Footer({
                 <li key={item.href + item.label}>
                   <Link
                     href={item.href}
+                    prefetch={false}
                     className="hover:text-[#E6D4B7] transition-colors inline-block py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
                   >
                     {item.label}
@@ -198,6 +199,7 @@ export default function Footer({
               <Link
                 key={item.href + item.label}
                 href={item.href}
+                prefetch={false}
                 className="hover:text-[#E6D4B7] transition-colors"
               >
                 {item.label}

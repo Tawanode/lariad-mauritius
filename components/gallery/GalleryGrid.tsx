@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import Image from "next/image";
+import { PublicImage } from "@/components/public/PublicImage";
 import { Maximize2, X, ChevronLeft, ChevronRight } from "lucide-react";
 import type { GalleryItem } from "@/data/content";
 import { cn } from "@/lib/utils";
@@ -106,9 +106,11 @@ export default function GalleryGrid({ items, properties }: GalleryGridProps) {
     });
   }, [filteredItems.length]);
 
+  const lightboxOpen = lightboxIndex !== null;
+
   // Body scroll lock, focus entry, and keyboard navigation for lightbox
   useEffect(() => {
-    if (lightboxIndex === null) return;
+    if (!lightboxOpen) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -132,7 +134,7 @@ export default function GalleryGrid({ items, properties }: GalleryGridProps) {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [lightboxIndex, closeLightbox, showPrev, showNext]);
+  }, [lightboxOpen, closeLightbox, showPrev, showNext]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartXRef.current = e.touches[0]?.clientX ?? null;
@@ -283,10 +285,10 @@ export default function GalleryGrid({ items, properties }: GalleryGridProps) {
                     shouldSpanTwo ? "aspect-[16/10]" : "aspect-[4/3]"
                   )}
                 >
-                  <Image
+                  <PublicImage
                     src={item.src}
                     alt={item.alt}
-                    fill
+                    style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
                     loading={idx < 2 ? "eager" : "lazy"}
                     fetchPriority={idx === 0 ? "high" : undefined}
                     sizes={
@@ -374,11 +376,11 @@ export default function GalleryGrid({ items, properties }: GalleryGridProps) {
             )}
 
             <div className="relative w-full h-full max-w-5xl max-h-[72vh] mx-auto">
-              <Image
+              <PublicImage
                 key={activePhoto.src}
                 src={activePhoto.src}
                 alt={activePhoto.alt}
-                fill
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
                 sizes="100vw"
                 className="object-contain"
               />
