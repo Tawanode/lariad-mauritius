@@ -8,6 +8,7 @@ import {
   getPublishedBrandSettings,
   getPublishedNavigation,
 } from "@/lib/repositories";
+import { RootTransition } from "@/components/global/RootTransition";
 
 export const revalidate = 3600;
 
@@ -98,7 +99,7 @@ export default async function PublicLayout({
           bookingHref={bookingHref}
           bookingLabel={bookingLabel}
         />
-        <main className="min-h-screen flex-grow flex flex-col">{children}</main>
+        <RootTransition>{children}</RootTransition>
         <Footer
           exploreLinks={navigation.footerExplore}
           legalLinks={navigation.footerLegal}
