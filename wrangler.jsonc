@@ -58,6 +58,21 @@
   "env": {
     "staging": {
       "name": "lescale-vanille-tahiti-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      "routes": [],
+      "r2_buckets": [
+        {
+          "binding": "NEXT_INC_CACHE_R2_BUCKET",
+          "bucket_name": "lescale-vanille-inc-cache-staging"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [
+          { "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" },
+          { "name": "NEXT_TAG_CACHE_DO_SHARDED", "class_name": "DOShardedTagCache" }
+        ]
+      },
       "services": [
         {
           "binding": "WORKER_SELF_REFERENCE",
@@ -69,7 +84,8 @@
       },
       "vars": {
         "APP_ENV": "staging",
-        "NEXT_PUBLIC_SITE_URL": "https://lescale-vanille-tahiti-staging.workers.dev"
+        "NEXT_PUBLIC_SITE_URL": "https://lescale-vanille-tahiti-staging.workers.dev",
+        "NEXT_PUBLIC_ADMIN_URL": "https://lescale-vanille-tahiti-staging.workers.dev"
       }
     }
   }
