@@ -1,18 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowRight,
   Bath,
   BedDouble,
   CalendarCheck,
-  ExternalLink,
+  Lock,
   MessageCircle,
   Phone,
+  RefreshCw,
   ShieldCheck,
   Users,
 } from "lucide-react";
+
+declare global {
+  interface Window {
+    BookingToolIframe?: {
+      initialize: (options: {
+        url: string;
+        baseUrl: string;
+        target: string;
+      }) => void;
+    };
+  }
+}
 
 export interface BookingRoomCardData {
   id: string;
@@ -24,24 +38,48 @@ export interface BookingRoomCardData {
   bathroomCount: number | null;
   bedConfiguration: string | null;
   shortDescription: string | null;
+  heroImageUrl: string | null;
+  heroImageAlt: string;
   detailHref: string;
-  verifiedBookingUrl: string | null;
-  isHighlighted: boolean;
+  verifiedSmoobuApartmentId: string | null;
+  embedEndpointUrl: string | null;
+  isSelected: boolean;
 }
 
 interface BookingEngineClientProps {
   propertyName: string;
   propertySlug: string;
+  isPrimaryProperty: boolean;
   currency: string;
   selectedRoomSlug: string | null;
   rooms: BookingRoomCardData[];
-  bookingMode: "enquiry_only" | "smoobu_link" | "smoobu_embed";
-  hostedBookingUrl: string | null;
-  embedUrl: string | null;
+  hasEmbeddedEngine: boolean;
+  activeEmbedUrl: string | null;
   enquiryFallbackEnabled: boolean;
   phone: string | null;
   whatsAppUrl: string | null;
   properties: Array<{ slug: string; name: string; isActive: boolean }>;
+}
+
+const SMOOBU_SCRIPT_SRC = "https://login.smoobu.com/js/Settings/BookingToolIframe.js";
+const SMOOBU_BASE_URL = "https://login.smoobu.com";
+const SMOOBU_IFRAME_RESIZER_SRC =
+  "https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/3.5.16/iframeResizer.min.js";
+
+function buildBookingHref(
+  propertySlug: string,
+  isPrimaryProperty: boolean,
+  roomSlug?: string | null
+): string {
+  const params = new URLSearchParams();
+  if (!isPrimaryProperty) {
+    params.set("property", propertySlug);
+  }
+  if (roomSlug) {
+    params.set("room", roomSlug);
+  }
+  const qs = params.toString();
+  return qs ? `/booking?${qs}` : "/booking";
 }
 
 function buildEnquiryHref(propertySlug: string, roomSlug?: string | null): string {
@@ -51,75 +89,323 @@ function buildEnquiryHref(propertySlug: string, roomSlug?: string | null): strin
   return `/contact?${params.toString()}#enquiry-form`;
 }
 
-function formatCount(value: number | null, singular: string, plural: string): string | null {
+function formatCount(
+  value: number | null,
+  singular: string,
+  plural: string
+): string | null {
   if (value === null || !Number.isFinite(value) || value <= 0) return null;
   return `${value} ${value === 1 ? singular : plural}`;
 }
 
-export function BookingEngineClient({
-  propertyName,
-  propertySlug,
-  currency,
-  selectedRoomSlug,
-  rooms,
-  bookingMode,
-  hostedBookingUrl,
-  embedUrl,
-  enquiryFallbackEnabled,
-  phone,
-  whatsAppUrl,
-  properties,
-}: BookingEngineClientProps) {
-  const [iframeFailed, setIframeFailed] = useState(false);
-
-  const generalEnquiryHref = buildEnquiryHref(propertySlug, selectedRoomSlug);
-  const showHostedGeneral = bookingMode === "smoobu_link" && Boolean(hostedBookingUrl);
-  const showFallbackPanel =
-    enquiryFallbackEnabled || (!showHostedGeneral && bookingMode !== "smoobu_embed");
-
-  if (bookingMode === "smoobu_embed" && embedUrl && !iframeFailed) {
+function isOfficialWidgetEndpoint(url: string): boolean {
+  try {
+    const parsed = new URL(url);
     return (
-      <div className="space-y-6">
-        <div className="overflow-hidden rounded-[6px] border border-[#E6D4B7] bg-white">
-          <iframe
-            src={embedUrl}
-            title={`Booking engine for ${propertyName}`}
-            className="w-full min-h-[680px] border-0"
-            loading="lazy"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
-            referrerPolicy="strict-origin-when-cross-origin"
-            onError={() => setIframeFailed(true)}
-          />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-button text-[#62685F]">
-          <span>
-            Live availability, {currency} pricing, and checkout are handled securely by Smoobu.
-          </span>
-          <div className="flex flex-wrap items-center gap-4">
-            {hostedBookingUrl ? (
-              <a
-                href={hostedBookingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-semibold text-[#263E32] hover:underline"
-              >
-                Open hosted booking page
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
-            ) : null}
-            {enquiryFallbackEnabled ? (
-              <Link href={generalEnquiryHref} className="hover:text-[#263E32] underline">
-                Send an enquiry instead
-              </Link>
-            ) : null}
+      parsed.protocol === "https:" &&
+      parsed.hostname.toLowerCase() === "login.smoobu.com" &&
+      /\/booking-tool\/iframe\/[0-9]+(?:\/[0-9A-Za-z_-]+)?$/i.test(parsed.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function loadScriptOnce(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${src}"]`
+    );
+    if (existing) {
+      if (existing.dataset.loaded === "true") {
+        resolve();
+        return;
+      }
+      if (existing.dataset.error === "true") {
+        existing.remove();
+      } else {
+        existing.addEventListener("load", () => resolve(), { once: true });
+        existing.addEventListener(
+          "error",
+          () => reject(new Error(`Failed to load ${src}`)),
+          { once: true }
+        );
+        return;
+      }
+    }
+
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.dataset.smoobuBookingScript = "true";
+    script.onload = () => {
+      script.dataset.loaded = "true";
+      resolve();
+    };
+    script.onerror = () => {
+      script.dataset.error = "true";
+      reject(new Error(`Failed to load ${src}`));
+    };
+    document.body.appendChild(script);
+  });
+}
+
+function SmoobuBookingWidget({
+  embedUrl,
+  propertyName,
+  roomName,
+  onFallbackEnquiryHref,
+}: {
+  embedUrl: string;
+  propertyName: string;
+  roomName: string | null;
+  onFallbackEnquiryHref: string;
+}) {
+  const reactId = useId();
+  const containerId = `smoobu-booking-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [retryCount, setRetryCount] = useState(0);
+
+  const isWidgetEndpoint = isOfficialWidgetEndpoint(embedUrl);
+
+  useEffect(() => {
+    if (!isWidgetEndpoint) {
+      // Direct booking.smoobu.com iframe fallback when no login.smoobu.com JSON endpoint is configured
+      return;
+    }
+
+    let cancelled = false;
+    let observer: MutationObserver | null = null;
+    let timeoutId: number | null = null;
+    const containerNode = containerRef.current;
+
+    const mount = async () => {
+      setStatus("loading");
+      if (!containerNode) return;
+
+      // Clear any previous apartment iframe before initializing the new selection
+      containerNode.innerHTML = "";
+
+      try {
+        await loadScriptOnce(SMOOBU_SCRIPT_SRC);
+        if (cancelled) return;
+
+        if (!window.BookingToolIframe?.initialize) {
+          throw new Error("Smoobu BookingToolIframe script did not initialize.");
+        }
+
+        // Observe when Smoobu injects the iframe into our container so we can
+        // gracefully fade out the loading skeleton without touching cross-origin DOM
+        observer = new MutationObserver(() => {
+          const iframe = containerNode.querySelector("iframe");
+          if (iframe) {
+            iframe.title = roomName
+              ? `Booking engine for ${roomName} at ${propertyName}`
+              : `Booking engine for ${propertyName}`;
+            iframe.style.width = "100%";
+            iframe.style.maxWidth = "100%";
+            iframe.style.border = "0";
+            iframe.setAttribute("allowtransparency", "true");
+            iframe.setAttribute("allowfullscreen", "true");
+
+            const markReady = () => {
+              if (!cancelled) setStatus("ready");
+            };
+            iframe.addEventListener("load", markReady, { once: true });
+            // Ensure ready state clears even if browser fires load immediately
+            window.setTimeout(markReady, 1800);
+            observer?.disconnect();
+          }
+        });
+        observer.observe(containerNode, { childList: true, subtree: true });
+
+        window.BookingToolIframe.initialize({
+          url: embedUrl,
+          baseUrl: SMOOBU_BASE_URL,
+          target: `#${containerId}`,
+        });
+
+        timeoutId = window.setTimeout(() => {
+          if (!cancelled && !containerNode.querySelector("iframe")) {
+            setStatus("error");
+          }
+        }, 12000);
+      } catch {
+        if (!cancelled) {
+          setStatus("error");
+        }
+      }
+    };
+
+    mount();
+
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      if (containerNode) {
+        containerNode.innerHTML = "";
+      }
+    };
+  }, [embedUrl, containerId, isWidgetEndpoint, propertyName, roomName, retryCount]);
+
+  // Direct iframe mode fallback (for sanitized booking.smoobu.com URLs)
+  if (!isWidgetEndpoint) {
+    return (
+      <div className="relative w-full overflow-hidden rounded-[6px] border border-[#E6D4B7] bg-white shadow-[0_8px_32px_-16px_rgba(38,62,50,0.12)]">
+        <iframe
+          src={embedUrl}
+          title={
+            roomName
+              ? `Booking engine for ${roomName} at ${propertyName}`
+              : `Booking engine for ${propertyName}`
+          }
+          className="block w-full min-h-[760px] border-0"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          onLoad={() => setStatus("ready")}
+          onError={() => setStatus("error")}
+        />
+        {status === "error" ? (
+          <div className="p-8 text-center space-y-4">
+            <p className="font-button text-sm text-[#62685F]">
+              Unable to load the booking engine right now. Please try again or contact us directly.
+            </p>
+            <Link
+              href={onFallbackEnquiryHref}
+              className="inline-flex items-center justify-center rounded-[4px] bg-[#263E32] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE]"
+            >
+              Send an Enquiry
+            </Link>
           </div>
-        </div>
+        ) : null}
       </div>
     );
   }
 
   return (
-    <div className="space-y-10 md:space-y-12">
+    <div className="relative w-full rounded-[6px] border border-[#E6D4B7] bg-white shadow-[0_12px_40px_-20px_rgba(38,62,50,0.16)] overflow-x-hidden">
+      {/* Subtle top accent bar matching brand identity */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6D4B7]/70 bg-[#FAF8F3] px-4 sm:px-6 py-3">
+        <div className="inline-flex items-center gap-2 font-button text-xs font-medium text-[#263E32]">
+          <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            {roomName
+              ? `Live availability & instant booking — ${roomName}`
+              : `Live availability & instant booking — ${propertyName}`}
+          </span>
+        </div>
+        <div className="inline-flex items-center gap-1.5 font-button text-[11px] text-[#62685F]">
+          <Lock className="h-3.5 w-3.5 text-[#263E32]" aria-hidden="true" />
+          <span>Secured by Smoobu</span>
+        </div>
+      </div>
+
+      {/* Loading skeleton shown until Smoobu iframe initializes */}
+      {status === "loading" ? (
+        <div
+          aria-live="polite"
+          aria-busy="true"
+          className="px-5 sm:px-8 py-10 space-y-6 animate-pulse"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="h-12 rounded-[4px] bg-[#E6D4B7]/35" />
+            <div className="h-12 rounded-[4px] bg-[#E6D4B7]/35" />
+            <div className="h-12 rounded-[4px] bg-[#263E32]/15" />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-2">
+            <div className="md:col-span-7 space-y-3">
+              <div className="h-56 rounded-[4px] bg-[#F8F5EE] border border-[#E6D4B7]/50" />
+              <div className="h-4 w-2/3 rounded bg-[#E6D4B7]/35" />
+            </div>
+            <div className="md:col-span-5 space-y-3">
+              <div className="h-10 rounded-[4px] bg-[#E6D4B7]/30" />
+              <div className="h-10 rounded-[4px] bg-[#E6D4B7]/25" />
+              <div className="h-24 rounded-[4px] bg-[#F8F5EE] border border-[#E6D4B7]/50" />
+              <div className="h-12 rounded-[4px] bg-[#263E32]/20" />
+            </div>
+          </div>
+          <p className="text-center font-button text-xs text-[#62685F] pt-2">
+            Loading live availability and real-time rates…
+          </p>
+        </div>
+      ) : null}
+
+      {/* Official Smoobu BookingToolIframe target container */}
+      <div
+        id={containerId}
+        ref={containerRef}
+        className={`w-full px-2 sm:px-5 md:px-6 py-4 sm:py-6 transition-opacity duration-300 [&_.smoobu-booking-tool-container]:w-full [&_.smoobu-booking-tool-container_iframe]:!w-full [&_.smoobu-booking-tool-container_iframe]:!max-w-full [&_.smoobu-booking-tool-container_iframe]:mx-auto [&_.smoobu-booking-tool-container_iframe]:block [&_.smoobu-booking-tool-container_iframe]:border-0 ${
+          status === "ready"
+            ? "opacity-100 min-h-[420px]"
+            : status === "loading"
+              ? "opacity-0 h-0 overflow-hidden py-0"
+              : "hidden"
+        }`}
+      />
+
+      {/* Graceful error fallback */}
+      {status === "error" ? (
+        <div className="px-6 py-12 text-center space-y-4">
+          <h2 className="font-display text-[26px] text-[#232923] font-normal">
+            Booking Engine Temporarily Unavailable
+          </h2>
+          <p className="font-button text-sm text-[#62685F] max-w-md mx-auto leading-[1.68]">
+            We couldn&apos;t load the live booking calendar right now. This can happen if a browser extension or network filter blocks booking widgets.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Try Again</span>
+            </button>
+            <Link
+              href={onFallbackEnquiryHref}
+              className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
+            >
+              Send an Enquiry
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Preload hint for iframeResizer used by BookingToolIframe.js (only on /booking) */}
+      <link rel="preload" href={SMOOBU_IFRAME_RESIZER_SRC} as="script" />
+    </div>
+  );
+}
+
+export function BookingEngineClient({
+  propertyName,
+  propertySlug,
+  isPrimaryProperty,
+  currency,
+  selectedRoomSlug,
+  rooms,
+  hasEmbeddedEngine,
+  activeEmbedUrl,
+  enquiryFallbackEnabled,
+  phone,
+  whatsAppUrl,
+  properties,
+}: BookingEngineClientProps) {
+  const selectedRoom =
+    rooms.find((r) => r.slug === selectedRoomSlug) ?? null;
+  const generalEnquiryHref = buildEnquiryHref(propertySlug, selectedRoomSlug);
+
+  // If the visitor arrived with ?room=<unmapped-room>, show honest enquiry notice
+  const isSelectedRoomUnmapped =
+    Boolean(selectedRoom) && !selectedRoom?.verifiedSmoobuApartmentId;
+
+  const canRenderEmbed =
+    hasEmbeddedEngine && Boolean(activeEmbedUrl) && !isSelectedRoomUnmapped;
+
+  return (
+    <div className="space-y-8 md:space-y-10 max-w-[1040px] mx-auto">
       {/* Multi-property selector (only shown when > 1 published property exists) */}
       {properties.length > 1 ? (
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -139,128 +425,255 @@ export function BookingEngineClient({
         </div>
       ) : null}
 
-      {/* Dynamic Accommodation Selection Cards */}
-      {rooms.length > 0 ? (
+      {/* Apartment Selector Tabs (All Apartments / Vanira Iti / Vanira Nui) */}
+      {rooms.length > 0 && hasEmbeddedEngine ? (
+        <nav
+          aria-label="Choose an apartment"
+          className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3"
+        >
+          <Link
+            href={buildBookingHref(propertySlug, isPrimaryProperty, null)}
+            scroll={false}
+            className={`rounded-[4px] border px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+              !selectedRoom
+                ? "border-[#263E32] bg-[#263E32] text-[#F8F5EE]"
+                : "border-[#E6D4B7] bg-white text-[#232923] hover:border-[#263E32] hover:text-[#263E32]"
+            }`}
+          >
+            All Apartments
+          </Link>
+          {rooms.map((room) => {
+            const isActive = selectedRoom?.slug === room.slug;
+            return (
+              <Link
+                key={room.id}
+                href={buildBookingHref(
+                  propertySlug,
+                  isPrimaryProperty,
+                  room.slug
+                )}
+                scroll={false}
+                className={`rounded-[4px] border px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                  isActive
+                    ? "border-[#263E32] bg-[#263E32] text-[#F8F5EE]"
+                    : "border-[#E6D4B7] bg-white text-[#232923] hover:border-[#263E32] hover:text-[#263E32]"
+                }`}
+              >
+                {room.name}
+              </Link>
+            );
+          })}
+        </nav>
+      ) : null}
+
+      {/* Selected Apartment Compact Summary Card (shows real photo & specs above checkout) */}
+      {selectedRoom ? (
+        <article className="overflow-hidden rounded-[6px] border border-[#E6D4B7] bg-white grid grid-cols-1 sm:grid-cols-12 items-stretch">
+          {selectedRoom.heroImageUrl ? (
+            <div className="relative sm:col-span-4 aspect-[16/10] sm:aspect-auto sm:min-h-[168px] bg-[#E6D4B7]/25">
+              <Image
+                src={selectedRoom.heroImageUrl}
+                alt={selectedRoom.heroImageAlt}
+                fill
+                sizes="(max-width: 640px) 100vw, 340px"
+                className="object-cover"
+              />
+            </div>
+          ) : null}
+          <div
+            className={`${
+              selectedRoom.heroImageUrl ? "sm:col-span-8" : "sm:col-span-12"
+            } p-5 sm:p-6 flex flex-col justify-between gap-3`}
+          >
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-button text-[11px] font-semibold uppercase tracking-[0.18em] text-[#263E32]">
+                  {selectedRoom.categoryLabel || "Self-Catering Apartment"}
+                </p>
+                <span className="rounded-[4px] bg-[#E6D4B7]/55 px-2.5 py-0.5 font-button text-[10px] font-semibold uppercase tracking-[0.14em] text-[#263E32]">
+                  Selected
+                </span>
+              </div>
+              <h2 className="font-display text-[26px] sm:text-[30px] text-[#232923] font-normal leading-[1.14]">
+                {selectedRoom.name}
+              </h2>
+              {selectedRoom.shortDescription ? (
+                <p className="font-button text-[13px] sm:text-[14px] text-[#62685F] leading-[1.6]">
+                  {selectedRoom.shortDescription}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E6D4B7]/60">
+              <dl className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-button text-xs sm:text-[13px] text-[#232923]">
+                <div className="inline-flex items-center gap-1.5">
+                  <Users
+                    className="h-3.5 w-3.5 text-[#263E32]"
+                    aria-hidden="true"
+                  />
+                  <dt className="sr-only">Guests</dt>
+                  <dd>Up to {selectedRoom.maxGuests} guests</dd>
+                </div>
+                {formatCount(
+                  selectedRoom.bedroomCount,
+                  "Bedroom",
+                  "Bedrooms"
+                ) ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <BedDouble
+                      className="h-3.5 w-3.5 text-[#263E32]"
+                      aria-hidden="true"
+                    />
+                    <dt className="sr-only">Bedrooms</dt>
+                    <dd>
+                      {formatCount(
+                        selectedRoom.bedroomCount,
+                        "Bedroom",
+                        "Bedrooms"
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
+                {formatCount(
+                  selectedRoom.bathroomCount,
+                  "Bathroom",
+                  "Bathrooms"
+                ) ? (
+                  <div className="inline-flex items-center gap-1.5">
+                    <Bath
+                      className="h-3.5 w-3.5 text-[#263E32]"
+                      aria-hidden="true"
+                    />
+                    <dt className="sr-only">Bathrooms</dt>
+                    <dd>
+                      {formatCount(
+                        selectedRoom.bathroomCount,
+                        "Bathroom",
+                        "Bathrooms"
+                      )}
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+              <Link
+                href={selectedRoom.detailHref}
+                className="inline-flex items-center gap-1 font-button text-xs font-medium text-[#263E32] hover:underline"
+              >
+                <span>Apartment Details</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </article>
+      ) : null}
+
+      {/* Official Embedded Smoobu Booking Engine */}
+      {canRenderEmbed && activeEmbedUrl ? (
+        <div className="space-y-4">
+          <SmoobuBookingWidget
+            key={activeEmbedUrl}
+            embedUrl={activeEmbedUrl}
+            propertyName={propertyName}
+            roomName={selectedRoom?.name ?? null}
+            onFallbackEnquiryHref={generalEnquiryHref}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3 px-1 font-button text-xs text-[#62685F]">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck
+                className="h-4 w-4 text-[#263E32] shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                Live availability, real-time {currency} rates, taxes, and secure payment are processed directly by Smoobu. No payment details are stored on this website.
+              </span>
+            </span>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Apartment Overview Cards (shown when enquiry-only or viewing unmapped room) */}
+      {(!canRenderEmbed && rooms.length > 0) ? (
         <div
           className={`grid grid-cols-1 gap-6 ${
             rooms.length === 1
               ? "max-w-xl mx-auto"
-              : rooms.length === 2
-                ? "md:grid-cols-2 max-w-[1040px] mx-auto"
-                : "md:grid-cols-2 lg:grid-cols-3"
+              : "md:grid-cols-2"
           }`}
         >
           {rooms.map((room) => {
             const roomEnquiryHref = buildEnquiryHref(propertySlug, room.slug);
-            const bedroomLabel = formatCount(room.bedroomCount, "Bedroom", "Bedrooms");
-            const bathroomLabel = formatCount(room.bathroomCount, "Bathroom", "Bathrooms");
-            const isInstantBookable = Boolean(room.verifiedBookingUrl);
+            const roomBookingHref = buildBookingHref(
+              propertySlug,
+              isPrimaryProperty,
+              room.slug
+            );
+            const isBookable =
+              hasEmbeddedEngine && Boolean(room.verifiedSmoobuApartmentId);
 
             return (
               <article
                 key={room.id}
-                className={`flex flex-col justify-between rounded-[6px] border bg-white p-6 sm:p-8 transition-colors ${
-                  room.isHighlighted
+                className={`overflow-hidden flex flex-col justify-between rounded-[6px] border bg-white ${
+                  room.isSelected
                     ? "border-[#263E32] ring-1 ring-[#263E32]/20"
                     : "border-[#E6D4B7]"
                 }`}
               >
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
+                {room.heroImageUrl ? (
+                  <div className="relative aspect-[16/10] w-full bg-[#E6D4B7]/25">
+                    <Image
+                      src={room.heroImageUrl}
+                      alt={room.heroImageAlt}
+                      fill
+                      sizes="(max-width: 768px) 100vw, 50vw"
+                      className="object-cover"
+                    />
+                  </div>
+                ) : null}
+                <div className="p-6 sm:p-7 flex flex-col flex-1 justify-between gap-5">
+                  <div className="space-y-3">
                     <div className="space-y-1">
                       <p className="font-button text-[11px] font-semibold uppercase tracking-[0.2em] text-[#263E32]">
                         {room.categoryLabel || "Self-Catering Apartment"}
                       </p>
-                      <h2 className="font-display text-[32px] sm:text-[36px] text-[#232923] font-normal leading-[1.12]">
+                      <h2 className="font-display text-[28px] sm:text-[32px] text-[#232923] font-normal leading-[1.12]">
                         {room.name}
                       </h2>
                     </div>
-                    {room.isHighlighted ? (
-                      <span className="rounded-[4px] bg-[#E6D4B7]/55 px-2.5 py-1 font-button text-[10px] font-semibold uppercase tracking-[0.14em] text-[#263E32]">
-                        Selected
-                      </span>
+                    {room.shortDescription ? (
+                      <p className="font-button text-[14px] text-[#62685F] leading-[1.65]">
+                        {room.shortDescription}
+                      </p>
                     ) : null}
                   </div>
-
-                  {/* Verified Capacity & Layout Metadata */}
-                  <dl className="flex flex-wrap gap-x-5 gap-y-2.5 border-y border-[#E6D4B7]/65 py-4 font-button text-[13px] text-[#232923]">
-                    <div className="inline-flex items-center gap-1.5">
-                      <Users className="h-4 w-4 text-[#263E32] shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                      <dt className="sr-only">Maximum capacity</dt>
-                      <dd>Up to {room.maxGuests} {room.maxGuests === 1 ? "guest" : "guests"}</dd>
-                    </div>
-                    {bedroomLabel ? (
-                      <div className="inline-flex items-center gap-1.5">
-                        <BedDouble className="h-4 w-4 text-[#263E32] shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                        <dt className="sr-only">Bedrooms</dt>
-                        <dd>{bedroomLabel}</dd>
-                      </div>
-                    ) : null}
-                    {bathroomLabel ? (
-                      <div className="inline-flex items-center gap-1.5">
-                        <Bath className="h-4 w-4 text-[#263E32] shrink-0" strokeWidth={1.6} aria-hidden="true" />
-                        <dt className="sr-only">Bathrooms</dt>
-                        <dd>{bathroomLabel}</dd>
-                      </div>
-                    ) : null}
-                    {room.bedConfiguration ? (
-                      <div className="w-full text-[#62685F]">
-                        <dt className="sr-only">Bed configuration</dt>
-                        <dd>Bedding: {room.bedConfiguration}</dd>
-                      </div>
-                    ) : null}
-                  </dl>
-
-                  {room.shortDescription ? (
-                    <p className="font-button text-[14px] sm:text-[15px] text-[#62685F] leading-[1.68]">
-                      {room.shortDescription}
-                    </p>
-                  ) : null}
-                </div>
-
-                {/* Card Actions */}
-                <div className="mt-7 space-y-3">
-                  {isInstantBookable && room.verifiedBookingUrl ? (
-                    <a
-                      href={room.verifiedBookingUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2"
-                    >
-                      <span>Check Availability</span>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    </a>
-                  ) : (
-                    <>
+                  <div className="space-y-3">
+                    {isBookable ? (
+                      <Link
+                        href={roomBookingHref}
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3.5 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors"
+                      >
+                        <span>Check Availability</span>
+                      </Link>
+                    ) : (
                       <Link
                         href={roomEnquiryHref}
-                        className="w-full inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2"
+                        className="w-full inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3.5 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors"
                       >
                         <span>Send Enquiry</span>
-                        <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <MessageCircle
+                          className="h-3.5 w-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
                       </Link>
-                      <p className="text-center font-button text-xs text-[#62685F]">
-                        Direct enquiry only — online booking is not yet enabled for this apartment.
-                      </p>
-                    </>
-                  )}
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1 font-button text-xs">
-                    <Link
-                      href={room.detailHref}
-                      className="inline-flex items-center gap-1 font-medium text-[#263E32] hover:underline"
-                    >
-                      <span>Apartment Details</span>
-                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
-                    {isInstantBookable && enquiryFallbackEnabled ? (
+                    )}
+                    <div className="flex items-center justify-between font-button text-xs">
                       <Link
-                        href={roomEnquiryHref}
-                        className="text-[#62685F] hover:text-[#263E32] underline underline-offset-2"
+                        href={room.detailHref}
+                        className="inline-flex items-center gap-1 font-medium text-[#263E32] hover:underline"
                       >
-                        Ask a question
+                        <span>Apartment Details</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
-                    ) : null}
+                    </div>
                   </div>
                 </div>
               </article>
@@ -269,56 +682,25 @@ export function BookingEngineClient({
         </div>
       ) : null}
 
-      {/* General View All Availability Panel (Smoobu hosted engine) */}
-      {showHostedGeneral && hostedBookingUrl ? (
-        <div className="max-w-[1040px] mx-auto rounded-[6px] border border-[#E6D4B7] bg-[#263E32] p-6 sm:p-8 text-[#F8F5EE] flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 font-button text-[11px] font-semibold uppercase tracking-[0.2em] text-[#E6D4B7]">
-              <CalendarCheck className="h-4 w-4" aria-hidden="true" />
-              <span>Official Smoobu Booking Engine</span>
-            </div>
-            <h2 className="font-display text-[28px] sm:text-[32px] font-normal leading-[1.15]">
-              Compare Dates Across All Apartments
-            </h2>
-            <p className="font-button text-[14px] sm:text-[15px] text-[#F8F5EE]/85 leading-[1.65]">
-              Search all available apartments together with live availability, genuine {currency} pricing, and secure checkout handled directly by Smoobu.
-            </p>
-          </div>
-          <a
-            href={hostedBookingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full md:w-auto shrink-0 inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#E6D4B7] hover:bg-[#F8F5EE] px-7 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
-          >
-            <span>View All Availability</span>
-            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </a>
-        </div>
-      ) : null}
-
       {/* Direct Enquiry & WhatsApp Fallback */}
-      {showFallbackPanel ? (
-        <div className="max-w-[1040px] mx-auto rounded-[6px] border border-[#E6D4B7] bg-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+      {enquiryFallbackEnabled || !canRenderEmbed ? (
+        <div className="rounded-[6px] border border-[#E6D4B7] bg-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
-            <h2 className="font-display text-[26px] sm:text-[30px] text-[#232923] font-normal leading-[1.18]">
-              {showHostedGeneral
-                ? "Prefer to Contact Us Directly?"
+            <h2 className="font-display text-[24px] sm:text-[28px] text-[#232923] font-normal leading-[1.18]">
+              {canRenderEmbed
+                ? "Need Assistance With Your Stay?"
                 : "Direct Reservation Enquiries"}
             </h2>
-            <p className="font-button text-[14px] sm:text-[15px] text-[#62685F] leading-[1.68]">
-              {showHostedGeneral
-                ? `Have a question about arrival times, airport transfers, or stays at ${propertyName}? Reach us directly in English or French.`
-                : `Online instant booking for ${propertyName} is currently unavailable. Send us your preferred dates and our team will reply promptly in English or French.`}
-            </p>
-            <p className="inline-flex items-center gap-1.5 font-button text-xs text-[#62685F] pt-0.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#263E32]" aria-hidden="true" />
-              <span>No payment details are collected on this website.</span>
+            <p className="font-button text-[14px] text-[#62685F] leading-[1.68]">
+              {canRenderEmbed
+                ? `Have a question about arrival times, airport transfers, or stays at ${propertyName}? Reach our team directly in English or French.`
+                : `Online instant booking for this accommodation is currently unavailable. Send us your preferred dates and our team will reply promptly in English or French.`}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center gap-3 shrink-0">
             <Link
               href={generalEnquiryHref}
-              className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/45 hover:border-[#263E32] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
+              className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/45 hover:border-[#263E32] px-5 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
             >
               Contact &amp; Enquiry
             </Link>
@@ -327,7 +709,7 @@ export function BookingEngineClient({
                 href={whatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32]"
+                className="inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-5 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors"
               >
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>WhatsApp</span>

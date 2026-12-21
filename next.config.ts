@@ -50,6 +50,30 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/booking",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store, private" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://login.smoobu.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co https://login.smoobu.com https://booking.smoobu.com; connect-src 'self' https://login.smoobu.com https://booking.smoobu.com https://*.supabase.co wss://*.supabase.co; frame-src 'self' https://booking.smoobu.com https://login.smoobu.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
+        ],
+      },
+      {
+        source: "/booking/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store, private" },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://login.smoobu.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.supabase.co https://login.smoobu.com https://booking.smoobu.com; connect-src 'self' https://login.smoobu.com https://booking.smoobu.com https://*.supabase.co wss://*.supabase.co; frame-src 'self' https://booking.smoobu.com https://login.smoobu.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+          },
+        ],
+      },
+      {
         source: "/api/:path*",
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

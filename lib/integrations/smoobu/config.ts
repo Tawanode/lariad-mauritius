@@ -81,3 +81,58 @@ export function sanitizeSmoobuEmbedUrl(url: string | null | undefined): string |
     return null;
   }
 }
+
+/**
+ * Derives an apartment-specific official Smoobu booking-tool iframe endpoint
+ * from a validated property-level embed URL and a verified external apartment ID.
+ *
+ * Examples:
+ * - `https://login.smoobu.com/en/booking-tool/iframe/1948116` + `3589667`
+ *   -> `https://login.smoobu.com/en/booking-tool/iframe/1948116/3589667`
+ * - `https://booking.smoobu.com/9A1948116` + `3589667`
+ *   -> `https://booking.smoobu.com/9A1948116?apartmentId=3589667`
+ */
+export function buildSmoobuEmbedEndpointUrl(
+  baseEmbedUrl: string | null | undefined,
+  externalApartmentId: string | null | undefined
+): string | null {
+  const safeBase = sanitizeSmoobuEmbedUrl(baseEmbedUrl);
+  if (!safeBase) return null;
+  const aptId = externalApartmentId?.trim();
+  if (!aptId) return safeBase;
+  if (!/^[0-9A-Za-z_-]{1,64}$/.test(aptId)) return null;
+
+  try {
+    const parsed = new URL(safeBase);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "login.smoobu.com" && /\/booking-tool\/iframe\/[0-9]+$/i.test(parsed.pathname)) {
+      parsed.pathname = `${parsed.pathname.replace(/\/+$/, "")}/${encodeURIComponent(aptId)}`;
+      return parsed.toString();
+    }
+    if (host === "booking.smoobu.com") {
+      parsed.searchParams.set("apartmentId", aptId);
+      return parsed.toString();
+    }
+    return safeBase;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Checks whether a sanitized Smoobu embed URL is an official JSON widget endpoint
+ * served by `login.smoobu.com/.../booking-tool/iframe/...` (consumed by BookingToolIframe.js).
+ */
+export function isSmoobuIframeWidgetEndpoint(url: string | null | undefined): boolean {
+  const safe = sanitizeSmoobuEmbedUrl(url);
+  if (!safe) return false;
+  try {
+    const parsed = new URL(safe);
+    return (
+      parsed.hostname.toLowerCase() === "login.smoobu.com" &&
+      /\/booking-tool\/iframe\/[0-9]+(?:\/[0-9A-Za-z_-]+)?$/i.test(parsed.pathname)
+    );
+  } catch {
+    return false;
+  }
+}

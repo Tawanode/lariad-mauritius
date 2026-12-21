@@ -157,6 +157,22 @@ function CtaButton({
 
   const common = `inline-flex items-center justify-center rounded-[4px] px-7 py-3 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${cls}`;
 
+  if (/^https?:\/\/(booking|login)\.smoobu\.com\//i.test(cta.href)) {
+    let internalHref = "/booking";
+    try {
+      const parsed = new URL(cta.href);
+      const aptId = parsed.searchParams.get("apartmentId");
+      if (aptId === "3589667") internalHref = "/booking?room=vanira-iti";
+      else if (aptId === "3589666") internalHref = "/booking?room=vanira-nui";
+    } catch {
+      internalHref = "/booking";
+    }
+    return (
+      <Link href={internalHref} className={common}>
+        {cta.label}
+      </Link>
+    );
+  }
   if (cta.href.startsWith("http://") || cta.href.startsWith("https://")) {
     return (
       <a href={cta.href} target="_blank" rel="noopener noreferrer" className={common}>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { resolveBookingCtaTarget } from "@/lib/media/resolve";
 import type { BookingMode } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -11,6 +10,7 @@ interface RoomBookingButtonProps {
   roomSlug?: string;
   bookingMode?: BookingMode;
   smoobuBookingUrl?: string | null;
+  smoobuEmbedUrl?: string | null;
   roomBookingUrlOverride?: string | null;
   verifiedSmoobuApartmentId?: string | null;
   variant?: "primary" | "vanilla" | "outline-light" | "outline-dark";
@@ -45,6 +45,7 @@ export default function RoomBookingButton({
   roomSlug,
   bookingMode = "enquiry_only",
   smoobuBookingUrl,
+  smoobuEmbedUrl,
   roomBookingUrlOverride,
   verifiedSmoobuApartmentId,
   variant = "primary",
@@ -63,27 +64,23 @@ export default function RoomBookingButton({
   );
 
   if (propertySlug && (bookingMode === "smoobu_link" || bookingMode === "smoobu_embed")) {
+    const isPrimaryProperty = propertySlug === "lescale-vanille";
     const target = resolveBookingCtaTarget({
       bookingMode,
       propertySlug,
       roomSlug: roomSlug ?? null,
       smoobuBookingUrl,
+      smoobuEmbedUrl,
       roomBookingUrlOverride,
       verifiedSmoobuApartmentId,
+      preferInternalBooking: true,
+      includePropertyParam: !isPrimaryProperty,
     });
-    if (target.isExternal) {
-      return (
-        <a
-          href={target.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={classes}
-        >
-          <span>{label}</span>
-          <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-        </a>
-      );
-    }
+    return (
+      <Link href={target.href} className={classes}>
+        {label}
+      </Link>
+    );
   }
 
   const href = roomSlug && propertySlug

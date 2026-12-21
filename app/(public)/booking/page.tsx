@@ -4,10 +4,9 @@ import { ChevronRight } from "lucide-react";
 import { getPublishedProperties } from "@/lib/repositories";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
-  buildSmoobuApartmentBookingUrl,
-  sanitizeExternalBookingUrl,
-} from "@/lib/media/resolve";
-import { sanitizeSmoobuEmbedUrl } from "@/lib/integrations/smoobu/config";
+  buildSmoobuEmbedEndpointUrl,
+  sanitizeSmoobuEmbedUrl,
+} from "@/lib/integrations/smoobu/config";
 import {
   BookingEngineClient,
   type BookingRoomCardData,
@@ -18,8 +17,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = buildPageMetadata({
   title: "Book Your Stay | L'Escale Vanille, Tahiti",
   description:
-    "Check live availability and XPF pricing for Vanira Iti and Vanira Nui through our official Smoobu booking engine, or contact L'Escale Vanille directly.",
+    "Check live availability, real-time XPF rates, and reserve Vanira Iti or Vanira Nui directly on L'Escale Vanille through our official embedded Smoobu booking engine.",
   canonicalPath: "/booking",
+  noindex: true,
 });
 
 export default async function BookingPage({
@@ -37,27 +37,38 @@ export default async function BookingPage({
     properties[0] ||
     null;
 
+  // Validate room strictly against published apartments for the selected property
+  const normalizedRoomParam = roomSlugParam?.trim().toLowerCase() ?? "";
   const selectedRoom =
-    selectedProperty && roomSlugParam
-      ? selectedProperty.rooms.find((r) => r.slug === roomSlugParam) ?? null
+    selectedProperty && normalizedRoomParam
+      ? selectedProperty.rooms.find(
+          (r) =>
+            r.slug.toLowerCase() === normalizedRoomParam &&
+            Boolean(r.verifiedSmoobuApartmentId)
+        ) ??
+        selectedProperty.rooms.find(
+          (r) => r.slug.toLowerCase() === normalizedRoomParam
+        ) ??
+        null
       : null;
 
+  const baseEmbedUrl =
+    sanitizeSmoobuEmbedUrl(selectedProperty?.smoobuEmbedUrl) ??
+    sanitizeSmoobuEmbedUrl(selectedProperty?.smoobuBookingUrl);
+
   const effectiveMode = selectedProperty?.bookingMode ?? "enquiry_only";
-  const hostedBookingUrl = sanitizeExternalBookingUrl(
-    selectedProperty?.smoobuBookingUrl
-  );
-  const embedUrl = sanitizeSmoobuEmbedUrl(selectedProperty?.smoobuEmbedUrl);
-  const enquiryFallbackEnabled = selectedProperty?.enquiryFallbackEnabled ?? true;
+  const hasEmbeddedEngine =
+    effectiveMode !== "enquiry_only" && Boolean(baseEmbedUrl);
+
+  const enquiryFallbackEnabled =
+    selectedProperty?.enquiryFallbackEnabled ?? true;
 
   const roomCards: BookingRoomCardData[] = (selectedProperty?.rooms ?? []).map(
     (room) => {
-      const verifiedUrl =
-        effectiveMode === "smoobu_link"
-          ? sanitizeExternalBookingUrl(room.bookingUrlOverride) ??
-            buildSmoobuApartmentBookingUrl(
-              hostedBookingUrl,
-              room.verifiedSmoobuApartmentId
-            )
+      const verifiedAptId = room.verifiedSmoobuApartmentId ?? null;
+      const roomEmbedUrl =
+        hasEmbeddedEngine && verifiedAptId
+          ? buildSmoobuEmbedEndpointUrl(baseEmbedUrl, verifiedAptId)
           : null;
 
       return {
@@ -70,12 +81,28 @@ export default async function BookingPage({
         bathroomCount: room.bathroomCount,
         bedConfiguration: room.bedConfiguration,
         shortDescription: room.shortDescription,
+        heroImageUrl: room.heroImage?.url ?? null,
+        heroImageAlt: room.heroImage?.alt ?? room.name,
         detailHref: `/properties/${selectedProperty?.slug ?? "lescale-vanille"}/rooms/${room.slug}`,
-        verifiedBookingUrl: verifiedUrl,
-        isHighlighted: selectedRoom?.slug === room.slug,
+        verifiedSmoobuApartmentId: verifiedAptId,
+        embedEndpointUrl: roomEmbedUrl,
+        isSelected: selectedRoom?.slug === room.slug,
       };
     }
   );
+
+  // Only pass an apartment-specific embed URL if the room is validated AND mapped
+  const activeEmbedUrl =
+    hasEmbeddedEngine && selectedRoom?.verifiedSmoobuApartmentId
+      ? buildSmoobuEmbedEndpointUrl(
+          baseEmbedUrl,
+          selectedRoom.verifiedSmoobuApartmentId
+        )
+      : hasEmbeddedEngine
+        ? baseEmbedUrl
+        : null;
+
+  const isPrimaryProperty = selectedProperty?.isPrimary ?? true;
 
   const locationEyebrow = selectedProperty?.city
     ? `${selectedProperty.city.toUpperCase()} · FRENCH POLYNESIA`
@@ -83,9 +110,9 @@ export default async function BookingPage({
 
   return (
     <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">
-      <section className="pt-24 sm:pt-28 pb-10 md:pb-12">
+      <section className="pt-24 sm:pt-28 pb-8 md:pb-10">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
-          <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
+          <nav aria-label="Breadcrumb" className="mb-5 md:mb-7">
             <ol className="flex items-center gap-2 font-button text-xs sm:text-[13px] text-[#62685F]">
               <li>
                 <Link href="/" className="hover:text-[#263E32] transition-colors">
@@ -107,12 +134,14 @@ export default async function BookingPage({
             <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
               {locationEyebrow}
             </p>
-            <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[60px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
-              Book Your Stay
+            <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[58px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
+              {selectedRoom && selectedRoom.verifiedSmoobuApartmentId
+                ? `Reserve ${selectedRoom.name}`
+                : "Book Your Stay"}
             </h1>
-            <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.7] max-w-2xl mx-auto">
-              {selectedProperty && effectiveMode !== "enquiry_only" && hostedBookingUrl
-                ? `Choose your apartment at ${selectedProperty.name} to check live availability and verified ${selectedProperty.currency} rates on our official Smoobu booking page.`
+            <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.68] max-w-2xl mx-auto">
+              {hasEmbeddedEngine && selectedProperty
+                ? `Check live availability, real-time ${selectedProperty.currency} pricing, and complete your reservation securely right here at ${selectedProperty.name}.`
                 : selectedProperty
                   ? `Select an apartment at ${selectedProperty.name} to enquire directly with our team about dates and availability.`
                   : "Send a direct reservation enquiry to confirm availability and arrival arrangements."}
@@ -121,16 +150,16 @@ export default async function BookingPage({
         </div>
       </section>
 
-      <section className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8 pb-16 md:pb-24">
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-8 pb-16 md:pb-24">
         <BookingEngineClient
           propertyName={selectedProperty?.name ?? "L'Escale Vanille"}
           propertySlug={selectedProperty?.slug ?? "lescale-vanille"}
+          isPrimaryProperty={isPrimaryProperty}
           currency={selectedProperty?.currency ?? "XPF"}
           selectedRoomSlug={selectedRoom?.slug ?? null}
           rooms={roomCards}
-          bookingMode={effectiveMode}
-          hostedBookingUrl={hostedBookingUrl}
-          embedUrl={embedUrl}
+          hasEmbeddedEngine={hasEmbeddedEngine}
+          activeEmbedUrl={activeEmbedUrl}
           enquiryFallbackEnabled={enquiryFallbackEnabled}
           phone={selectedProperty?.phone ?? "+689 89 73 55 76"}
           whatsAppUrl={

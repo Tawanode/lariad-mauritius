@@ -101,6 +101,13 @@ export async function proxy(request: NextRequest) {
     return applyStagingNoIndex(NextResponse.redirect(destUrl, 301));
   }
 
+  if (pathname === "/booking" || pathname.startsWith("/booking/")) {
+    const response = NextResponse.next({ request });
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    response.headers.set("Cache-Control", "no-store, private");
+    return response;
+  }
+
   if (!pathname.startsWith("/admin")) {
     return applyStagingNoIndex(NextResponse.next({ request }));
   }

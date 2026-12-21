@@ -117,6 +117,27 @@ export function buildSmoobuApartmentBookingUrl(
 }
 
 /**
+ * Builds an internal Next.js `/booking` URL for on-site booking navigation.
+ * Uses clean `/booking?room=<slug>` URLs for the primary property while
+ * preserving `?property=<slug>` when routing to secondary properties.
+ */
+export function buildInternalBookingHref(input?: {
+  propertySlug?: string | null;
+  roomSlug?: string | null;
+  includePropertyParam?: boolean;
+}): string {
+  const params = new URLSearchParams();
+  if (input?.includePropertyParam && input.propertySlug) {
+    params.set("property", input.propertySlug);
+  }
+  if (input?.roomSlug) {
+    params.set("room", input.roomSlug);
+  }
+  const qs = params.toString();
+  return qs ? `/booking?${qs}` : "/booking";
+}
+
+/**
  * Resolves the safe public CTA target for a property or room based on `bookingMode`.
  * - `smoobu_embed` routes to the internal `/booking` page with context params.
  * - `smoobu_link`:
@@ -124,7 +145,8 @@ export function buildSmoobuApartmentBookingUrl(
  *     OR auto-generated URL from `smoobuBookingUrl` + `verifiedSmoobuApartmentId`.
  *     If a room has NO verified Smoobu mapping or override, it safely falls back to
  *     `enquiry_only` so unmapped future rooms never advertise false instant booking.
- *   - Property-level CTA: routes directly to the verified HTTPS Smoobu URL.
+ *   - Property-level CTA: routes directly to the verified HTTPS Smoobu URL unless
+ *     `preferInternalBooking` is true (which keeps guests on `/booking`).
  * - `enquiry_only` routes to `/contact?property=...&room=...#enquiry-form`.
  */
 export function resolveBookingCtaTarget(input: {
@@ -136,6 +158,8 @@ export function resolveBookingCtaTarget(input: {
   verifiedSmoobuApartmentId?: string | null;
   smoobuEmbedUrl?: string | null;
   bookingCtaLabel?: string | null;
+  preferInternalBooking?: boolean;
+  includePropertyParam?: boolean;
 }): { href: string; isExternal: boolean; label: string } {
   const contextParams = new URLSearchParams();
   contextParams.set("property", input.propertySlug);
@@ -147,8 +171,16 @@ export function resolveBookingCtaTarget(input: {
   if (input.bookingMode === "smoobu_embed") {
     const safeEmbed = sanitizeExternalBookingUrl(input.smoobuEmbedUrl);
     if (safeEmbed) {
+      const href =
+        input.includePropertyParam === false
+          ? buildInternalBookingHref({
+              propertySlug: input.propertySlug,
+              roomSlug: input.roomSlug,
+              includePropertyParam: false,
+            })
+          : `/booking?${contextParams.toString()}`;
       return {
-        href: `/booking?${contextParams.toString()}`,
+        href,
         isExternal: false,
         label: input.roomSlug
           ? "Check Availability"
@@ -166,6 +198,17 @@ export function resolveBookingCtaTarget(input: {
           input.verifiedSmoobuApartmentId
         );
       if (safeRoomUrl) {
+        if (input.preferInternalBooking) {
+          return {
+            href: buildInternalBookingHref({
+              propertySlug: input.propertySlug,
+              roomSlug: input.roomSlug,
+              includePropertyParam: input.includePropertyParam ?? false,
+            }),
+            isExternal: false,
+            label: "Check Availability",
+          };
+        }
         return {
           href: safeRoomUrl,
           isExternal: true,
@@ -182,6 +225,16 @@ export function resolveBookingCtaTarget(input: {
 
     const safePropertyUrl = sanitizeExternalBookingUrl(input.smoobuBookingUrl);
     if (safePropertyUrl) {
+      if (input.preferInternalBooking) {
+        return {
+          href: buildInternalBookingHref({
+            propertySlug: input.propertySlug,
+            includePropertyParam: input.includePropertyParam ?? false,
+          }),
+          isExternal: false,
+          label: input.bookingCtaLabel?.trim() || "Book Your Stay",
+        };
+      }
       return {
         href: safePropertyUrl,
         isExternal: true,

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { resolveBookingCtaTarget } from "@/lib/media/resolve";
 import type { BookingMode } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -33,9 +32,9 @@ const VARIANT_CLASSES: Record<
 };
 
 /**
- * Smoobu-ready booking CTA component.
- * Supports `enquiry_only`, `smoobu_link`, and future `smoobu_embed` modes
- * without fabricating availability, pricing, or booking confirmations.
+ * On-site Smoobu booking CTA component.
+ * Routes guests internally to `/booking` (with apartment pre-selection via
+ * `?room=<slug>`) or falls back to `/contact` for unmapped rooms / enquiry-only mode.
  */
 export default function PropertyBookingCTA({
   propertySlug,
@@ -50,6 +49,7 @@ export default function PropertyBookingCTA({
   variant = "primary",
   className,
 }: PropertyBookingCTAProps) {
+  const isPrimaryProperty = propertySlug === "lescale-vanille";
   const target = resolveBookingCtaTarget({
     bookingMode,
     propertySlug,
@@ -59,6 +59,8 @@ export default function PropertyBookingCTA({
     roomBookingUrlOverride,
     verifiedSmoobuApartmentId,
     bookingCtaLabel,
+    preferInternalBooking: true,
+    includePropertyParam: !isPrimaryProperty,
   });
 
   const classes = cn(
@@ -66,20 +68,6 @@ export default function PropertyBookingCTA({
     VARIANT_CLASSES[variant],
     className
   );
-
-  if (target.isExternal) {
-    return (
-      <a
-        href={target.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={classes}
-      >
-        <span>{label ?? target.label}</span>
-        <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      </a>
-    );
-  }
 
   return (
     <Link href={target.href} className={classes}>

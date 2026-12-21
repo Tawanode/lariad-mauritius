@@ -10,6 +10,8 @@ export {
   getSmoobuCredentials,
   sanitizeSmoobuBookingUrl,
   sanitizeSmoobuEmbedUrl,
+  buildSmoobuEmbedEndpointUrl,
+  isSmoobuIframeWidgetEndpoint,
 } from "./config";
 export { SmoobuApiError, mapErrorCodeToConnectionStatus, redactSecrets } from "./errors";
 export {
