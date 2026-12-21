@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Menu,
   X,
@@ -26,7 +25,13 @@ export interface NavbarLinkItem {
   href: string;
 }
 
-const LIGHT_HEADER_ROUTES = ["/experiences", "/gallery", "/about", "/contact", "/booking"];
+const LIGHT_HEADER_ROUTES = [
+  "/experiences",
+  "/gallery",
+  "/about",
+  "/contact",
+  "/booking",
+];
 
 const DEFAULT_NAV_LINKS: NavbarLinkItem[] = [
   { label: "Home", href: "/" },
@@ -96,6 +101,10 @@ export default function Navbar({
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [pendingNav, setPendingNav] = useState<{
+    target: string;
+    fromPathname: string;
+  } | null>(null);
   const pathname = usePathname();
   const isHome = pathname === "/";
   const resolvedVariant: NavbarVariant =
@@ -105,41 +114,47 @@ export default function Navbar({
     navLinks && navLinks.length > 0 ? navLinks : DEFAULT_NAV_LINKS;
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const lastScrollYRef = useRef(0);
+  const mobileOpenRef = useRef(false);
+
+  useEffect(() => {
+    mobileOpenRef.current = isMobileMenuOpen;
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     lastScrollYRef.current = Math.max(window.scrollY, 0);
+    let rafId = 0;
 
-    const handleScroll = () => {
+    const update = () => {
+      rafId = 0;
       const currentY = Math.max(window.scrollY, 0);
       const pastHero = isHome ? currentY > window.innerHeight * 0.75 : currentY > 80;
 
       setIsScrolled(isHome ? currentY > window.innerHeight * 0.75 : currentY > 24);
 
-      if (!pastHero || isMobileMenuOpen) {
+      if (!pastHero || mobileOpenRef.current) {
         setIsHidden(false);
         lastScrollYRef.current = currentY;
       } else if (Math.abs(currentY - lastScrollYRef.current) > 6) {
-        if (currentY > lastScrollYRef.current) {
-          setIsHidden(true);
-        } else {
-          setIsHidden(false);
-        }
+        setIsHidden(currentY > lastScrollYRef.current);
         lastScrollYRef.current = currentY;
       }
     };
 
-    handleScroll();
+    const handleScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [isHome, isMobileMenuOpen]);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [isHome]);
 
   // Prevent background scrolling while mobile menu is open
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = isMobileMenuOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
@@ -163,31 +178,60 @@ export default function Navbar({
   // Close mobile menu on resize to desktop (>= 1024px)
   useEffect(() => {
     const handleResize = () => {
-      if (window.innerWidth >= 1024 && isMobileMenuOpen) {
+      if (window.innerWidth >= 1024 && mobileOpenRef.current) {
         setIsMobileMenuOpen(false);
       }
     };
-    window.addEventListener("resize", handleResize);
+    window.addEventListener("resize", handleResize, { passive: true });
     return () => window.removeEventListener("resize", handleResize);
-  }, [isMobileMenuOpen]);
+  }, []);
 
+  const pendingHref =
+    pendingNav &&
+    pendingNav.fromPathname === pathname &&
+    pendingNav.target !== pathname
+      ? pendingNav.target
+      : null;
+  const isNavigating = pendingHref !== null;
   const shouldHide = isHidden && !isMobileMenuOpen;
 
+  const handleNavClick = (href: string) => {
+    setIsMobileMenuOpen(false);
+    if (
+      href.startsWith("/") &&
+      !href.startsWith("//") &&
+      href.split("#")[0] !== pathname
+    ) {
+      setPendingNav({ target: href.split("#")[0] || "/", fromPathname: pathname });
+    }
+  };
+
   return (
-    <motion.header
+    <header
       role="banner"
-      initial={false}
-      animate={{
-        y: shouldHide ? "-100%" : "0%",
-        opacity: shouldHide ? 0 : 1,
-      }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 will-change-transform transition-[padding] duration-500",
+        "fixed top-0 left-0 right-0 z-50 will-change-transform transition-[transform,opacity,padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
         isScrolled ? "py-3" : "py-3.5 md:py-4",
-        shouldHide && "pointer-events-none"
+        shouldHide
+          ? "-translate-y-full opacity-0 pointer-events-none"
+          : "translate-y-0 opacity-100"
       )}
     >
+      {/* Subtle optimistic top progress indicator during route transitions */}
+      {isNavigating && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 inset-x-0 z-50 h-[2px] overflow-hidden bg-[#E6D4B7]/40"
+        >
+          <div
+            className={cn(
+              "h-full w-1/3 animate-pulse",
+              isLight ? "bg-[#263E32]" : "bg-[#E6D4B7]"
+            )}
+          />
+        </div>
+      )}
+
       {/* Top gradient layer fading smoothly into the page */}
       <div
         aria-hidden="true"
@@ -219,6 +263,7 @@ export default function Navbar({
         {/* Left: Brand / Logo */}
         <Link
           href="/"
+          onClick={() => handleNavClick("/")}
           className={cn(
             "justify-self-start flex items-center gap-2.5 group transition-transform shrink-0 focus-visible:outline-none focus-visible:ring-2 rounded",
             isLight
@@ -250,11 +295,14 @@ export default function Navbar({
           className="hidden lg:flex items-center justify-self-center gap-4 xl:gap-7"
         >
           {resolvedLinks.map((link) => {
-            const isActive = isLinkActive(pathname, link.href);
+            const isActive = pendingHref
+              ? isLinkActive(pendingHref, link.href)
+              : isLinkActive(pathname, link.href);
             return (
               <Link
                 key={link.href}
                 href={link.href}
+                onClick={() => handleNavClick(link.href)}
                 className={cn(
                   "group relative py-1 font-button text-[13px] font-medium tracking-[0.03em] xl:tracking-[0.04em] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 rounded",
                   isLight
@@ -264,25 +312,22 @@ export default function Navbar({
                 aria-current={isActive ? "page" : undefined}
               >
                 {link.label}
-                {isActive ? (
-                  <motion.span
-                    layoutId="activeNavIndicator"
-                    className={cn(
-                      "absolute bottom-0 left-0 right-0 h-[1.5px]",
-                      isLight ? "bg-[#263E32]" : "bg-[#E6D4B7]"
-                    )}
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <span
-                    className={cn(
-                      "absolute bottom-0 left-0 right-0 h-[1px] origin-left scale-x-0 transition-transform duration-300 ease-out group-hover:scale-x-100",
-                      isLight ? "bg-[#263E32]/75" : "bg-[#E6D4B7]/85"
-                    )}
-                    aria-hidden="true"
-                  />
-                )}
+                <span
+                  className={cn(
+                    "absolute bottom-0 left-0 right-0 origin-left transition-transform duration-300 ease-out",
+                    isActive
+                      ? "h-[1.5px] scale-x-100"
+                      : "h-[1px] scale-x-0 group-hover:scale-x-100",
+                    isLight
+                      ? isActive
+                        ? "bg-[#263E32]"
+                        : "bg-[#263E32]/75"
+                      : isActive
+                        ? "bg-[#E6D4B7]"
+                        : "bg-[#E6D4B7]/85"
+                  )}
+                  aria-hidden="true"
+                />
               </Link>
             );
           })}
@@ -292,6 +337,7 @@ export default function Navbar({
         <div className="hidden lg:flex items-center justify-self-end shrink-0">
           <Link
             href={bookingHref}
+            onClick={() => handleNavClick(bookingHref)}
             className={cn(
               "inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-[3px] px-4 py-2 text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2",
               isLight
@@ -307,7 +353,7 @@ export default function Navbar({
         <button
           ref={toggleButtonRef}
           type="button"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          onClick={() => setIsMobileMenuOpen((v) => !v)}
           className={cn(
             "lg:hidden p-2 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 cursor-pointer",
             isLight
@@ -327,96 +373,92 @@ export default function Navbar({
       </div>
 
       {/* Mobile / Tablet Menu Dropdown */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            id="mobile-navigation-menu"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Mobile Navigation"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.25, ease: "easeInOut" }}
-            className={cn(
-              "relative z-10 lg:hidden border-t overflow-hidden",
-              isLight
-                ? "bg-[#F8F5EE] border-[#E6D4B7]/70"
-                : "bg-[#14231C] border-[#E6D4B7]/15"
-            )}
-          >
-            <div className="max-w-7xl mx-auto px-5 sm:px-8 py-5 flex flex-col gap-4">
-              <nav aria-label="Mobile Navigation Links" className="flex flex-col gap-1.5">
-                {resolvedLinks.map((link) => {
-                  const isActive = isLinkActive(pathname, link.href);
-                  const Icon = getNavIcon(link.href);
-                  return (
-                    <Link
-                      key={link.href}
-                      href={link.href}
-                      onClick={() => setIsMobileMenuOpen(false)}
+      {isMobileMenuOpen && (
+        <div
+          id="mobile-navigation-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile Navigation"
+          className={cn(
+            "relative z-10 lg:hidden border-t overflow-hidden transition-opacity duration-200",
+            isLight
+              ? "bg-[#F8F5EE] border-[#E6D4B7]/70"
+              : "bg-[#14231C] border-[#E6D4B7]/15"
+          )}
+        >
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-5 flex flex-col gap-4">
+            <nav aria-label="Mobile Navigation Links" className="flex flex-col gap-1.5">
+              {resolvedLinks.map((link) => {
+                const isActive = pendingHref
+                  ? isLinkActive(pendingHref, link.href)
+                  : isLinkActive(pathname, link.href);
+                const Icon = getNavIcon(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => handleNavClick(link.href)}
+                    className={cn(
+                      "flex items-center gap-3.5 py-2.5 px-3 rounded-lg font-button text-sm font-medium tracking-[0.03em] transition-colors",
+                      isLight
+                        ? isActive
+                          ? "bg-[#263E32]/10 text-[#263E32]"
+                          : "text-[#263E32] hover:bg-[#263E32]/6"
+                        : isActive
+                          ? "bg-[#E6D4B7]/12 text-[#E6D4B7]"
+                          : "text-[#F8F5EE] hover:bg-[#F8F5EE]/8 hover:text-[#E6D4B7]"
+                    )}
+                    aria-current={isActive ? "page" : undefined}
+                  >
+                    <Icon
                       className={cn(
-                        "flex items-center gap-3.5 py-2.5 px-3 rounded-lg font-button text-sm font-medium tracking-[0.03em] transition-colors",
+                        "w-4 h-4",
                         isLight
                           ? isActive
-                            ? "bg-[#263E32]/10 text-[#263E32]"
-                            : "text-[#263E32] hover:bg-[#263E32]/6"
+                            ? "text-[#263E32]"
+                            : "text-[#263E32]/80"
                           : isActive
-                            ? "bg-[#E6D4B7]/12 text-[#E6D4B7]"
-                            : "text-[#F8F5EE] hover:bg-[#F8F5EE]/8 hover:text-[#E6D4B7]"
+                            ? "text-[#E6D4B7]"
+                            : "text-[#E6D4B7]/80"
                       )}
-                      aria-current={isActive ? "page" : undefined}
-                    >
-                      <Icon
-                        className={cn(
-                          "w-4 h-4",
-                          isLight
-                            ? isActive
-                              ? "text-[#263E32]"
-                              : "text-[#263E32]/80"
-                            : isActive
-                              ? "text-[#E6D4B7]"
-                              : "text-[#E6D4B7]/80"
-                        )}
-                        aria-hidden="true"
-                      />
-                      <span>{link.label}</span>
-                    </Link>
-                  );
-                })}
-              </nav>
+                      aria-hidden="true"
+                    />
+                    <span>{link.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
 
-              <div
+            <div
+              className={cn(
+                "pt-3 border-t flex flex-col gap-3",
+                isLight ? "border-[#E6D4B7]/70" : "border-[#E6D4B7]/15"
+              )}
+            >
+              <Link
+                href={bookingHref}
+                onClick={() => handleNavClick(bookingHref)}
                 className={cn(
-                  "pt-3 border-t flex flex-col gap-3",
-                  isLight ? "border-[#E6D4B7]/70" : "border-[#E6D4B7]/15"
+                  "w-full inline-flex items-center justify-center rounded-[3px] py-3 font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
+                  isLight
+                    ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"
+                    : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
                 )}
               >
-                <Link
-                  href={bookingHref}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={cn(
-                    "w-full inline-flex items-center justify-center rounded-[3px] py-3 font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
-                    isLight
-                      ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"
-                      : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
-                  )}
-                >
-                  {bookingLabel}
-                </Link>
-                <div
-                  className={cn(
-                    "text-center font-button text-xs pt-0.5",
-                    isLight ? "text-[#62685F]" : "text-[#E6D4B7]/75"
-                  )}
-                >
-                  {propertyAddress}
-                </div>
+                {bookingLabel}
+              </Link>
+              <div
+                className={cn(
+                  "text-center font-button text-xs pt-0.5",
+                  isLight ? "text-[#62685F]" : "text-[#E6D4B7]/75"
+                )}
+              >
+                {propertyAddress}
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.header>
+          </div>
+        </div>
+      )}
+    </header>
   );
 }

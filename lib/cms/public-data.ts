@@ -151,25 +151,27 @@ export async function buildCmsRenderData(params: {
   const mediaIds = extractMediaIdsFromSections(params.sections);
 
   const neededTypes = new Set(params.sections.map((s) => s.sectionType));
-  const needsProps =
+  const needsAllProps =
     neededTypes.has("property_grid") ||
     neededTypes.has("property_showcase") ||
+    neededTypes.has("contact_enquiry_form");
+  const needsPrimaryProp =
+    needsAllProps ||
     neededTypes.has("room_showcase") ||
     neededTypes.has("room_listing") ||
     neededTypes.has("amenities_grid") ||
     neededTypes.has("policies_grid") ||
     neededTypes.has("contact_info") ||
-    neededTypes.has("contact_enquiry_form") ||
     neededTypes.has("location_map") ||
     neededTypes.has("experiences_grid");
 
   const [mediaMap, propsRes, primaryProp, expRes, galleryRes, faqs, reviews] =
     await Promise.all([
       resolvePublicMediaMap(mediaIds),
-      needsProps ? getPublishedProperties() : Promise.resolve({ properties: [], error: null }),
+      needsAllProps ? getPublishedProperties() : Promise.resolve({ properties: [], error: null }),
       params.activeProperty
         ? Promise.resolve(params.activeProperty)
-        : needsProps
+        : needsPrimaryProp
           ? getPrimaryPublishedProperty()
           : Promise.resolve(null),
       neededTypes.has("experiences_grid")
@@ -249,7 +251,7 @@ export const getPublishedCmsPageBySlug = cache(async function getPublishedCmsPag
   }
 });
 
-export async function getPublishedCustomPageBySlug(
+export const getPublishedCustomPageBySlug = cache(async function getPublishedCustomPageBySlug(
   slug: string,
   locale = "en"
 ): Promise<CmsRenderData | null> {
@@ -295,7 +297,7 @@ export async function getPublishedCustomPageBySlug(
   } catch {
     return null;
   }
-}
+});
 
 /**
  * Resolves the highest-specificity published template for dynamic routes:

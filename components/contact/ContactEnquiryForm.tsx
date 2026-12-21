@@ -731,7 +731,7 @@ export default function ContactEnquiryForm({
             className="w-full sm:w-auto min-h-[50px] inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] disabled:opacity-70 px-8 py-3.5 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2"
           >
             <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Continue to WhatsApp</span>
+            <span>{isCooldown ? "Opening WhatsApp…" : "Continue to WhatsApp"}</span>
           </button>
 
           <p className="font-button text-xs sm:text-[13px] text-[#62685F] leading-[1.6]">

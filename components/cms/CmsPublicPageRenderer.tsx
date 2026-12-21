@@ -1,0 +1,1348 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
+import {
+  ArrowDown,
+  ArrowRight,
+  Bath,
+  BedDouble,
+  Car,
+  ChevronRight,
+  Clock,
+  Compass,
+  Home,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Plane,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Sun,
+  Trees,
+  Users,
+  UtensilsCrossed,
+  Wifi,
+  Wind,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import type { CmsSectionPayload, SurfaceTone } from "@/types/cms";
+import type { CmsRenderData, CmsResolvedMedia } from "@/lib/cms/render-types";
+import {
+  buildRoomOptionsForProperty,
+  DEFAULT_WHATSAPP_DIGITS,
+  getTahitiTodayIso,
+  type PropertyEnquiryOption,
+} from "@/lib/contact-enquiry";
+import {
+  CmsFaqAccordion,
+  CmsLazyContactEnquiryForm,
+  CmsLazyGalleryGrid,
+  CmsLazyPropertiesDirectory,
+  CmsLocationMap,
+} from "./CmsInteractiveLeaves";
+
+const ICON_MAP: Record<string, LucideIcon> = {
+  Plane,
+  UtensilsCrossed,
+  Bath,
+  Wind,
+  Wifi,
+  Car,
+  Trees,
+  Sparkles,
+  ShieldCheck,
+  Clock,
+  MapPin,
+  Phone,
+  MessageCircle,
+  Home,
+  Compass,
+  Sun,
+};
+
+function resolveToneClasses(tone?: string): { bg: string; isDark: boolean } {
+  const t = (tone ?? "ivory") as SurfaceTone;
+  switch (t) {
+    case "white":
+      return { bg: "bg-white text-[#232923]", isDark: false };
+    case "vanilla":
+      return { bg: "bg-[#E6D4B7]/35 text-[#232923]", isDark: false };
+    case "forest":
+      return { bg: "bg-[#263E32] text-[#F8F5EE]", isDark: true };
+    case "ivory":
+    default:
+      return { bg: "bg-[#F8F5EE] text-[#232923]", isDark: false };
+  }
+}
+
+function resolveSpacingClasses(spacing?: string): string {
+  switch (spacing) {
+    case "compact":
+      return "py-8 md:py-12";
+    case "generous":
+      return "py-16 md:py-28 lg:py-32";
+    case "default":
+    default:
+      return "py-12 md:py-20 lg:py-24";
+  }
+}
+
+function resolveAspectClass(ratio?: string): string {
+  switch (ratio) {
+    case "4:5":
+      return "aspect-[4/5]";
+    case "16:10":
+      return "aspect-[16/10]";
+    case "square":
+      return "aspect-square";
+    case "4:3":
+    default:
+      return "aspect-[4/3]";
+  }
+}
+
+function str(v: unknown, fallback = ""): string {
+  return typeof v === "string" ? v : fallback;
+}
+
+function safeCta(v: unknown): { label: string; href: string; variant?: string } | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (
+    typeof o.label !== "string" ||
+    !o.label.trim() ||
+    typeof o.href !== "string" ||
+    !o.href.trim()
+  ) {
+    return null;
+  }
+  const href = o.href.trim();
+  if (
+    !(
+      href.startsWith("/") ||
+      href.startsWith("#") ||
+      href.startsWith("https://") ||
+      href.startsWith("http://") ||
+      href.startsWith("tel:") ||
+      href.startsWith("mailto:")
+    )
+  ) {
+    return null;
+  }
+  return {
+    label: o.label.trim(),
+    href,
+    variant: typeof o.variant === "string" ? o.variant : "primary",
+  };
+}
+
+function CtaButton({
+  cta,
+  fallbackVariant = "primary",
+}: {
+  cta: { label: string; href: string; variant?: string };
+  fallbackVariant?: string;
+}) {
+  const variant = cta.variant ?? fallbackVariant;
+  const cls =
+    variant === "vanilla"
+      ? "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] border border-[#E6D4B7]"
+      : variant === "outline-light"
+        ? "bg-[#263E32]/40 hover:bg-[#F8F5EE]/15 text-[#F8F5EE] border border-[#E6D4B7]/75"
+        : variant === "outline-dark"
+          ? "bg-transparent hover:bg-[#263E32]/5 text-[#263E32] border border-[#263E32]/40 hover:border-[#263E32]"
+          : "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] border border-[#263E32]";
+
+  const common = `inline-flex items-center justify-center rounded-[4px] px-7 py-3 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${cls}`;
+
+  if (cta.href.startsWith("http://") || cta.href.startsWith("https://")) {
+    return (
+      <a href={cta.href} target="_blank" rel="noopener noreferrer" className={common}>
+        {cta.label}
+      </a>
+    );
+  }
+  if (
+    cta.href.startsWith("tel:") ||
+    cta.href.startsWith("mailto:") ||
+    cta.href.startsWith("#")
+  ) {
+    return (
+      <a href={cta.href} className={common}>
+        {cta.label}
+      </a>
+    );
+  }
+  return (
+    <Link href={cta.href} className={common}>
+      {cta.label}
+    </Link>
+  );
+}
+
+function getMedia(
+  mediaMap: Record<string, CmsResolvedMedia>,
+  mediaAssetId: unknown
+): CmsResolvedMedia | null {
+  if (typeof mediaAssetId !== "string" || !mediaAssetId) return null;
+  return mediaMap[mediaAssetId] ?? null;
+}
+
+function renderPublicSection(
+  section: CmsSectionPayload,
+  data: CmsRenderData,
+  isFirstSection: boolean
+) {
+  const c = section.content ?? {};
+  const tone = resolveToneClasses(str(c.tone, section.tone ?? "ivory"));
+  const spacing = resolveSpacingClasses(str(c.spacing, "default"));
+  const eyebrow = str(c.eyebrow);
+  const heading = str(c.heading);
+  const subheading = str(c.subheading);
+  const primaryCta = safeCta(c.primaryCta);
+  const secondaryCta = safeCta(c.secondaryCta);
+  const items = Array.isArray(c.items)
+    ? (c.items as Array<Record<string, unknown>>)
+    : [];
+  const primaryProp = data.activeProperty ?? data.primaryProperty;
+  const activeRoom = data.activeRoom ?? null;
+  const HeadingTag = isFirstSection ? "h1" : "h2";
+
+  const sectionHeader = (align: "center" | "left" = "center") =>
+    eyebrow || heading || subheading ? (
+      <div
+        className={`${
+          align === "center" ? "text-center max-w-2xl mx-auto" : "max-w-2xl"
+        } mb-8 md:mb-12`}
+      >
+        {eyebrow ? (
+          <p
+            className={`font-button text-xs uppercase tracking-[0.22em] font-medium mb-3 ${
+              tone.isDark ? "text-[#E6D4B7]" : "text-[#263E32]"
+            }`}
+          >
+            {eyebrow}
+          </p>
+        ) : null}
+        {heading ? (
+          <HeadingTag
+            className={`font-display text-[32px] sm:text-[40px] lg:text-[48px] font-normal leading-[1.12] tracking-[-0.01em] mb-3 ${
+              tone.isDark ? "text-[#F8F5EE]" : "text-[#232923]"
+            }`}
+          >
+            {heading}
+          </HeadingTag>
+        ) : null}
+        {subheading ? (
+          <p
+            className={`font-button text-[15px] sm:text-base leading-[1.7] ${
+              tone.isDark ? "text-[#F8F5EE]/85" : "text-[#62685F]"
+            }`}
+          >
+            {subheading}
+          </p>
+        ) : null}
+      </div>
+    ) : null;
+
+  switch (section.sectionType) {
+    case "hero_full": {
+      const heroMedia = getMedia(data.mediaMap, c.mediaAssetId) ?? {
+        id: "fallback",
+        url: "/images/lescale-vanille-exterior.webp",
+        alt: str(c.imageAlt, "L'Escale Vanille in Fa'a'ā, Tahiti"),
+      };
+      const isHomepageHero = section.variant === "homepage";
+      return (
+        <section
+          className={`relative w-full ${
+            isHomepageHero
+              ? "min-h-[82vh] md:min-h-[92vh]"
+              : "min-h-[52vh] max-h-[620px]"
+          } flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]`}
+        >
+          <div className="absolute inset-0 z-0 pointer-events-none">
+            <img
+              src={heroMedia.url}
+              alt={str(c.imageAlt, heroMedia.alt || heading)}
+              fetchPriority={isFirstSection ? "high" : undefined}
+              loading={isFirstSection ? "eager" : "lazy"}
+              decoding={isFirstSection ? "sync" : "async"}
+              className="h-full w-full object-cover object-center"
+            />
+            <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#16241D]/55 via-[#16241D]/20 to-transparent" />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse 72% 55% at 50% 50%, rgba(22, 36, 29, 0.5) 0%, rgba(22, 36, 29, 0.2) 55%, rgba(22, 36, 29, 0.35) 100%)",
+              }}
+            />
+          </div>
+          <div className="relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl">
+            {eyebrow ? (
+              <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.24em] text-[#E6D4B7] font-medium mb-4">
+                {eyebrow}
+              </p>
+            ) : null}
+            <HeadingTag className="font-display text-[38px] sm:text-6xl md:text-7xl text-[#F8F5EE] font-normal tracking-[-0.01em] leading-[1.08] mb-5 text-balance drop-shadow-[0_2px_14px_rgba(0,0,0,0.3)]">
+              {heading || data.title}
+            </HeadingTag>
+            {subheading ? (
+              <p className="font-button text-[15px] sm:text-base md:text-lg text-[#F8F5EE]/92 font-light leading-relaxed mb-8 max-w-xl mx-auto">
+                {subheading}
+              </p>
+            ) : null}
+            {primaryCta || secondaryCta ? (
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                {primaryCta ? <CtaButton cta={primaryCta} fallbackVariant="vanilla" /> : null}
+                {secondaryCta ? <CtaButton cta={secondaryCta} fallbackVariant="outline-light" /> : null}
+              </div>
+            ) : null}
+          </div>
+          {isHomepageHero ? (
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-[#E6D4B7]/90" aria-hidden="true">
+              <ArrowDown className="w-5 h-5" strokeWidth={1.25} />
+            </div>
+          ) : null}
+        </section>
+      );
+    }
+
+    case "hero_minimal": {
+      const splitMedia =
+        section.variant === "split_photo" ? getMedia(data.mediaMap, c.mediaAssetId) : null;
+      const breadcrumbLabel = str(c.breadcrumbLabel, heading || data.title);
+      const isLeft = section.variant === "breadcrumb_left" || str(c.alignment) === "left";
+      return (
+        <section className={`${tone.bg} pt-24 sm:pt-28 pb-10 md:pb-12`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
+              <ol className="flex items-center gap-2 font-button text-xs sm:text-[13px] text-[#62685F]">
+                <li>
+                  <Link href="/" className="hover:text-[#263E32] transition-colors">
+                    Home
+                  </Link>
+                </li>
+                <li aria-hidden="true">
+                  <ChevronRight className="w-3.5 h-3.5 text-[#62685F]/70" />
+                </li>
+                <li>
+                  <span aria-current="page" className="font-medium text-[#263E32]">
+                    {breadcrumbLabel}
+                  </span>
+                </li>
+              </ol>
+            </nav>
+
+            {splitMedia ? (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div className="lg:col-span-5 space-y-4">
+                  {eyebrow ? (
+                    <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
+                      {eyebrow}
+                    </p>
+                  ) : null}
+                  <HeadingTag className="font-display text-[36px] sm:text-[48px] lg:text-[58px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em]">
+                    {heading || data.title}
+                  </HeadingTag>
+                  {subheading ? (
+                    <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+                      {subheading}
+                    </p>
+                  ) : null}
+                  {primaryCta ? (
+                    <div className="pt-2">
+                      <CtaButton cta={primaryCta} />
+                    </div>
+                  ) : null}
+                </div>
+                <div className="lg:col-span-7">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
+                    <img
+                      src={splitMedia.url}
+                      alt={str(c.imageAlt, splitMedia.alt || heading)}
+                      fetchPriority={isFirstSection ? "high" : undefined}
+                      loading={isFirstSection ? "eager" : "lazy"}
+                      decoding={isFirstSection ? "sync" : "async"}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className={`${isLeft ? "max-w-[820px]" : "max-w-[860px] mx-auto text-center"}`}>
+                {eyebrow ? (
+                  <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+                    {eyebrow}
+                  </p>
+                ) : null}
+                <HeadingTag className="font-display text-[36px] sm:text-[48px] lg:text-[60px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
+                  {heading || data.title}
+                </HeadingTag>
+                {subheading ? (
+                  <p
+                    className={`font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.7] max-w-2xl ${
+                      isLeft ? "" : "mx-auto"
+                    }`}
+                  >
+                    {subheading}
+                  </p>
+                ) : null}
+                {primaryCta || secondaryCta ? (
+                  <div className={`mt-7 flex flex-wrap gap-3 ${isLeft ? "" : "justify-center"}`}>
+                    {primaryCta ? <CtaButton cta={primaryCta} /> : null}
+                    {secondaryCta ? <CtaButton cta={secondaryCta} fallbackVariant="outline-dark" /> : null}
+                  </div>
+                ) : null}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    case "amenities_strip": {
+      return (
+        <section
+          aria-label="Property amenities and highlights"
+          className={`${tone.bg} border-b border-[#E6D4B7]/60 py-8 md:py-10`}
+        >
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            <ul
+              role="list"
+              className={`grid grid-cols-2 sm:grid-cols-3 ${
+                items.length >= 6 ? "lg:grid-cols-6" : "lg:grid-cols-4"
+              } gap-y-6 gap-x-4 lg:gap-0 lg:divide-x lg:divide-[#E6D4B7]/55`}
+            >
+              {items.map((item, idx) => {
+                const Icon = ICON_MAP[str(item.icon, "Sparkles")] ?? Sparkles;
+                return (
+                  <li
+                    key={str(item.id, `hl-${idx}`)}
+                    className="flex flex-col items-center justify-center text-center gap-2.5 px-3 py-1"
+                  >
+                    <Icon className="w-7 h-7 text-[#263E32] shrink-0" strokeWidth={1.35} aria-hidden="true" />
+                    <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923] leading-snug">
+                      {str(item.label || item.title)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      );
+    }
+
+    case "editorial_split": {
+      const img = getMedia(data.mediaMap, c.mediaAssetId);
+      const bodyParagraphs = Array.isArray(c.body)
+        ? (c.body as unknown[]).map((b) => String(b)).filter(Boolean)
+        : subheading
+          ? [subheading]
+          : [];
+      const imgLeft = str(c.imagePosition, "right") === "left";
+      const aspect = resolveAspectClass(str(c.aspectRatio, "4:5"));
+
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1240px] mx-auto px-5 sm:px-6 md:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-center">
+              <div className={`lg:col-span-6 space-y-5 ${imgLeft ? "lg:order-2" : "lg:order-1"}`}>
+                {eyebrow ? (
+                  <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
+                    {eyebrow}
+                  </p>
+                ) : null}
+                {heading ? (
+                  <HeadingTag className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] tracking-[-0.01em]">
+                    {heading}
+                  </HeadingTag>
+                ) : null}
+                <div className="space-y-4 font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+                  {bodyParagraphs.map((para, idx) => (
+                    <p key={idx}>{para}</p>
+                  ))}
+                </div>
+                {primaryCta ? (
+                  <div className="pt-2">
+                    <CtaButton cta={primaryCta} fallbackVariant="outline-dark" />
+                  </div>
+                ) : null}
+              </div>
+              <div className={`lg:col-span-6 ${imgLeft ? "lg:order-1" : "lg:order-2"}`}>
+                {img ? (
+                  <div className={`relative w-full ${aspect} rounded-[6px] overflow-hidden bg-[#E6D4B7]/30`}>
+                    <img
+                      src={img.url}
+                      alt={str(c.imageAlt, img.alt || heading)}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "property_showcase": {
+      const prop = primaryProp;
+      if (!prop) return null;
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+              <div className="lg:col-span-6 space-y-4">
+                <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
+                  {eyebrow || [prop.city, prop.region].filter(Boolean).join(" · ") || "FRENCH POLYNESIA"}
+                </p>
+                <HeadingTag className="font-display text-[36px] sm:text-[48px] text-[#232923] font-normal leading-[1.08]">
+                  {heading || prop.name}
+                </HeadingTag>
+                <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+                  {subheading || prop.shortDescription || prop.fullDescription || ""}
+                </p>
+              </div>
+              {prop.heroImage ? (
+                <div className="lg:col-span-6">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
+                    <img
+                      src={prop.heroImage.url}
+                      alt={prop.heroImage.alt || prop.name}
+                      fetchPriority={isFirstSection ? "high" : undefined}
+                      loading={isFirstSection ? "eager" : "lazy"}
+                      decoding={isFirstSection ? "sync" : "async"}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "property_grid": {
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <CmsLazyPropertiesDirectory properties={data.properties} />
+          </div>
+        </section>
+      );
+    }
+
+    case "room_showcase": {
+      if (section.variant === "detail_header" && activeRoom) {
+        return (
+          <section className={`${tone.bg} pt-24 sm:pt-28 pb-10 md:pb-12`}>
+            <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+                <div className="lg:col-span-6 space-y-4">
+                  <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
+                    {eyebrow || "APARTMENT"}
+                  </p>
+                  <HeadingTag className="font-display text-[36px] sm:text-[48px] text-[#232923] font-normal leading-[1.08]">
+                    {heading || activeRoom.name}
+                  </HeadingTag>
+                  <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+                    {subheading || activeRoom.fullDescription || activeRoom.shortDescription || ""}
+                  </p>
+                  <div className="flex flex-wrap gap-4 text-sm font-button text-[#232923] pt-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
+                      Up to {activeRoom.maxGuests} guests
+                    </span>
+                    {activeRoom.bedConfiguration ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <BedDouble className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
+                        {activeRoom.bedConfiguration}
+                      </span>
+                    ) : null}
+                  </div>
+                  {primaryProp ? (
+                    <div className="flex flex-wrap items-center gap-3 pt-3">
+                      <PropertyBookingCTA
+                        propertySlug={primaryProp.slug}
+                        roomSlug={activeRoom.slug}
+                        bookingMode={primaryProp.bookingMode}
+                        smoobuBookingUrl={primaryProp.smoobuBookingUrl}
+                        smoobuEmbedUrl={primaryProp.smoobuEmbedUrl}
+                        roomBookingUrlOverride={activeRoom.bookingUrlOverride}
+                        verifiedSmoobuApartmentId={activeRoom.verifiedSmoobuApartmentId}
+                        bookingCtaLabel={primaryProp.bookingCtaLabel}
+                      />
+                      {primaryProp.enquiryFallbackEnabled ? (
+                        <Link
+                          href={`/contact?property=${encodeURIComponent(primaryProp.slug)}&room=${encodeURIComponent(activeRoom.slug)}#enquiry-form`}
+                          className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-6 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
+                        >
+                          Send Enquiry
+                        </Link>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+                {activeRoom.heroImage ? (
+                  <div className="lg:col-span-6">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
+                      <img
+                        src={activeRoom.heroImage.url}
+                        alt={activeRoom.heroImage.alt || activeRoom.name}
+                        fetchPriority={isFirstSection ? "high" : undefined}
+                        loading={isFirstSection ? "eager" : "lazy"}
+                        decoding={isFirstSection ? "sync" : "async"}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
+        );
+      }
+
+      const rooms = primaryProp?.rooms ?? [];
+      const propSlug = primaryProp?.slug ?? "lescale-vanille";
+      const maxItems = typeof c.maxItems === "number" ? c.maxItems : 4;
+      const shownRooms = rooms.slice(0, maxItems);
+
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 md:mb-14 gap-5">
+              <div className="max-w-2xl">
+                {eyebrow ? (
+                  <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+                    {eyebrow}
+                  </p>
+                ) : null}
+                {heading ? (
+                  <HeadingTag className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-3">
+                    {heading}
+                  </HeadingTag>
+                ) : null}
+                {subheading ? (
+                  <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+                    {subheading}
+                  </p>
+                ) : null}
+              </div>
+              {primaryCta || secondaryCta ? (
+                <div className="flex flex-wrap items-center gap-4 shrink-0">
+                  {secondaryCta ? <CtaButton cta={secondaryCta} fallbackVariant="outline-dark" /> : null}
+                  {primaryCta ? <CtaButton cta={primaryCta} fallbackVariant="outline-dark" /> : null}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-12 lg:space-y-16">
+              {shownRooms.map((room, index) => {
+                const isEven = index % 2 === 0;
+                const roomHref = `/properties/${propSlug}/rooms/${room.slug}`;
+                return (
+                  <article
+                    key={room.id}
+                    className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center"
+                  >
+                    <div className={`lg:col-span-7 ${isEven ? "lg:order-1" : "lg:order-2"}`}>
+                      <div className="relative block w-full aspect-[4/3] rounded-[6px] overflow-hidden bg-[#F8F5EE]">
+                        {room.heroImage ? (
+                          <img
+                            src={room.heroImage.url}
+                            alt={room.heroImage.alt || room.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className={`lg:col-span-5 space-y-4 ${isEven ? "lg:order-2" : "lg:order-1"}`}>
+                      <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-[1.18]">
+                        {room.name}
+                      </h3>
+                      <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
+                        {room.shortDescription}
+                      </p>
+                      <div className="flex flex-wrap gap-4 py-3 border-y border-[#E6D4B7]/60 text-[13px] sm:text-sm font-button text-[#232923]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
+                          Up to {room.maxGuests} guests
+                        </span>
+                        {room.bedConfiguration ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <BedDouble className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
+                            {room.bedConfiguration}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-4 pt-1">
+                        <PropertyBookingCTA
+                          propertySlug={propSlug}
+                          roomSlug={room.slug}
+                          bookingMode={primaryProp?.bookingMode ?? "enquiry_only"}
+                          smoobuBookingUrl={primaryProp?.smoobuBookingUrl}
+                          smoobuEmbedUrl={primaryProp?.smoobuEmbedUrl}
+                          roomBookingUrlOverride={room.bookingUrlOverride}
+                          verifiedSmoobuApartmentId={room.verifiedSmoobuApartmentId}
+                          bookingCtaLabel={primaryProp?.bookingCtaLabel}
+                          className="px-6 py-3 text-xs"
+                        />
+                        <Link
+                          href={`/contact?property=${encodeURIComponent(propSlug)}&room=${encodeURIComponent(room.slug)}#enquiry-form`}
+                          className="font-button text-xs font-medium uppercase tracking-[0.12em] text-[#62685F] hover:text-[#263E32] underline underline-offset-4"
+                        >
+                          Enquire
+                        </Link>
+                        <Link
+                          href={roomHref}
+                          className="font-button text-xs font-medium uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
+                        >
+                          Explore Apartment
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "room_listing": {
+      const rooms = primaryProp?.rooms ?? [];
+      const propSlug = primaryProp?.slug ?? "lescale-vanille";
+      return (
+        <section id="apartments" className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            {rooms.length === 0 ? (
+              <p className="text-center font-button text-sm text-[#62685F]">
+                No published apartments are listed yet.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+                {rooms.map((room) => (
+                  <article
+                    key={room.id}
+                    id={room.slug}
+                    className="flex flex-col overflow-hidden rounded-[6px] border border-[#E6D4B7]/70 bg-white"
+                  >
+                    {room.heroImage ? (
+                      <div className="relative aspect-[16/10] w-full bg-[#F8F5EE]">
+                        <img
+                          src={room.heroImage.url}
+                          alt={room.heroImage.alt || room.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
+                    <div className="p-6 flex flex-col flex-1 gap-3">
+                      <h3 className="font-display text-[28px] text-[#232923] font-normal leading-tight">
+                        {room.name}
+                      </h3>
+                      <p className="font-button text-sm text-[#62685F] leading-[1.65]">
+                        {room.shortDescription || room.fullDescription}
+                      </p>
+                      <div className="flex flex-wrap gap-3 text-xs font-button text-[#232923] pt-1">
+                        <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#F8F5EE] px-2.5 py-1">
+                          <Users className="w-3.5 h-3.5 text-[#263E32]" aria-hidden="true" />
+                          Up to {room.maxGuests} guests
+                        </span>
+                        {room.bedConfiguration ? (
+                          <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#F8F5EE] px-2.5 py-1">
+                            <BedDouble className="w-3.5 h-3.5 text-[#263E32]" aria-hidden="true" />
+                            {room.bedConfiguration}
+                          </span>
+                        ) : null}
+                      </div>
+                      <div className="mt-auto pt-4 flex flex-wrap gap-3">
+                        <PropertyBookingCTA
+                          propertySlug={propSlug}
+                          roomSlug={room.slug}
+                          bookingMode={primaryProp?.bookingMode ?? "enquiry_only"}
+                          smoobuBookingUrl={primaryProp?.smoobuBookingUrl}
+                          smoobuEmbedUrl={primaryProp?.smoobuEmbedUrl}
+                          roomBookingUrlOverride={room.bookingUrlOverride}
+                          verifiedSmoobuApartmentId={room.verifiedSmoobuApartmentId}
+                          bookingCtaLabel={primaryProp?.bookingCtaLabel}
+                          className="px-5 py-2.5 text-xs"
+                        />
+                        <Link
+                          href={`/properties/${propSlug}/rooms/${room.slug}`}
+                          className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-5 py-2.5 text-xs font-button font-semibold uppercase tracking-[0.12em] text-[#263E32]"
+                        >
+                          View Details
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    case "highlights_grid":
+    case "featured_content": {
+      const isPhoto = section.variant === "photo_cards" || section.variant === "editorial_rows";
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <div
+              className={
+                section.variant === "editorial_rows"
+                  ? "space-y-12"
+                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
+              }
+            >
+              {items.map((item, idx) => {
+                const media = getMedia(data.mediaMap, item.mediaAssetId);
+                const Icon = ICON_MAP[str(item.icon, "Sparkles")] ?? Sparkles;
+                const linkHref = str(item.linkHref);
+                const linkLabel = str(item.linkLabel);
+
+                if (section.variant === "editorial_rows") {
+                  const reverse = idx % 2 === 1;
+                  return (
+                    <article
+                      key={str(item.id, `fe-${idx}`)}
+                      className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center"
+                    >
+                      <div className={`lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
+                        {media ? (
+                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
+                            <img
+                              src={media.url}
+                              alt={str(item.imageAlt, media.alt || str(item.title))}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover"
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className={`lg:col-span-6 space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
+                        <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-tight">
+                          {str(item.title)}
+                        </h3>
+                        <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
+                          {str(item.description)}
+                        </p>
+                        {linkHref && linkLabel ? (
+                          <Link
+                            href={linkHref}
+                            className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5"
+                          >
+                            {linkLabel}
+                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          </Link>
+                        ) : null}
+                      </div>
+                    </article>
+                  );
+                }
+
+                return (
+                  <article
+                    key={str(item.id, `card-${idx}`)}
+                    className={`flex flex-col ${
+                      isPhoto ? "" : "rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6"
+                    }`}
+                  >
+                    {isPhoto && media ? (
+                      <div className="relative w-full aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30 mb-5">
+                        <img
+                          src={media.url}
+                          alt={str(item.imageAlt, media.alt || str(item.title))}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                    ) : !isPhoto ? (
+                      <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#263E32]/10 text-[#263E32]">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                    ) : null}
+                    <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2.5">
+                      {str(item.title)}
+                    </h3>
+                    <p className="font-button text-[15px] text-[#62685F] leading-[1.68] mb-4">
+                      {str(item.description)}
+                    </p>
+                    {linkHref && linkLabel ? (
+                      <div className="mt-auto">
+                        <Link
+                          href={linkHref}
+                          className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
+                        >
+                          {linkLabel}
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        </Link>
+                      </div>
+                    ) : null}
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "amenities_grid": {
+      const sourceAmenities = activeRoom?.amenities?.length
+        ? activeRoom.amenities
+        : primaryProp?.amenities ?? [];
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            {sourceAmenities.length === 0 ? (
+              <p className="text-center font-button text-sm text-[#62685F]">
+                Verified amenities are managed in the Amenities module.
+              </p>
+            ) : (
+              <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {sourceAmenities.map((amenity) => (
+                  <li
+                    key={amenity.id}
+                    className="flex items-center gap-3 rounded-[6px] border border-[#E6D4B7]/65 bg-white px-4 py-3.5"
+                  >
+                    <Sparkles className="h-4 w-4 text-[#263E32] shrink-0" aria-hidden="true" />
+                    <span className="font-button text-sm font-medium text-[#232923]">
+                      {amenity.name}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    case "gallery_preview": {
+      const maxItems = typeof c.maxItems === "number" ? c.maxItems : 5;
+      const photos = data.gallery.items.slice(0, maxItems);
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-12 gap-5">
+              <div className="max-w-2xl">
+                {eyebrow ? (
+                  <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
+                    {eyebrow}
+                  </p>
+                ) : null}
+                {heading ? (
+                  <HeadingTag className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-3">
+                    {heading}
+                  </HeadingTag>
+                ) : null}
+                {subheading ? (
+                  <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
+                    {subheading}
+                  </p>
+                ) : null}
+              </div>
+              {primaryCta ? <CtaButton cta={primaryCta} fallbackVariant="outline-dark" /> : null}
+            </div>
+            <div className={`grid grid-cols-2 ${photos.length >= 4 ? "lg:grid-cols-5" : "lg:grid-cols-3"} gap-3 sm:gap-4`}>
+              {photos.map((photo) => (
+                <div
+                  key={photo.id}
+                  className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30"
+                >
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "gallery_filterable": {
+      return (
+        <section aria-label="Photo gallery" className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <CmsLazyGalleryGrid
+              items={data.gallery.items.map((item) => ({
+                id: item.id,
+                src: item.src,
+                alt: item.alt,
+                caption: item.caption,
+                category: item.categoryName,
+                featured: item.featured,
+                propertySlug: item.propertySlug,
+                propertyName: item.propertyName,
+              }))}
+              properties={c.showPropertyFilter === false ? undefined : data.gallery.properties}
+            />
+          </div>
+        </section>
+      );
+    }
+
+    case "experiences_grid": {
+      const maxItems = typeof c.maxItems === "number" ? c.maxItems : 6;
+      const shown = data.experiences.slice(0, maxItems);
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-7 lg:gap-8">
+              {shown.map((exp) => (
+                <article key={exp.id} className="flex flex-col">
+                  {exp.image ? (
+                    <div className="relative aspect-[4/3] w-full rounded-[6px] overflow-hidden bg-[#F8F5EE] mb-4">
+                      <img
+                        src={exp.image.url}
+                        alt={exp.image.alt || exp.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    {exp.distanceLabel ? (
+                      <span className="inline-flex items-center gap-1.5 font-button text-xs font-medium text-[#263E32] bg-[#E6D4B7]/40 px-2.5 py-1 rounded-[4px]">
+                        <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                        {exp.distanceLabel}
+                      </span>
+                    ) : null}
+                    {exp.category ? (
+                      <span className="font-button text-xs text-[#62685F]">{exp.category}</span>
+                    ) : null}
+                  </div>
+                  <h3 className="font-display text-[24px] text-[#232923] font-normal leading-snug mb-2">
+                    {exp.title}
+                  </h3>
+                  <p className="font-button text-sm sm:text-[15px] text-[#62685F] leading-[1.65]">
+                    {exp.description}
+                  </p>
+                </article>
+              ))}
+            </div>
+            {primaryCta ? (
+              <div className="mt-10 text-center">
+                <CtaButton cta={primaryCta} fallbackVariant="outline-dark" />
+              </div>
+            ) : null}
+          </div>
+        </section>
+      );
+    }
+
+    case "reviews_grid": {
+      const maxItems = typeof c.maxItems === "number" ? c.maxItems : 3;
+      const shown = data.reviews.slice(0, maxItems);
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+              {shown.map((review) => {
+                const stars = Math.max(
+                  1,
+                  Math.min(5, Math.round(review.rating > 5 ? review.rating / 2 : review.rating))
+                );
+                return (
+                  <article
+                    key={review.id}
+                    className="bg-[#F8F5EE] border border-[#E6D4B7]/65 rounded-[6px] p-6 sm:p-8 flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1 mb-4" aria-label={`${stars} out of 5 stars`}>
+                        {Array.from({ length: stars }).map((_, idx) => (
+                          <Star key={idx} className="w-4 h-4 fill-[#263E32] text-[#263E32]" aria-hidden="true" />
+                        ))}
+                      </div>
+                      <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal leading-snug mb-3">
+                        {review.title}
+                      </h3>
+                      <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
+                        &ldquo;{review.quote}&rdquo;
+                      </p>
+                    </div>
+                    <div className="pt-5 mt-6 border-t border-[#E6D4B7]/60 flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-button text-xs font-medium text-[#232923]">
+                        {review.author}
+                      </span>
+                      <span className="font-button text-xs font-medium text-[#263E32] bg-[#E6D4B7]/45 px-2.5 py-1 rounded-[4px]">
+                        {review.source}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "faq_accordion": {
+      const scope = str(c.faqScope, "home");
+      const scopedFaqs =
+        scope === "all"
+          ? data.faqs
+          : data.faqs.filter((f) => f.pageScope === scope || f.pageScope === "all");
+      const displayFaqs = scopedFaqs.length > 0 ? scopedFaqs : data.faqs.slice(0, 6);
+
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[920px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <CmsFaqAccordion
+              items={displayFaqs.map((f) => ({
+                id: f.id,
+                question: f.question,
+                answer: f.answer,
+                ctaHref: f.ctaHref,
+                ctaLabel: f.ctaLabel,
+              }))}
+            />
+          </div>
+        </section>
+      );
+    }
+
+    case "policies_grid": {
+      const policies = primaryProp?.policies ?? [];
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            {policies.length === 0 ? (
+              <p className="text-center font-button text-sm text-[#62685F]">
+                Property policies are managed inside each property editor.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {policies.map((pol) => (
+                  <article
+                    key={pol.id}
+                    className="rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6 space-y-2"
+                  >
+                    <h3 className="font-display text-[22px] text-[#232923] font-normal">
+                      {pol.title}
+                    </h3>
+                    <p className="font-button text-sm text-[#62685F] leading-[1.65]">
+                      {pol.description}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    }
+
+    case "location_map": {
+      const address =
+        [
+          primaryProp?.addressLine,
+          [primaryProp?.postalCode, primaryProp?.city].filter(Boolean).join(" "),
+          primaryProp?.region,
+        ]
+          .filter(Boolean)
+          .join(", ") || "2 Aroa Aline, 98702 Fa'a'ā, Tahiti, French Polynesia";
+      const mapsUrl =
+        primaryProp?.googleMapsUrl ??
+        "https://maps.google.com/?q=2+Aroa+Aline,+98702+Faa%27a,+Tahiti,+French+Polynesia";
+
+      return (
+        <section id="location-map" className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <CmsLocationMap address={address} mapsUrl={mapsUrl} />
+          </div>
+        </section>
+      );
+    }
+
+    case "contact_info": {
+      const phone = primaryProp?.phone ?? "+689 89 73 55 76";
+      const digits = primaryProp?.phoneDigits ?? DEFAULT_WHATSAPP_DIGITS;
+      const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(
+        "Hello, I have an enquiry for L'Escale Vanille."
+      )}`;
+      return (
+        <section className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
+                <MessageCircle className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
+                <h3 className="font-display text-[22px] text-[#232923]">WhatsApp</h3>
+                <p className="font-button text-sm text-[#62685F]">Fastest reply in English or French.</p>
+                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-block font-button text-sm font-semibold text-[#263E32] underline">
+                  Message {phone}
+                </a>
+              </div>
+              <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
+                <Phone className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
+                <h3 className="font-display text-[22px] text-[#232923]">Telephone</h3>
+                <p className="font-button text-sm text-[#62685F]">Speak directly with our team.</p>
+                <a href={`tel:${phone.replace(/\s+/g, "")}`} className="inline-block font-button text-sm font-semibold text-[#263E32] underline">
+                  {phone}
+                </a>
+              </div>
+              <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
+                <MapPin className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
+                <h3 className="font-display text-[22px] text-[#232923]">Address</h3>
+                <p className="font-button text-sm text-[#62685F]">
+                  {primaryProp?.addressLine ?? "2 Aroa Aline"}, {primaryProp?.city ?? "Fa'a'ā"}, {primaryProp?.region ?? "Tahiti"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "contact_enquiry_form": {
+      const enquiryOptions: PropertyEnquiryOption[] = data.properties.map((p) => ({
+        slug: p.slug,
+        name: p.name,
+        phone: p.phone ?? "+689 89 73 55 76",
+        phoneDigits: p.phoneDigits ?? DEFAULT_WHATSAPP_DIGITS,
+        rooms: buildRoomOptionsForProperty(
+          p.rooms.map((r: { slug: string; name: string; maxGuests: number }) => ({
+            slug: r.slug,
+            name: r.name,
+            maxGuests: r.maxGuests,
+          }))
+        ),
+      }));
+      return (
+        <section id="enquiry-form" className={`${tone.bg} ${spacing}`}>
+          <div className="max-w-[920px] mx-auto px-5 sm:px-6 md:px-8">
+            {sectionHeader()}
+            <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 sm:p-8">
+              <Suspense
+                fallback={
+                  <div className="py-8 text-center text-sm text-[#62685F]">
+                    Loading enquiry form…
+                  </div>
+                }
+              >
+                <CmsLazyContactEnquiryForm
+                  initialTodayIso={getTahitiTodayIso()}
+                  properties={enquiryOptions.length > 0 ? enquiryOptions : undefined}
+                />
+              </Suspense>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    case "cta_band":
+    default: {
+      return (
+        <section className={`${tone.bg} ${spacing} border-t border-[#E6D4B7]/20`}>
+          <div className="max-w-[760px] mx-auto px-5 sm:px-6 text-center">
+            {eyebrow ? (
+              <p
+                className={`font-button text-xs uppercase tracking-[0.22em] font-medium mb-3 ${
+                  tone.isDark ? "text-[#E6D4B7]" : "text-[#263E32]"
+                }`}
+              >
+                {eyebrow}
+              </p>
+            ) : null}
+            {heading ? (
+              <HeadingTag
+                className={`font-display text-[32px] sm:text-[44px] lg:text-[52px] font-normal leading-[1.1] mb-4 ${
+                  tone.isDark ? "text-[#F8F5EE]" : "text-[#232923]"
+                }`}
+              >
+                {heading}
+              </HeadingTag>
+            ) : null}
+            {subheading ? (
+              <p
+                className={`font-button text-[15px] sm:text-base leading-[1.7] max-w-xl mx-auto mb-8 ${
+                  tone.isDark ? "text-[#F8F5EE]/85" : "text-[#62685F]"
+                }`}
+              >
+                {subheading}
+              </p>
+            ) : null}
+            {primaryCta || secondaryCta ? (
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
+                {primaryCta ? (
+                  <CtaButton
+                    cta={primaryCta}
+                    fallbackVariant={tone.isDark ? "vanilla" : "primary"}
+                  />
+                ) : null}
+                {secondaryCta ? (
+                  <CtaButton
+                    cta={secondaryCta}
+                    fallbackVariant={tone.isDark ? "outline-light" : "outline-dark"}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        </section>
+      );
+    }
+  }
+}
+
+export function CmsPublicPageRenderer({ data }: { data: CmsRenderData }) {
+  const visibleSections = data.sections.filter((s) => s.isVisible && !s.isDeletedDraft);
+
+  if (visibleSections.length === 0) {
+    return (
+      <div className="min-h-[40vh] flex items-center justify-center bg-[#F8F5EE] px-6 py-20 text-center">
+        <p className="font-button text-sm text-[#62685F]">
+          No visible sections are currently configured for this page.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col w-full overflow-x-hidden">
+      {visibleSections.map((section, idx) => (
+        <div key={section.id} className="contents">
+          {renderPublicSection(section, data, idx === 0)}
+        </div>
+      ))}
+    </div>
+  );
+}

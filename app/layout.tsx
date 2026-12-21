@@ -1,31 +1,19 @@
 import type { Metadata } from "next";
-import {
-  Cormorant_Garamond,
-  Playfair_Display,
-  Inter,
-  Manrope,
-} from "next/font/google";
+import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/env";
 
 const fontDisplay = Cormorant_Garamond({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
   variable: "--font-display",
-});
-
-const fontHeading = Playfair_Display({
-  subsets: ["latin"],
-  variable: "--font-heading",
-});
-
-const fontSans = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
 });
 
 const fontButton = Manrope({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  weight: ["400", "500", "600"],
+  display: "swap",
   variable: "--font-button",
 });
 
@@ -82,7 +70,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${fontDisplay.variable} ${fontHeading.variable} ${fontSans.variable} ${fontButton.variable}`}
+      className={`${fontDisplay.variable} ${fontButton.variable}`}
       suppressHydrationWarning
     >
       <body

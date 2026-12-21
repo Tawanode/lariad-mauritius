@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { ArrowRight, BedDouble, ChevronRight, Users } from "lucide-react";
 import { getPublishedPropertyBySlug } from "@/lib/repositories";
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import AmenityIcon from "@/components/public/AmenityIcon";
@@ -121,7 +121,7 @@ export default async function PropertyRoomsPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        <CmsPageRenderer data={template} />
+        <CmsPublicPageRenderer data={template} />
       </>
     );
   }

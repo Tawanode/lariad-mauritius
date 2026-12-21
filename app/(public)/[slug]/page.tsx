@@ -4,7 +4,7 @@ import { getPublishedCustomPageBySlug } from "@/lib/cms/public-data";
 import { getPublishedSlugRedirect } from "@/lib/repositories";
 import { isReservedPublicSlug } from "@/lib/cms/registry";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 
 export const dynamic = "force-dynamic";
 
@@ -65,5 +65,5 @@ export default async function CustomCmsPage({
     notFound();
   }
 
-  return <CmsPageRenderer data={page} />;
+  return <CmsPublicPageRenderer data={page} />;
 }

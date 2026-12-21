@@ -4,7 +4,7 @@ import Footer from "@/components/layout/Footer";
 import FloatingCTA from "@/components/global/FloatingCTA";
 import { getSiteUrl } from "@/lib/env";
 import {
-  getPrimaryPublishedProperty,
+  getPublicLayoutShellProperty,
   getPublishedBrandSettings,
   getPublishedNavigation,
 } from "@/lib/repositories";
@@ -19,7 +19,7 @@ export default async function PublicLayout({
   const [navigation, brand, primaryProperty] = await Promise.all([
     getPublishedNavigation(),
     getPublishedBrandSettings(),
-    getPrimaryPublishedProperty(),
+    getPublicLayoutShellProperty(),
   ]);
 
   const siteUrl = getSiteUrl().origin;

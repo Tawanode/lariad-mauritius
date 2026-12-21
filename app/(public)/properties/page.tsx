@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { getPublishedProperties } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import PropertiesDirectory from "@/components/properties/PropertiesDirectory";
 
@@ -42,7 +42,7 @@ export default async function PropertiesPage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
         />
-        <CmsPageRenderer data={cms} />
+        <CmsPublicPageRenderer data={cms} />
       </>
     );
   }

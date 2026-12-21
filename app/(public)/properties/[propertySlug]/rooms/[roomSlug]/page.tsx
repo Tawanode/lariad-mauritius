@@ -9,7 +9,7 @@ import {
   getPublishedSlugRedirect,
 } from "@/lib/repositories";
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
@@ -143,7 +143,7 @@ export default async function RoomDetailPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        <CmsPageRenderer data={template} />
+        <CmsPublicPageRenderer data={template} />
       </>
     );
   }

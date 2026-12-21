@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import GalleryContent from "@/components/gallery/GalleryContent";
 import { getPublishedGalleryData } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ export default async function GalleryPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(galleryStructuredData) }}
       />
       {cms && cms.sections.length > 0 ? (
-        <CmsPageRenderer data={cms} />
+        <CmsPublicPageRenderer data={cms} />
       ) : (
         <GalleryContent
           items={items.map((item) => ({

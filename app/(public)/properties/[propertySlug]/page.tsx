@@ -5,7 +5,7 @@ import {
   getPublishedSlugRedirect,
 } from "@/lib/repositories";
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import PropertyDetailView from "@/components/properties/PropertyDetailView";
 
@@ -128,7 +128,7 @@ export default async function PropertyDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       {template && template.sections.length > 0 ? (
-        <CmsPageRenderer data={template} />
+        <CmsPublicPageRenderer data={template} />
       ) : (
         <PropertyDetailView property={property} />
       )}

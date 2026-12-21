@@ -1,6 +1,7 @@
 export {
   getPublishedProperties,
   getPrimaryPublishedProperty,
+  getPublicLayoutShellProperty,
   getPublishedPropertyBySlug,
   getPublishedRoomBySlug,
 } from "./public-properties";

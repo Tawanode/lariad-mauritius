@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabasePublicClient } from "@/lib/supabase/public";
 import { resolvePublicMediaUrl } from "@/lib/media/resolve";
@@ -53,7 +54,7 @@ function toMediaItem(row: AnyRow | undefined | null): PublicMediaItem | null {
   };
 }
 
-export async function getPublishedGalleryData(): Promise<PublicGalleryData> {
+export const getPublishedGalleryData = cache(async function getPublishedGalleryData(): Promise<PublicGalleryData> {
   if (!isSupabaseConfigured()) {
     return buildStaticGalleryData();
   }
@@ -148,9 +149,9 @@ export async function getPublishedGalleryData(): Promise<PublicGalleryData> {
     properties: Array.from(usedProps.values()),
     source: "supabase",
   };
-}
+});
 
-export async function getPublishedExperiencesData(): Promise<PublicExperiencesData> {
+export const getPublishedExperiencesData = cache(async function getPublishedExperiencesData(): Promise<PublicExperiencesData> {
   if (!isSupabaseConfigured()) {
     return buildStaticExperiencesData();
   }
@@ -228,9 +229,9 @@ export async function getPublishedExperiencesData(): Promise<PublicExperiencesDa
     primaryProperty,
     source: "supabase",
   };
-}
+});
 
-export async function getPublishedNavigation(): Promise<PublicNavigation> {
+export const getPublishedNavigation = cache(async function getPublishedNavigation(): Promise<PublicNavigation> {
   if (!isSupabaseConfigured()) {
     return DEFAULT_PUBLIC_NAVIGATION;
   }
@@ -272,9 +273,9 @@ export async function getPublishedNavigation(): Promise<PublicNavigation> {
   } catch {
     return DEFAULT_PUBLIC_NAVIGATION;
   }
-}
+});
 
-export async function getPublishedBrandSettings(): Promise<PublicBrandSettings> {
+export const getPublishedBrandSettings = cache(async function getPublishedBrandSettings(): Promise<PublicBrandSettings> {
   if (!isSupabaseConfigured()) {
     return DEFAULT_BRAND_SETTINGS;
   }
@@ -304,7 +305,7 @@ export async function getPublishedBrandSettings(): Promise<PublicBrandSettings> 
   } catch {
     return DEFAULT_BRAND_SETTINGS;
   }
-}
+});
 
 export async function getPublishedSlugRedirect(
   sourcePath: string

@@ -391,7 +391,7 @@ export const getPublishedProperties = cache(async function getPublishedPropertie
  * Fetches full detail for a single published property by slug.
  * Returns `null` if the property does not exist, is draft, or is archived.
  */
-export async function getPublishedPropertyBySlug(
+export const getPublishedPropertyBySlug = cache(async function getPublishedPropertyBySlug(
   slug: string
 ): Promise<PublicPropertyDetail | null> {
   const normalizedSlug = slug.trim().toLowerCase();
@@ -691,7 +691,97 @@ export async function getPublishedPropertyBySlug(
     faqs,
     seo,
   };
-}
+});
+
+/**
+ * Lightweight primary property loader for `app/(public)/layout.tsx`.
+ * Fetches ONLY the primary property row, its public contacts, amenities,
+ * and hero media (4 small queries instead of `getPublishedPropertyBySlug`'s 15+).
+ */
+export const getPublicLayoutShellProperty = cache(
+  async function getPublicLayoutShellProperty(): Promise<PublicPropertyCard | null> {
+    if (!isSupabaseConfigured()) {
+      return buildStaticPrimaryProperty();
+    }
+
+    const supabase = createSupabasePublicClient();
+    const { data: propRow, error } = await supabase
+      .from("properties")
+      .select(PUBLIC_PROPERTY_COLUMNS)
+      .eq("status", "published")
+      .order("is_primary", { ascending: false })
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !propRow) return null;
+    const p = propRow as unknown as AnyRow;
+    const pid = String(p.id);
+
+    const mediaIds = Array.from(
+      new Set(
+        [p.hero_media_id, p.og_media_id]
+          .filter((id): id is string => typeof id === "string" && Boolean(id))
+      )
+    );
+
+    const [contactsRes, propAmRes, mediaRes] = await Promise.all([
+      supabase
+        .from("property_contacts")
+        .select(PUBLIC_CONTACT_COLUMNS)
+        .eq("property_id", pid)
+        .eq("is_public", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("property_amenities")
+        .select("amenity_id,sort_order")
+        .eq("property_id", pid)
+        .order("sort_order", { ascending: true }),
+      mediaIds.length > 0
+        ? supabase
+            .from("media_assets")
+            .select(PUBLIC_MEDIA_COLUMNS)
+            .in("id", mediaIds)
+            .eq("visibility", "public_published")
+        : Promise.resolve({ data: [] as AnyRow[] }),
+    ]);
+
+    const propAmRows = (propAmRes.data ?? []) as unknown as AnyRow[];
+    const amIds = Array.from(new Set(propAmRows.map((a) => String(a.amenity_id))));
+    const { data: amData } =
+      amIds.length > 0
+        ? await supabase
+            .from("amenities")
+            .select("id,slug,name,category,icon_key,scope")
+            .in("id", amIds)
+            .eq("is_archived", false)
+        : { data: [] as AnyRow[] };
+
+    const amenitiesById = new Map<string, AnyRow>(
+      ((amData ?? []) as unknown as AnyRow[]).map((a) => [String(a.id), a])
+    );
+    const mediaById = new Map<string, AnyRow>(
+      ((mediaRes.data ?? []) as unknown as AnyRow[]).map((m) => [String(m.id), m])
+    );
+    const contacts: PublicContactItem[] = (
+      (contactsRes.data ?? []) as unknown as AnyRow[]
+    ).map((c) => ({
+      id: String(c.id),
+      contactType: c.contact_type as PublicContactItem["contactType"],
+      label: String(c.label),
+      value: String(c.value),
+      isPrimary: Boolean(c.is_primary),
+    }));
+
+    return mapPropertyRow(
+      p,
+      mediaById,
+      contacts,
+      [],
+      mapAmenityJoin(propAmRows, amenitiesById)
+    );
+  }
+);
 
 /**
  * Fetches the primary published property detail bundle (for `/`, `/rooms`, `/about`, `/contact`).
@@ -719,7 +809,7 @@ export const getPrimaryPublishedProperty = cache(async function getPrimaryPublis
  * Fetches strictly scoped published room detail for `/properties/[propertySlug]/rooms/[roomSlug]`.
  * Guarantees the room belongs to the requested published property.
  */
-export async function getPublishedRoomBySlug(
+export const getPublishedRoomBySlug = cache(async function getPublishedRoomBySlug(
   propertySlug: string,
   roomSlug: string
 ): Promise<PublicRoomDetail | null> {
@@ -826,4 +916,4 @@ export async function getPublishedRoomBySlug(
     propertyPolicies: detail.policies,
     seo,
   };
-}
+});

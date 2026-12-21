@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import ExperiencesContent from "@/components/experiences/ExperiencesContent";
 import { getPublishedExperiencesData } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -72,7 +72,7 @@ export default async function ExperiencesPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(experiencesStructuredData) }}
       />
       {cms && cms.sections.length > 0 ? (
-        <CmsPageRenderer data={cms} />
+        <CmsPublicPageRenderer data={cms} />
       ) : (
         <ExperiencesContent />
       )}

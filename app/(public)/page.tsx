@@ -11,7 +11,7 @@ import HomepageFAQ from "@/components/home/HomepageFAQ";
 import FinalCTA from "@/components/home/FinalCTA";
 import { getPrimaryPublishedProperty } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
-import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export default async function Home() {
   const cms = await getPublishedCmsPageBySlug("home");
 
   if (cms && cms.sections.length > 0) {
-    return <CmsPageRenderer data={cms} />;
+    return <CmsPublicPageRenderer data={cms} />;
   }
 
   const primaryProperty = await getPrimaryPublishedProperty();
