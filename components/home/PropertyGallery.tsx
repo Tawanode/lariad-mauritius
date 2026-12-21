@@ -6,12 +6,14 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { gallery } from "@/data/content";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { useLenis } from "@/components/global/LenisProvider";
 
 export default function PropertyGallery() {
   const [selectedImage, setSelectedImage] = useState<{
     src: string;
     alt: string;
   } | null>(null);
+  const lenis = useLenis();
 
   // Curated 5 photos from the existing gallery data that do not repeat the hero photograph
   const featuredPhotos = [
@@ -116,7 +118,12 @@ export default function PropertyGallery() {
       <Dialog
         open={!!selectedImage}
         onOpenChange={(open) => {
-          if (!open) setSelectedImage(null);
+          if (open) {
+            lenis?.stop();
+          } else {
+            lenis?.start();
+            setSelectedImage(null);
+          }
         }}
       >
         <DialogContent className="max-w-4xl p-0 overflow-hidden bg-transparent border-none shadow-2xl">

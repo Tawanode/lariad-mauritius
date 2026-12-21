@@ -1,8 +1,11 @@
 "use client";
 
+import type Lenis from "lenis";
+
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLenis } from "@/components/global/LenisProvider";
 import {
   Menu,
   X,
@@ -106,6 +109,7 @@ export default function Navbar({
     fromPathname: string;
   } | null>(null);
   const pathname = usePathname();
+  const lenis = useLenis();
   const isHome = pathname === "/";
   const resolvedVariant: NavbarVariant =
     variantOverride ?? resolveNavbarVariant(pathname);
@@ -120,13 +124,18 @@ export default function Navbar({
     mobileOpenRef.current = isMobileMenuOpen;
   }, [isMobileMenuOpen]);
 
+  // Scroll-driven header state (scrolled / hide-on-scroll) is driven by the
+  // single Lenis animation frame so there is no redundant window scroll listener
+  // or duplicate RAF loop alongside Lenis. State only changes when the derived
+  // boolean actually flips, so React bails out during steady scrolling.
   useEffect(() => {
     lastScrollYRef.current = Math.max(window.scrollY, 0);
     let rafId = 0;
+    let initFrame = 0;
 
-    const update = () => {
+    const update = (y: number) => {
       rafId = 0;
-      const currentY = Math.max(window.scrollY, 0);
+      const currentY = Math.max(y, 0);
       const pastHero = isHome ? currentY > window.innerHeight * 0.75 : currentY > 80;
 
       setIsScrolled(isHome ? currentY > window.innerHeight * 0.75 : currentY > 24);
@@ -140,17 +149,33 @@ export default function Navbar({
       }
     };
 
-    const handleScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(update);
+    const onLenisScroll = (lenisInstance: Lenis) => {
+      if (!rafId) rafId = requestAnimationFrame(() => update(lenisInstance.scroll));
     };
 
-    update();
+    if (lenis) {
+      initFrame = requestAnimationFrame(() => update(window.scrollY));
+      lenis.on("scroll", onLenisScroll);
+      return () => {
+        cancelAnimationFrame(initFrame);
+        lenis.off("scroll", onLenisScroll);
+        if (rafId) window.cancelAnimationFrame(rafId);
+      };
+    }
+
+    // Fallback when Lenis is not available (e.g. used outside the provider).
+    const handleScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(() => update(window.scrollY));
+    };
+
+    initFrame = requestAnimationFrame(() => update(window.scrollY));
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
+      cancelAnimationFrame(initFrame);
       window.removeEventListener("scroll", handleScroll);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [isHome]);
+  }, [isHome, lenis]);
 
   // Prevent background scrolling while mobile menu is open
   useEffect(() => {

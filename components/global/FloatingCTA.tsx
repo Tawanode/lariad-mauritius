@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Phone } from "lucide-react";
 import { propertyDetails } from "@/data/content";
+import { useLenis } from "@/components/global/LenisProvider";
 
 export default function FloatingCTA({
   bookingHref = "/booking",
@@ -15,23 +16,43 @@ export default function FloatingCTA({
   phone?: string;
 } = {}) {
   const [isVisible, setIsVisible] = useState(false);
+  const lenis = useLenis();
 
   useEffect(() => {
     let rafId = 0;
-    const update = () => {
-      rafId = 0;
-      setIsVisible(window.scrollY > 300);
-    };
+    let initFrame = 0;
+
     const onScroll = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(update);
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = 0;
+          setIsVisible(Math.max(window.scrollY, 0) > 300);
+        });
+      }
     };
-    update();
+
+    // Sync initial visibility on the next frame (setState is deferred out of
+    // the effect body to avoid cascading renders).
+    initFrame = requestAnimationFrame(() => {
+      setIsVisible(Math.max(window.scrollY, 0) > 300);
+    });
+
+    if (lenis) {
+      lenis.on("scroll", onScroll);
+      return () => {
+        cancelAnimationFrame(initFrame);
+        if (rafId) window.cancelAnimationFrame(rafId);
+        lenis.off("scroll", onScroll);
+      };
+    }
+
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(initFrame);
       if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [lenis]);
 
   const displayPhone = phone ?? propertyDetails.phone;
   const telHref = `tel:${displayPhone.replace(/[^\d+]/g, "")}`;

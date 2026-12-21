@@ -1,4 +1,4 @@
-import { SmoothScroll } from "@/components/global/SmoothScroll";
+import { LenisProvider } from "@/components/global/LenisProvider";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingCTA from "@/components/global/FloatingCTA";
@@ -90,7 +90,7 @@ export default async function PublicLayout({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(lodgingJsonLd) }}
       />
-      <SmoothScroll>
+      <LenisProvider>
         <Navbar
           navLinks={navigation.header}
           propertyAddress={fullAddress}
@@ -112,7 +112,7 @@ export default async function PublicLayout({
           bookingLabel={bookingLabel}
           phone={primaryProperty?.phone ?? undefined}
         />
-      </SmoothScroll>
+      </LenisProvider>
     </>
   );
 }

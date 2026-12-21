@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Maximize2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { useLenis } from "@/components/global/LenisProvider";
 
 export interface GalleryImageItem {
   src: string;
@@ -19,6 +20,7 @@ interface RoomGalleryProps {
 export default function RoomGallery({ images, roomName }: RoomGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lenis = useLenis();
 
   const activeImage = images[selectedIndex] ?? images[0];
   if (!activeImage) return null;
@@ -83,7 +85,17 @@ export default function RoomGallery({ images, roomName }: RoomGalleryProps) {
       )}
 
       {/* Fullscreen Lightbox using existing Dialog */}
-      <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>
+      <Dialog
+        open={lightboxOpen}
+        onOpenChange={(open) => {
+          setLightboxOpen(open);
+          if (open) {
+            lenis?.stop();
+          } else {
+            lenis?.start();
+          }
+        }}
+      >
         <DialogContent className="max-w-4xl p-0 overflow-hidden bg-transparent border-none shadow-2xl">
           <DialogTitle className="sr-only">
             {activeImage.alt}
