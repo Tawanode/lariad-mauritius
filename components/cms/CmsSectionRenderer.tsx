@@ -264,7 +264,7 @@ export function CmsSectionRenderer({
         <section
           className={`relative w-full ${
             isHomepageHero
-              ? "min-h-[82vh] md:min-h-[92vh]"
+              ? "hero-full-height"
               : "min-h-[52vh] max-h-[620px]"
           } flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]`}
         >
@@ -305,7 +305,7 @@ export function CmsSectionRenderer({
             ) : null}
           </div>
           {isHomepageHero ? (
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 text-[#E6D4B7]/90" aria-hidden="true">
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 text-[#E6D4B7]/90" aria-hidden="true">
               <ArrowDown className="w-5 h-5" strokeWidth={1.25} />
             </div>
           ) : null}

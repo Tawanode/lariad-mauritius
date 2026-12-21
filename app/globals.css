@@ -129,3 +129,9 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-palm-green);
 }
+
+/* Full-viewport hero with 100vh fallback before 100dvh */
+.hero-full-height {
+  min-height: 100vh;
+  min-height: 100dvh;
+}

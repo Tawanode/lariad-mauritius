@@ -6,7 +6,7 @@ import { ArrowDown } from "lucide-react";
 export default function Hero() {
 
   return (
-    <section className="relative w-full min-h-screen min-h-[100vh] min-h-[100dvh] flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]">
+    <section className="relative w-full hero-full-height flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]">
       {/* Background image */}
       <div
         className="absolute -inset-y-16 inset-x-0 z-0 pointer-events-none overflow-hidden"
@@ -77,7 +77,7 @@ export default function Hero() {
       <a
         href="#home-highlights"
         aria-label="Scroll down"
-        className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-10 p-2 text-[#E6D4B7]/90 hover:text-[#F8F5EE] transition-colors cursor-pointer"
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-10 p-2 text-[#E6D4B7]/90 hover:text-[#F8F5EE] transition-colors cursor-pointer"
       >
         <ArrowDown className="w-5 h-5" strokeWidth={1.25} aria-hidden="true" />
       </a>
