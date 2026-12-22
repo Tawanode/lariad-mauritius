@@ -3,6 +3,7 @@ import type {
   PublicExperienceItem,
   PublicFaqItem,
   PublicGalleryData,
+  PublicMediaItem,
   PublicPropertyCard,
   PublicPropertyDetail,
   PublicRoomSummary,
@@ -47,6 +48,7 @@ export interface CmsRenderData {
   primaryProperty: PublicPropertyDetail | null;
   activeProperty?: PublicPropertyDetail | null;
   activeRoom?: PublicRoomSummary | null;
+  activeRoomGallery?: PublicMediaItem[];
   experiences: PublicExperienceItem[];
   gallery: PublicGalleryData;
   faqs: PublicFaqItem[];

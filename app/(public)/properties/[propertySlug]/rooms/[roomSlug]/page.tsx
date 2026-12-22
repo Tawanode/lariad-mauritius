@@ -134,6 +134,7 @@ export default async function RoomDetailPage({
     templateType: "room_detail_template",
     property: fullProperty,
     room,
+    roomGallery: gallery,
   });
 
   if (template && template.sections.length > 0) {
@@ -226,6 +227,7 @@ export default async function RoomDetailPage({
                   images={gallery.map((g) => ({
                     src: g.url,
                     alt: g.alt || room.name,
+                    caption: g.caption ?? null,
                   }))}
                 />
               ) : null}

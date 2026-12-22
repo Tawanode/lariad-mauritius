@@ -19,7 +19,12 @@ import {
   type CmsReviewCard,
 } from "@/lib/cms/render-types";
 import type { CmsSectionPayload } from "@/types/cms";
-import type { PublicFaqItem, PublicPropertyDetail, PublicRoomSummary } from "@/types/domain";
+import type {
+  PublicFaqItem,
+  PublicMediaItem,
+  PublicPropertyDetail,
+  PublicRoomSummary,
+} from "@/types/domain";
 import { PUBLIC_FAQ_COLUMNS, PUBLIC_MEDIA_COLUMNS } from "@/lib/repositories/public-selects";
 
 type AnyRow = Record<string, unknown>;
@@ -147,6 +152,7 @@ export async function buildCmsRenderData(params: {
   seo: CmsPageSeo | null;
   activeProperty?: PublicPropertyDetail | null;
   activeRoom?: PublicRoomSummary | null;
+  activeRoomGallery?: PublicMediaItem[];
 }): Promise<CmsRenderData> {
   const mediaIds = extractMediaIdsFromSections(params.sections);
 
@@ -196,6 +202,7 @@ export async function buildCmsRenderData(params: {
     primaryProperty: primaryProp,
     activeProperty: params.activeProperty ?? null,
     activeRoom: params.activeRoom ?? null,
+    activeRoomGallery: params.activeRoomGallery ?? [],
     experiences: expRes.experiences,
     gallery: galleryRes,
     faqs,
@@ -312,6 +319,7 @@ export async function getPublishedCmsTemplateForEntity(params: {
     | "room_detail_template";
   property?: PublicPropertyDetail | null;
   room?: PublicRoomSummary | null;
+  roomGallery?: PublicMediaItem[];
   locale?: string;
 }): Promise<CmsRenderData | null> {
   if (!isSupabaseConfigured()) return null;
@@ -366,6 +374,7 @@ export async function getPublishedCmsTemplateForEntity(params: {
       seo: null,
       activeProperty: params.property ?? null,
       activeRoom: params.room ?? null,
+      activeRoomGallery: params.roomGallery ?? [],
     });
   } catch {
     return null;

@@ -2,6 +2,7 @@ import { PublicImage } from "@/components/public/PublicImage";
 import { Suspense } from "react";
 import Link from "next/link";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
+import RoomGallery from "@/components/rooms/RoomGallery";
 import {
   ArrowDown,
   ArrowRight,
@@ -609,20 +610,29 @@ function renderPublicSection(
                     </div>
                   ) : null}
                 </div>
-                {activeRoom.heroImage ? (
-                  <div className="lg:col-span-6">
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
-                      <PublicImage
-                        src={activeRoom.heroImage.url}
-                        alt={activeRoom.heroImage.alt || activeRoom.name}
-                        fetchPriority={isFirstSection ? "high" : undefined}
-                        loading={isFirstSection ? "eager" : "lazy"}
-                        decoding={isFirstSection ? "sync" : "async"}
-                        className="h-full w-full object-cover"
+                {(() => {
+                  const gallerySource =
+                    data.activeRoomGallery && data.activeRoomGallery.length > 0
+                      ? data.activeRoomGallery
+                      : activeRoom.heroImage
+                        ? [activeRoom.heroImage]
+                        : [];
+                  if (gallerySource.length === 0) return null;
+                  return (
+                    <div className="lg:col-span-6">
+                      <RoomGallery
+                        images={gallerySource.map((img) => ({
+                          src: img.url,
+                          alt: img.alt || activeRoom.name,
+                          caption: img.caption ?? null,
+                        }))}
+                        roomName={activeRoom.name}
+                        variant="compact-carousel"
+                        prioritizeFirst={isFirstSection}
                       />
                     </div>
-                  </div>
-                ) : null}
+                  );
+                })()}
               </div>
             </div>
           </section>

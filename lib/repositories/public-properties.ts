@@ -838,7 +838,7 @@ export const getPublishedRoomBySlug = cache(async function getPublishedRoomBySlu
   const [refsRes, seoRes] = await Promise.all([
     supabase
       .from("gallery_items")
-      .select("media_asset_id,sort_order")
+      .select("media_asset_id,caption,sort_order")
       .eq("property_id", detail.id)
       .eq("room_category_id", room.id)
       .eq("status", "published")
@@ -854,16 +854,26 @@ export const getPublishedRoomBySlug = cache(async function getPublishedRoomBySlu
   ]);
 
   const mediaIds = new Set<string>();
-  const refMediaIds: string[] = [];
+  const refEntries: Array<{ mediaId: string; caption: string | null }> = [];
   if (room.heroImage?.id) {
     mediaIds.add(room.heroImage.id);
-    refMediaIds.push(room.heroImage.id);
+    refEntries.push({ mediaId: room.heroImage.id, caption: room.heroImage.caption ?? null });
   }
   for (const row of (refsRes.data ?? []) as unknown as AnyRow[]) {
     const mid = String(row.media_asset_id);
+    const rowCaption =
+      typeof row.caption === "string" && row.caption.trim()
+        ? row.caption.trim()
+        : null;
     if (!mediaIds.has(mid)) {
       mediaIds.add(mid);
-      refMediaIds.push(mid);
+      refEntries.push({ mediaId: mid, caption: rowCaption });
+    } else if (rowCaption) {
+      // Preserve a gallery-item caption if the featured hero media row lacked one
+      const existing = refEntries.find((e) => e.mediaId === mid);
+      if (existing && !existing.caption) {
+        existing.caption = rowCaption;
+      }
     }
   }
   const seoRow = (seoRes.data ?? null) as unknown as AnyRow | null;
@@ -883,9 +893,17 @@ export const getPublishedRoomBySlug = cache(async function getPublishedRoomBySlu
   );
 
   const gallery: PublicMediaItem[] = [];
-  for (const mid of refMediaIds) {
-    const item = toMediaItem(mediaById.get(mid));
-    if (item) gallery.push(item);
+  const seenUrls = new Set<string>();
+  for (const entry of refEntries) {
+    const item = toMediaItem(mediaById.get(entry.mediaId));
+    if (!item) continue;
+    const normalizedUrl = item.url.trim();
+    if (!normalizedUrl || seenUrls.has(normalizedUrl)) continue;
+    seenUrls.add(normalizedUrl);
+    gallery.push({
+      ...item,
+      caption: entry.caption ?? item.caption ?? null,
+    });
   }
 
   // Fallback to matching gallery items by property if none explicitly tagged to room_category_id
