@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -150,19 +150,28 @@ function loadScriptOnce(src: string): Promise<void> {
   });
 }
 
+function resolveOfficialTargetId(apartmentId?: string | null): string {
+  const safeId = apartmentId?.trim() ?? "";
+  if (safeId && /^[0-9A-Za-z_-]{1,64}$/.test(safeId)) {
+    return `apartmentIframe${safeId}`;
+  }
+  return "apartmentIframeAll";
+}
+
 function SmoobuBookingWidget({
   embedUrl,
+  apartmentId,
   propertyName,
   roomName,
   onFallbackEnquiryHref,
 }: {
   embedUrl: string;
+  apartmentId: string | null;
   propertyName: string;
   roomName: string | null;
   onFallbackEnquiryHref: string;
 }) {
-  const reactId = useId();
-  const containerId = `smoobu-booking-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const containerId = resolveOfficialTargetId(apartmentId);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [retryCount, setRetryCount] = useState(0);
@@ -178,7 +187,26 @@ function SmoobuBookingWidget({
     let cancelled = false;
     let observer: MutationObserver | null = null;
     let timeoutId: number | null = null;
+    let startTimerId: number | null = null;
     const containerNode = containerRef.current;
+
+    const dedupeContainer = () => {
+      if (!containerNode) return;
+      const wrappers = containerNode.querySelectorAll(
+        ".smoobu-booking-tool-container"
+      );
+      if (wrappers.length > 1) {
+        for (let i = 0; i < wrappers.length - 1; i += 1) {
+          wrappers[i].remove();
+        }
+      }
+      const iframes = containerNode.querySelectorAll("iframe");
+      if (iframes.length > 1) {
+        for (let i = 0; i < iframes.length - 1; i += 1) {
+          iframes[i].remove();
+        }
+      }
+    };
 
     const mount = async () => {
       setStatus("loading");
@@ -196,8 +224,13 @@ function SmoobuBookingWidget({
         }
 
         // Observe when Smoobu injects the iframe into our container so we can
-        // gracefully fade out the loading skeleton without touching cross-origin DOM
+        // gracefully fade out the loading skeleton and deduplicate rapid switches
         observer = new MutationObserver(() => {
+          if (cancelled) {
+            containerNode.innerHTML = "";
+            return;
+          }
+          dedupeContainer();
           const iframe = containerNode.querySelector("iframe");
           if (iframe) {
             iframe.title = roomName
@@ -215,7 +248,6 @@ function SmoobuBookingWidget({
             iframe.addEventListener("load", markReady, { once: true });
             // Ensure ready state clears even if browser fires load immediately
             window.setTimeout(markReady, 1800);
-            observer?.disconnect();
           }
         });
         observer.observe(containerNode, { childList: true, subtree: true });
@@ -238,11 +270,18 @@ function SmoobuBookingWidget({
       }
     };
 
-    mount();
+    // Defer by one tick so React Strict Mode's immediate unmount cancels the
+    // first mount before BookingToolIframe.initialize() fires a duplicate XHR.
+    startTimerId = window.setTimeout(() => {
+      if (!cancelled) {
+        void mount();
+      }
+    }, 0);
 
     return () => {
       cancelled = true;
       observer?.disconnect();
+      if (startTimerId !== null) window.clearTimeout(startTimerId);
       if (timeoutId !== null) window.clearTimeout(timeoutId);
       if (containerNode) {
         containerNode.innerHTML = "";
@@ -570,8 +609,9 @@ export function BookingEngineClient({
       {canRenderEmbed && activeEmbedUrl ? (
         <div className="space-y-4">
           <SmoobuBookingWidget
-            key={activeEmbedUrl}
+            key={`${selectedRoom?.verifiedSmoobuApartmentId ?? "all"}:${activeEmbedUrl}`}
             embedUrl={activeEmbedUrl}
+            apartmentId={selectedRoom?.verifiedSmoobuApartmentId ?? null}
             propertyName={propertyName}
             roomName={selectedRoom?.name ?? null}
             onFallbackEnquiryHref={generalEnquiryHref}
