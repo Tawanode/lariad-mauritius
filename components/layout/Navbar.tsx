@@ -284,13 +284,13 @@ export default function Navbar({
         aria-hidden="true"
         className={cn(
           "pointer-events-none absolute inset-x-0 top-0 transition-opacity duration-500",
-          isLight ? "h-24 sm:h-28" : "h-28 sm:h-32",
+          isLight ? "h-24 sm:h-28" : "h-[88px] sm:h-[108px]",
           isScrolled || isMobileMenuOpen ? "opacity-0" : "opacity-100"
         )}
         style={{
           background: isLight
             ? "linear-gradient(to bottom, rgba(248, 245, 238, 0.98) 0%, rgba(248, 245, 238, 0.92) 55%, rgba(248, 245, 238, 0) 100%)"
-            : "linear-gradient(to bottom, rgba(20, 35, 28, 0.88) 0%, rgba(20, 35, 28, 0.72) 42%, rgba(20, 35, 28, 0.34) 72%, rgba(20, 35, 28, 0) 100%)",
+            : "linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.22) 50%, rgba(0, 0, 0, 0) 100%)",
         }}
       />
 
