@@ -8,6 +8,11 @@ import {
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 import { translateText } from "@/lib/i18n/translations";
 
 export const revalidate = 3600;
@@ -70,6 +75,53 @@ export default async function FrenchRoomDetailPage({
     locale: "fr",
   });
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbListJsonLd(
+        [
+          { name: "Accueil", path: "/" },
+          { name: "Nos Hébergements", path: "/properties" },
+          { name: detail.property.name, path: `/properties/${detail.property.slug}` },
+          { name: "Appartements", path: `/properties/${detail.property.slug}/rooms` },
+          {
+            name: detail.room.name,
+            path: `/properties/${detail.property.slug}/rooms/${detail.room.slug}`,
+          },
+        ],
+        "fr"
+      ),
+      {
+        "@type": "Apartment",
+        name: detail.room.name,
+        url: toCanonicalAbsoluteUrl(
+          `/properties/${detail.property.slug}/rooms/${detail.room.slug}`,
+          "fr"
+        ),
+        description: translateText(
+          detail.room.fullDescription ?? detail.room.shortDescription ?? "",
+          "fr"
+        ) || undefined,
+        ...(detail.room.heroImage
+          ? { image: toAbsoluteAssetUrl(detail.room.heroImage.url) }
+          : {}),
+        occupancy: {
+          "@type": "QuantitativeValue",
+          maxValue: detail.room.maxGuests,
+          unitText: "guests",
+        },
+      },
+    ],
+  };
+
   if (!template || template.sections.length === 0) notFound();
-  return <CmsPublicPageRenderer data={{ ...template, locale: "fr" }} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+      <CmsPublicPageRenderer data={{ ...template, locale: "fr" }} />
+    </>
+  );
 }

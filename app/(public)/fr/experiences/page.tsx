@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { buildStandaloneBreadcrumbJsonLd } from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -21,5 +22,20 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FrenchExperiencesPage() {
   const cms = await getPublishedCmsPageBySlug("experiences", "fr");
   if (!cms) return null;
-  return <CmsPublicPageRenderer data={{ ...cms, locale: "fr" }} />;
+  const breadcrumbJsonLd = buildStandaloneBreadcrumbJsonLd(
+    [
+      { name: "Accueil", path: "/" },
+      { name: "Expériences", path: "/experiences" },
+    ],
+    "fr"
+  );
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+      />
+      <CmsPublicPageRenderer data={{ ...cms, locale: "fr" }} />
+    </>
+  );
 }

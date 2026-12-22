@@ -4,6 +4,11 @@ import { getPublishedPropertyBySlug } from "@/lib/repositories";
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -41,11 +46,62 @@ export default async function FrenchPropertyRoomsPage({
   const property = await getPublishedPropertyBySlug(propertySlug);
   if (!property) notFound();
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildBreadcrumbListJsonLd(
+        [
+          { name: "Accueil", path: "/" },
+          { name: "Nos Hébergements", path: "/properties" },
+          { name: property.name, path: `/properties/${property.slug}` },
+          { name: "Appartements", path: `/properties/${property.slug}/rooms` },
+        ],
+        "fr"
+      ),
+      ...(property.rooms.length > 0
+        ? [
+            {
+              "@type": "ItemList",
+              name: `Appartements à ${property.name}`,
+              itemListElement: property.rooms.map((room, idx) => ({
+                "@type": "ListItem",
+                position: idx + 1,
+                item: {
+                  "@type": "Apartment",
+                  name: room.name,
+                  url: toCanonicalAbsoluteUrl(
+                    `/properties/${property.slug}/rooms/${room.slug}`,
+                    "fr"
+                  ),
+                  ...(room.heroImage
+                    ? { image: toAbsoluteAssetUrl(room.heroImage.url) }
+                    : {}),
+                  occupancy: {
+                    "@type": "QuantitativeValue",
+                    maxValue: room.maxGuests,
+                    unitText: "guests",
+                  },
+                },
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
+
   const template = await getPublishedCmsTemplateForEntity({
     templateType: "property_rooms_template",
     property,
     locale: "fr",
   });
   if (!template) notFound();
-  return <CmsPublicPageRenderer data={{ ...template, locale: "fr" }} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+      />
+      <CmsPublicPageRenderer data={{ ...template, locale: "fr" }} />
+    </>
+  );
 }
