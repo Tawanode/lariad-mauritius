@@ -36,7 +36,7 @@ export async function generateMetadata({
   }
 
   return buildPageMetadata({
-    title: `Rooms & Apartments at ${property.name}`,
+    title: `Apartments & Rooms | ${property.name}, Tahiti`,
     description: `Compare published self-catering rooms and apartments at ${property.name}${
       property.city ? ` in ${property.city}` : ""
     }.`,

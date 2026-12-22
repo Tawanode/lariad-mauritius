@@ -33,12 +33,26 @@ export async function generateMetadata({
       noindex: true,
     });
   }
+  const categoryFr = translateText(detail.room.categoryLabel ?? "Appartement", "fr");
+  const compactCategory =
+    categoryFr.length > 26
+      ? categoryFr.replace(/^Appartement\s+(au\s+|à\s+l')?/i, "").trim()
+      : categoryFr;
+  const capitalizedCategory = compactCategory
+    ? compactCategory.charAt(0).toUpperCase() + compactCategory.slice(1)
+    : "Appartement";
+  const frTitleCandidate = `${detail.room.name} – ${capitalizedCategory}, Tahiti | ${detail.property.name}`;
+  const frTitle =
+    frTitleCandidate.length <= 60
+      ? frTitleCandidate
+      : `${detail.room.name} – ${capitalizedCategory} | ${detail.property.name}`;
+
   return buildPageMetadata({
     locale: "fr",
-    title: `${detail.room.name} – ${translateText(detail.room.categoryLabel ?? "Appartement", "fr")} | ${detail.property.name}`,
+    title: frTitle,
     description: translateText(
-      detail.room.fullDescription ??
-        detail.room.shortDescription ??
+      detail.room.shortDescription ??
+        detail.room.fullDescription ??
         `${detail.room.name} à ${detail.property.name}.`,
       "fr"
     ),

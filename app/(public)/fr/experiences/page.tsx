@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const cms = await getPublishedCmsPageBySlug("experiences", "fr");
   return buildPageMetadata({
     locale: "fr",
-    title: "Expériences à Tahiti | L'Escale Vanille",
+    title: "Expériences et visites à Tahiti | L'Escale Vanille",
     description:
       "Explorez Tahiti autour de Fa'a'ā : Pointe Vénus, Papeete, le marché de Papeete et les cascades de l'île depuis L'Escale Vanille.",
     canonicalPath: "/fr/experiences",

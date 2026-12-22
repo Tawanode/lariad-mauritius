@@ -30,7 +30,7 @@ export async function generateMetadata({
   }
   return buildPageMetadata({
     locale: "fr",
-    title: `Appartements à ${property.name} | L'Escale Vanille`,
+    title: `Appartements indépendants | ${property.name}, Tahiti`,
     description: `Découvrez Vanira Iti et Vanira Nui à ${property.name} à Fa'a'ā, Tahiti.`,
     canonicalPath: `/fr/properties/${property.slug}/rooms`,
     ogImage: property.heroImage?.url ?? undefined,

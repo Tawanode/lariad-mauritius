@@ -15,7 +15,7 @@ export const revalidate = 3600;
 export async function generateMetadata(): Promise<Metadata> {
   const cms = await getPublishedCmsPageBySlug("experiences");
   return buildPageMetadata({
-    title: cms?.seo?.title ?? "Things to Do in Tahiti & Nearby Attractions | L'Escale Vanille",
+    title: cms?.seo?.title ?? "Things to Do & Attractions in Tahiti | L'Escale Vanille",
     description:
       cms?.seo?.description ??
       "Explore Tahiti's beaches, local markets, natural attractions and Papeete highlights. Plan your island experience from L'Escale Vanille in Fa'a'ā.",

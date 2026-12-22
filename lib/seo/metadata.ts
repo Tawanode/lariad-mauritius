@@ -13,6 +13,39 @@ interface BuildPageMetadataInput {
 }
 
 /**
+ * Builds a concise SEO title without duplicating the brand name.
+ */
+export function formatSeoTitle(
+  primary: string,
+  brand = "L'Escale Vanille",
+  maxLength = 60
+): string {
+  const cleanPrimary = primary.trim();
+  const cleanBrand = brand.trim();
+  if (!cleanPrimary) return cleanBrand;
+  if (cleanPrimary.toLowerCase().includes(cleanBrand.toLowerCase())) {
+    return cleanPrimary.length <= maxLength ? cleanPrimary : cleanPrimary;
+  }
+  const combined = `${cleanPrimary} | ${cleanBrand}`;
+  return combined.length <= maxLength ? combined : cleanPrimary;
+}
+
+/**
+ * Ensures long fallback descriptions stay within ~160 chars at a word boundary.
+ */
+export function normalizeMetaDescription(
+  text: string,
+  maxLength = 160
+): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+  const sliced = normalized.slice(0, maxLength - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const base = lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${base.replace(/[,;:\s–—-]+$/, "")}.`;
+}
+
+/**
  * Environment-based bilingual metadata builder with canonical, hreflang
  * (`en`, `fr`, `x-default`), and localized OpenGraph locale annotations.
  */
@@ -21,6 +54,7 @@ export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
   const locale: PublicLocale = input.locale ?? "en";
   const alternates = buildAlternatePaths(input.canonicalPath);
   const resolvedCanonical = locale === "fr" ? alternates.fr : alternates.en;
+  const resolvedDescription = normalizeMetaDescription(input.description, 160);
 
   const ogImageUrl = input.ogImage
     ? new URL(input.ogImage, siteUrl).toString()
@@ -28,9 +62,9 @@ export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
 
   return {
     title: {
-      absolute: input.title,
+      absolute: input.title.trim(),
     },
-    description: input.description,
+    description: resolvedDescription,
     alternates: {
       canonical: resolvedCanonical,
       languages: {
@@ -43,8 +77,8 @@ export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
       ? { index: false, follow: false }
       : { index: true, follow: true },
     openGraph: {
-      title: input.title,
-      description: input.description,
+      title: input.title.trim(),
+      description: resolvedDescription,
       siteName: "L'Escale Vanille - 500m de l'aéroport",
       locale: locale === "fr" ? "fr_PF" : "en_US",
       alternateLocale: [locale === "fr" ? "en_US" : "fr_PF"],
@@ -54,7 +88,7 @@ export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
             images: [
               {
                 url: ogImageUrl,
-                alt: input.ogImageAlt ?? input.title,
+                alt: input.ogImageAlt ?? input.title.trim(),
               },
             ],
           }

@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const cms = await getPublishedCmsPageBySlug("gallery", "fr");
   return buildPageMetadata({
     locale: "fr",
-    title: "Galerie Photos | L'Escale Vanille, Tahiti",
+    title: "Galerie photos | L'Escale Vanille, Fa'a'ā, Tahiti",
     description:
       "Parcourez les photos de L'Escale Vanille à Fa'a'ā, Tahiti : Vanira Iti, Vanira Nui, le jardin tropical et les alentours.",
     canonicalPath: "/fr/gallery",

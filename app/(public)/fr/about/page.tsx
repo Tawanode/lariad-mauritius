@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const cms = await getPublishedCmsPageBySlug("about", "fr");
   return buildPageMetadata({
     locale: "fr",
-    title: "À propos | L'Escale Vanille, Tahiti",
+    title: "À propos de L'Escale Vanille à Fa'a'ā, Tahiti",
     description:
       "Rencontrez Francky et Tevahine, vos hôtes à L'Escale Vanille à Fa'a'ā, Tahiti, à seulement 500 mètres de l'aéroport international.",
     canonicalPath: "/fr/about",
