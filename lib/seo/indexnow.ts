@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { getPublicSiteOrigin } from "../public-url";
 import { buildAlternatePaths } from "../i18n/config";
 
@@ -342,31 +343,39 @@ export async function submitUrlsToIndexNow(
 }
 
 /**
- * Convenience helper for CMS server actions: expands affected EN/FR canonical
- * URLs and submits safely without ever throwing or blocking publication.
+ * Schedules a non-blocking IndexNow submission for affected EN/FR canonical
+ * URLs. Uses Cloudflare Workers `ctx.waitUntil(...)` when available so network
+ * retries complete reliably in the background without increasing CMS publish
+ * response times or ever failing/rolling back a successful CMS update.
  */
-export async function notifyIndexNowPaths(
+export function notifyIndexNowPaths(
   paths: string[],
   context: string
-): Promise<IndexNowSubmitResult> {
+): void {
+  const work = (async () => {
+    try {
+      const urls = expandBilingualCanonicalUrls(paths);
+      await submitUrlsToIndexNow(urls, { context });
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: "indexnow_notify_error",
+          context,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+  })();
+
   try {
-    const urls = expandBilingualCanonicalUrls(paths);
-    return await submitUrlsToIndexNow(urls, { context });
-  } catch (err) {
-    console.error(
-      JSON.stringify({
-        event: "indexnow_notify_error",
-        context,
-        error: err instanceof Error ? err.message : String(err),
-      })
-    );
-    return {
-      ok: false,
-      skipped: true,
-      reason: "unexpected_error",
-      submittedCount: 0,
-      rejectedCount: 0,
-      batches: [],
-    };
+    const cf = getCloudflareContext({ async: false });
+    if (cf?.ctx && typeof cf.ctx.waitUntil === "function") {
+      cf.ctx.waitUntil(work);
+      return;
+    }
+  } catch {
+    // Running outside Cloudflare Workers (e.g. local Next.js dev/build).
   }
+
+  void work;
 }
