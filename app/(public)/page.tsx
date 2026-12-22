@@ -56,7 +56,7 @@ export default async function Home() {
   const homeStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      buildWebSiteJsonLd(brand, "en"),
+      buildWebSiteJsonLd(brand),
       buildWebPageJsonLd({
         type: "WebPage",
         name: cms?.seo?.title ?? FALLBACK_TITLE,

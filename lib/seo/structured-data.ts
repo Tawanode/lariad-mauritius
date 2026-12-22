@@ -234,8 +234,7 @@ export function parseAvailableLanguages(
 }
 
 export function buildWebSiteJsonLd(
-  brand: Pick<PublicBrandSettings, "brandName" | "siteName">,
-  locale: PublicLocale
+  brand: Pick<PublicBrandSettings, "brandName" | "siteName">
 ) {
   const ids = getCanonicalEntityIds();
   return {
@@ -244,7 +243,7 @@ export function buildWebSiteJsonLd(
     url: toCanonicalAbsoluteUrl("/", "en"),
     name: brand.brandName || brand.siteName,
     alternateName: brand.siteName,
-    inLanguage: locale,
+    inLanguage: ["en", "fr"],
     publisher: { "@id": ids.businessId },
   };
 }
@@ -374,9 +373,6 @@ export function buildLodgingBusinessJsonLd(
     ...(times.checkinTime ? { checkinTime: times.checkinTime } : {}),
     ...(times.checkoutTime ? { checkoutTime: times.checkoutTime } : {}),
     ...(property?.googleMapsUrl ? { hasMap: property.googleMapsUrl } : {}),
-    ...(availableLanguages.length > 0
-      ? { availableLanguage: availableLanguages }
-      : {}),
     ...(property?.phone
       ? {
           contactPoint: {
@@ -431,7 +427,6 @@ export function buildApartmentJsonLd(
       : ids.businessId;
   const bedDetails = parseBedDetails(room.bedConfiguration);
   const translateAmenity = options.amenityTranslator ?? ((s: string) => s);
-  const times = parseCheckInOutTimes(property.checkInPolicy);
 
   return {
     "@type": "Apartment" as const,
@@ -474,8 +469,6 @@ export function buildApartmentJsonLd(
         }
       : {}),
     ...(bedDetails.length > 0 ? { bed: bedDetails } : {}),
-    ...(times.checkinTime ? { checkinTime: times.checkinTime } : {}),
-    ...(times.checkoutTime ? { checkoutTime: times.checkoutTime } : {}),
     ...(property.latitude !== null &&
     property.latitude !== undefined &&
     property.longitude !== null &&

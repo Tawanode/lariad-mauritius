@@ -58,7 +58,7 @@ export default async function FrenchHomePage() {
   const homeStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      buildWebSiteJsonLd(brand, "fr"),
+      buildWebSiteJsonLd(brand),
       buildWebPageJsonLd({
         type: "WebPage",
         name:
