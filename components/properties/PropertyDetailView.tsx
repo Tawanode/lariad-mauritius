@@ -12,6 +12,7 @@ import {
 import type { PublicPropertyDetail } from "@/types/domain";
 import AmenityIcon from "@/components/public/AmenityIcon";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
+import { BrandName, protectBrandNames } from "@/components/global/BrandText";
 import FaqAccordion from "@/components/public/FaqAccordion";
 import GalleryGrid from "@/components/gallery/GalleryGrid";
 
@@ -58,11 +59,11 @@ export default function PropertyDetailView({
               "FRENCH POLYNESIA"}
           </p>
           <h1 className="font-display text-[38px] sm:text-[52px] lg:text-[64px] text-[#F8F5EE] font-normal leading-[1.06] tracking-[-0.01em] mb-4">
-            {property.name}
+            <BrandName>{property.name}</BrandName>
           </h1>
           {property.shortDescription ? (
             <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#F8F5EE]/90 leading-[1.65] max-w-2xl mx-auto mb-7">
-              {property.shortDescription}
+              {protectBrandNames(property.shortDescription)}
             </p>
           ) : null}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
@@ -114,7 +115,7 @@ export default function PropertyDetailView({
             </li>
             <li>
               <span aria-current="page" className="font-medium text-[#263E32]">
-                {property.name}
+                <BrandName>{property.name}</BrandName>
               </span>
             </li>
           </ol>
@@ -129,10 +130,10 @@ export default function PropertyDetailView({
               WELCOME
             </p>
             <h2 className="font-display text-[32px] sm:text-[42px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-5">
-              About {property.name}
+              About <BrandName>{property.name}</BrandName>
             </h2>
             <p className="font-button text-[15px] sm:text-base lg:text-[17px] text-[#62685F] leading-[1.8]">
-              {property.fullDescription}
+              {protectBrandNames(property.fullDescription)}
             </p>
             {property.licenceNumber ? (
               <p className="font-button text-xs text-[#62685F] mt-5">
@@ -159,7 +160,7 @@ export default function PropertyDetailView({
                   id="property-rooms-heading"
                   className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12]"
                 >
-                  Rooms at {property.name}
+                  Rooms at <BrandName>{property.name}</BrandName>
                 </h2>
               </div>
               <Link
@@ -196,7 +197,8 @@ export default function PropertyDetailView({
                     <h3 className="font-display text-[26px] sm:text-[32px] text-[#232923] font-normal leading-[1.15]">
                       <Link
                         href={`/properties/${property.slug}/rooms/${room.slug}`}
-                        className="hover:text-[#263E32] transition-colors"
+                        translate="no"
+                        className="notranslate hover:text-[#263E32] transition-colors"
                       >
                         {room.name}
                       </Link>
@@ -461,7 +463,7 @@ export default function PropertyDetailView({
             DIRECT RESERVATIONS
           </p>
           <h2 className="font-display text-[32px] sm:text-[42px] lg:text-[48px] font-normal leading-[1.12]">
-            Plan Your Stay at {property.name}
+            Plan Your Stay at <BrandName>{property.name}</BrandName>
           </h2>
           <p className="font-button text-[15px] sm:text-base text-[#F8F5EE]/85 leading-[1.7]">
             Reach out directly for availability, arrival coordination, and stay enquiries.

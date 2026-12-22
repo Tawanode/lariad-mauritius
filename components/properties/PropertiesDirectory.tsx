@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, BedDouble, MapPin } from "lucide-react";
 import type { PublicPropertyCard } from "@/types/domain";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
+import { BrandName, protectBrandNames } from "@/components/global/BrandText";
 import AmenityIcon from "@/components/public/AmenityIcon";
 import { cn } from "@/lib/utils";
 
@@ -85,12 +86,12 @@ export default function PropertiesDirectory({
             </div>
 
             <h2 className="font-display text-[32px] sm:text-[40px] lg:text-[44px] text-[#232923] font-normal leading-[1.1]">
-              {property.name}
+              <BrandName>{property.name}</BrandName>
             </h2>
 
             {property.shortDescription ? (
               <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
-                {property.shortDescription}
+                {protectBrandNames(property.shortDescription)}
               </p>
             ) : null}
 
@@ -112,7 +113,8 @@ export default function PropertiesDirectory({
                       />
                       <Link
                         href={`/properties/${property.slug}/rooms/${room.slug}`}
-                        className="hover:text-[#263E32] underline-offset-4 hover:underline transition-colors"
+                        translate="no"
+                        className="notranslate hover:text-[#263E32] underline-offset-4 hover:underline transition-colors"
                       >
                         {room.name}
                       </Link>
@@ -248,7 +250,8 @@ export default function PropertiesDirectory({
                 <h2 className="font-display text-[28px] sm:text-[32px] text-[#232923] font-normal leading-[1.15]">
                   <Link
                     href={`/properties/${property.slug}`}
-                    className="hover:text-[#263E32] transition-colors"
+                    translate="no"
+                    className="notranslate hover:text-[#263E32] transition-colors"
                   >
                     {property.name}
                   </Link>
@@ -256,7 +259,7 @@ export default function PropertiesDirectory({
 
                 {property.shortDescription ? (
                   <p className="font-button text-[15px] text-[#62685F] leading-[1.68]">
-                    {property.shortDescription}
+                    {protectBrandNames(property.shortDescription)}
                   </p>
                 ) : null}
 

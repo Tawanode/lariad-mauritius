@@ -41,6 +41,14 @@ describe("Brand Name & Language Toggle Translation Protection", () => {
 
     const cms = read("components/cms/CmsPublicPageRenderer.tsx");
     assert.match(cms, /protectBrandNames\(/);
+
+    const dir = read("components/properties/PropertiesDirectory.tsx");
+    assert.match(dir, /BrandName/);
+    assert.match(dir, /protectBrandNames/);
+
+    const detail = read("components/properties/PropertyDetailView.tsx");
+    assert.match(detail, /BrandName/);
+    assert.match(detail, /protectBrandNames/);
   });
 
   it("does not disable translation globally on html or body", () => {
