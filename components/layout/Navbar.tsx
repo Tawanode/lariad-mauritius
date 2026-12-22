@@ -54,13 +54,14 @@ const DEFAULT_NAV_LINKS: NavbarLinkItem[] = [
 ];
 
 function getNavIcon(href: string): LucideIcon {
-  if (href === "/") return Home;
-  if (href.startsWith("/properties")) return Building2;
-  if (href.startsWith("/rooms")) return Bed;
-  if (href.startsWith("/experiences")) return Compass;
-  if (href.startsWith("/gallery")) return ImageIcon;
-  if (href.startsWith("/about")) return Info;
-  if (href.startsWith("/contact")) return Phone;
+  const baseHref = stripLocalePrefix(href);
+  if (baseHref === "/") return Home;
+  if (baseHref.startsWith("/properties")) return Building2;
+  if (baseHref.startsWith("/rooms")) return Bed;
+  if (baseHref.startsWith("/experiences")) return Compass;
+  if (baseHref.startsWith("/gallery")) return ImageIcon;
+  if (baseHref.startsWith("/about")) return Info;
+  if (baseHref.startsWith("/contact")) return Phone;
   return Compass;
 }
 
@@ -113,7 +114,7 @@ export default function Navbar({
 } = {}) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isHidden, setIsHidden] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [pendingNav, setPendingNav] = useState<{
     target: string;
     fromPathname: string;
@@ -135,16 +136,18 @@ export default function Navbar({
   const localizedHomeHref = localizeHref("/", locale);
   const localizedBookingHref = localizeHref(bookingHref, locale);
   const localizedBookingLabel =
-    locale === "fr"
-      ? dict.nav.bookYourStay
-      : bookingLabel;
+    locale === "fr" ? dict.nav.bookYourStay : bookingLabel;
+  const compactBookingLabel = locale === "fr" ? "Réserver" : "Book";
+  const menuLabel = locale === "fr" ? "Menu" : "Menu";
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
+  const menuLinksRef = useRef<Array<HTMLAnchorElement | null>>([]);
   const lastScrollYRef = useRef(0);
-  const mobileOpenRef = useRef(false);
+  const menuOpenRef = useRef(false);
 
   useEffect(() => {
-    mobileOpenRef.current = isMobileMenuOpen;
-  }, [isMobileMenuOpen]);
+    menuOpenRef.current = isMenuOpen;
+  }, [isMenuOpen]);
 
   // Scroll-driven header state (scrolled / hide-on-scroll) is driven by the
   // single Lenis animation frame so there is no redundant window scroll listener
@@ -162,7 +165,7 @@ export default function Navbar({
 
       setIsScrolled(isHome ? currentY > window.innerHeight * 0.75 : currentY > 24);
 
-      if (!pastHero || mobileOpenRef.current) {
+      if (!pastHero || menuOpenRef.current) {
         setIsHidden(false);
         lastScrollYRef.current = currentY;
       } else if (Math.abs(currentY - lastScrollYRef.current) > 6) {
@@ -199,51 +202,80 @@ export default function Navbar({
     };
   }, [isHome, lenis]);
 
-  // Prevent background scrolling while mobile menu is open
+  // Close dropdown on outside click
   useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isMobileMenuOpen]);
+    if (!isMenuOpen) return;
 
-  // Handle Escape key to close mobile menu and restore focus
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("touchstart", handlePointerDown, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("touchstart", handlePointerDown);
+    };
+  }, [isMenuOpen]);
+
+  // Handle Escape and arrow key navigation inside dropdown
   useEffect(() => {
-    if (!isMobileMenuOpen) return;
+    if (!isMenuOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setIsMobileMenuOpen(false);
+        e.preventDefault();
+        setIsMenuOpen(false);
         toggleButtonRef.current?.focus();
+        return;
+      }
+
+      const items = menuLinksRef.current.filter(
+        (el): el is HTMLAnchorElement => el !== null
+      );
+      if (items.length === 0) return;
+
+      const currentIndex = items.indexOf(
+        document.activeElement as HTMLAnchorElement
+      );
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : 0;
+        items[nextIndex]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const prevIndex = currentIndex > 0 ? currentIndex - 1 : items.length - 1;
+        items[prevIndex]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isMobileMenuOpen]);
-
-  // Close mobile menu on resize to desktop (>= 1024px)
-  useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024 && mobileOpenRef.current) {
-        setIsMobileMenuOpen(false);
-      }
-    };
-    window.addEventListener("resize", handleResize, { passive: true });
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, [isMenuOpen]);
 
   const pendingHref =
     pendingNav &&
-    pendingNav.fromPathname === pathname &&
-    pendingNav.target !== pathname
+      pendingNav.fromPathname === pathname &&
+      pendingNav.target !== pathname
       ? pendingNav.target
       : null;
   const isNavigating = pendingHref !== null;
-  const shouldHide = isHidden && !isMobileMenuOpen;
+  const shouldHide = isHidden && !isMenuOpen;
 
   const handleNavClick = (href: string) => {
-    setIsMobileMenuOpen(false);
+    setIsMenuOpen(false);
     if (
       href.startsWith("/") &&
       !href.startsWith("//") &&
@@ -285,7 +317,7 @@ export default function Navbar({
         className={cn(
           "pointer-events-none absolute inset-x-0 top-0 transition-opacity duration-500",
           isLight ? "h-24 sm:h-28" : "h-[88px] sm:h-[108px]",
-          isScrolled || isMobileMenuOpen ? "opacity-0" : "opacity-100"
+          isScrolled ? "opacity-0" : "opacity-100"
         )}
         style={{
           background: isLight
@@ -294,7 +326,7 @@ export default function Navbar({
         }}
       />
 
-      {/* Solid background layer when scrolled or mobile menu open */}
+      {/* Solid background layer when scrolled */}
       <div
         aria-hidden="true"
         className={cn(
@@ -302,17 +334,150 @@ export default function Navbar({
           isLight
             ? "bg-[#F8F5EE] border-b border-[#E6D4B7]/70"
             : "bg-[#14231C] border-b border-[#E6D4B7]/15",
-          isScrolled || isMobileMenuOpen ? "opacity-100" : "opacity-0"
+          isScrolled ? "opacity-100" : "opacity-0"
         )}
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-8 xl:px-10 flex items-center justify-between lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4 xl:gap-8 lg:items-center">
-        {/* Left: Brand / Logo */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 xl:px-10 grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
+        {/* Left: Refined Menu Trigger + Anchored Dropdown Panel */}
+        <div
+          ref={menuContainerRef}
+          className="relative justify-self-start flex items-center"
+        >
+          <button
+            ref={toggleButtonRef}
+            type="button"
+            onClick={() => setIsMenuOpen((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-2.5 py-1.5 pr-2 -ml-1 pl-1 rounded-[3px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 cursor-pointer whitespace-nowrap",
+              isLight
+                ? "text-[#263E32] hover:text-[#1C2F26] focus-visible:ring-[#263E32]/70"
+                : "text-[#F8F5EE] hover:text-[#E6D4B7] focus-visible:ring-[#E6D4B7]/70"
+            )}
+            aria-label={isMenuOpen ? dict.nav.closeMenu : dict.nav.openMenu}
+            aria-expanded={isMenuOpen}
+            aria-controls="site-navigation-dropdown"
+            aria-haspopup="true"
+          >
+            <span className="relative flex h-5 w-5 items-center justify-center shrink-0">
+              <Menu
+                className={cn(
+                  "h-5 w-5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                  isMenuOpen
+                    ? "opacity-0 rotate-45 scale-75"
+                    : "opacity-100 rotate-0 scale-100"
+                )}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+              <X
+                className={cn(
+                  "absolute h-5 w-5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+                  isMenuOpen
+                    ? "opacity-100 rotate-0 scale-100"
+                    : "opacity-0 -rotate-45 scale-75"
+                )}
+                strokeWidth={1.6}
+                aria-hidden="true"
+              />
+            </span>
+            <span className="hidden sm:inline font-button text-[11px] font-semibold uppercase tracking-[0.18em]">
+              {menuLabel}
+            </span>
+          </button>
+
+          {/* Boutique Forest-Green Dropdown Panel */}
+          <div
+            id="site-navigation-dropdown"
+            role="region"
+            aria-label={dict.nav.mainAria}
+            aria-hidden={!isMenuOpen}
+            className={cn(
+              "absolute left-0 top-full mt-3.5 w-[min(calc(100vw-2rem),310px)] sm:w-[320px] rounded-[6px] border border-[#E6D4B7]/20 bg-[#14231C] text-[#F8F5EE] shadow-[0_24px_60px_-15px_rgba(10,18,14,0.48)] origin-top-left transition-[opacity,transform,visibility] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
+              isMenuOpen
+                ? "opacity-100 translate-y-0 scale-100 visible pointer-events-auto"
+                : "opacity-0 -translate-y-2 scale-[0.98] invisible pointer-events-none"
+            )}
+          >
+            <div className="p-3 sm:p-4 flex flex-col gap-3">
+              <nav
+                aria-label={dict.nav.mainAria}
+                className="flex flex-col gap-1"
+              >
+                {resolvedLinks.map((link, index) => {
+                  const isActive = pendingHref
+                    ? isLinkActive(pendingHref, link.href)
+                    : isLinkActive(pathname, link.href);
+                  const Icon = getNavIcon(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      ref={(el) => {
+                        menuLinksRef.current[index] = el;
+                      }}
+                      href={link.href}
+                      tabIndex={isMenuOpen ? 0 : -1}
+                      onClick={() => handleNavClick(link.href)}
+                      className={cn(
+                        "group relative flex items-center gap-3.5 py-2.5 px-3.5 rounded-[4px] font-button text-[13px] font-medium tracking-[0.04em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7]/70",
+                        isActive
+                          ? "bg-[#E6D4B7]/12 text-[#E6D4B7]"
+                          : "text-[#F8F5EE]/95 hover:bg-[#F8F5EE]/8 hover:text-[#E6D4B7]"
+                      )}
+                      aria-current={isActive ? "page" : undefined}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-[#E6D4B7] transition-opacity duration-200",
+                          isActive
+                            ? "opacity-100"
+                            : "opacity-0 group-hover:opacity-50"
+                        )}
+                      />
+                      <Icon
+                        className={cn(
+                          "w-4 h-4 shrink-0 transition-colors duration-200",
+                          isActive
+                            ? "text-[#E6D4B7]"
+                            : "text-[#E6D4B7]/75 group-hover:text-[#E6D4B7]"
+                        )}
+                        strokeWidth={1.6}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{link.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+
+              {/* Mobile-only language toggle inside dropdown to avoid header crowding */}
+              <div className="md:hidden pt-3 border-t border-[#E6D4B7]/15 flex items-center justify-between px-2">
+                <span className="font-button text-[11px] font-medium uppercase tracking-[0.14em] text-[#E6D4B7]/80">
+                  {locale === "fr" ? "Langue" : "Language"}
+                </span>
+                <Suspense fallback={null}>
+                  <LanguageSwitcher
+                    isLight={false}
+                    compact
+                    onSelect={() => setIsMenuOpen(false)}
+                  />
+                </Suspense>
+              </div>
+
+              <div className="pt-2.5 border-t border-[#E6D4B7]/15 px-2 pb-0.5 font-button text-[11px] leading-relaxed text-[#E6D4B7]/70">
+                {propertyAddress}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Center: Palm Tree Logo & Brand Name (truly centered via 1fr / auto / 1fr grid) */}
         <Link
           href={localizedHomeHref}
           onClick={() => handleNavClick(localizedHomeHref)}
           className={cn(
-            "justify-self-start flex items-center gap-2.5 group transition-transform shrink-0 focus-visible:outline-none focus-visible:ring-2 rounded",
+            "justify-self-center flex items-center gap-2 sm:gap-2.5 group shrink-0 focus-visible:outline-none focus-visible:ring-2 rounded",
             isLight
               ? "focus-visible:ring-[#263E32]/70"
               : "focus-visible:ring-[#E6D4B7]/70"
@@ -328,7 +493,7 @@ export default function Navbar({
           />
           <span
             className={cn(
-              "font-display text-xl sm:text-2xl font-medium tracking-[0.03em] whitespace-nowrap transition-colors duration-300",
+              "font-display text-[19px] sm:text-2xl font-medium tracking-[0.03em] whitespace-nowrap transition-colors duration-300",
               isLight ? "text-[#263E32]" : "text-[#F8F5EE]"
             )}
           >
@@ -336,196 +501,28 @@ export default function Navbar({
           </span>
         </Link>
 
-        {/* Center: Desktop Navigation Links */}
-        <nav
-          aria-label={dict.nav.mainAria}
-          className="hidden lg:flex items-center justify-self-center gap-4 xl:gap-6"
-        >
-          {resolvedLinks.map((link) => {
-            const isActive = pendingHref
-              ? isLinkActive(pendingHref, link.href)
-              : isLinkActive(pathname, link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => handleNavClick(link.href)}
-                className={cn(
-                  "group relative py-1 font-button text-[13px] font-medium tracking-[0.03em] xl:tracking-[0.04em] whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 rounded",
-                  isLight
-                    ? "text-[#263E32] focus-visible:ring-[#263E32]/70"
-                    : "text-[#F8F5EE] focus-visible:ring-[#E6D4B7]/70"
-                )}
-                aria-current={isActive ? "page" : undefined}
-              >
-                {link.label}
-                <span
-                  className={cn(
-                    "absolute bottom-0 left-0 right-0 origin-left transition-transform duration-300 ease-out",
-                    isActive
-                      ? "h-[1.5px] scale-x-100"
-                      : "h-[1px] scale-x-0 group-hover:scale-x-100",
-                    isLight
-                      ? isActive
-                        ? "bg-[#263E32]"
-                        : "bg-[#263E32]/75"
-                      : isActive
-                        ? "bg-[#E6D4B7]"
-                        : "bg-[#E6D4B7]/85"
-                  )}
-                  aria-hidden="true"
-                />
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right: Language Switcher + Desktop CTA Button */}
-        <div className="hidden lg:flex items-center justify-self-end gap-3 shrink-0">
-          <Suspense fallback={null}>
-            <LanguageSwitcher isLight={isLight} />
-          </Suspense>
+        {/* Right: EN/FR Toggle (md+) & Book Your Stay Button */}
+        <div className="justify-self-end flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="hidden md:flex items-center">
+            <Suspense fallback={null}>
+              <LanguageSwitcher isLight={isLight} />
+            </Suspense>
+          </div>
           <Link
             href={localizedBookingHref}
             onClick={() => handleNavClick(localizedBookingHref)}
             className={cn(
-              "inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-[3px] px-4 py-2 text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2",
+              "inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-[3px] px-3 sm:px-4 py-2 text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2",
               isLight
                 ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"
                 : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
             )}
           >
-            {localizedBookingLabel}
+            <span className="sm:hidden">{compactBookingLabel}</span>
+            <span className="hidden sm:inline">{localizedBookingLabel}</span>
           </Link>
         </div>
-
-        {/* Mobile / Tablet Hamburger / Close Button */}
-        <button
-          ref={toggleButtonRef}
-          type="button"
-          onClick={() => setIsMobileMenuOpen((v) => !v)}
-          className={cn(
-            "lg:hidden p-2 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 cursor-pointer",
-            isLight
-              ? "text-[#263E32] hover:text-[#1C2F26] focus-visible:ring-[#263E32]/70"
-              : "text-[#F8F5EE] hover:text-[#E6D4B7] focus-visible:ring-[#E6D4B7]/70"
-          )}
-          aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={isMobileMenuOpen}
-          aria-controls="mobile-navigation-menu"
-        >
-          {isMobileMenuOpen ? (
-            <X className="w-6 h-6" aria-hidden="true" />
-          ) : (
-            <Menu className="w-6 h-6" aria-hidden="true" />
-          )}
-        </button>
       </div>
-
-      {/* Mobile / Tablet Menu Dropdown */}
-      {isMobileMenuOpen && (
-        <div
-          id="mobile-navigation-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-          className={cn(
-            "relative z-10 lg:hidden border-t overflow-hidden transition-opacity duration-200",
-            isLight
-              ? "bg-[#F8F5EE] border-[#E6D4B7]/70"
-              : "bg-[#14231C] border-[#E6D4B7]/15"
-          )}
-        >
-          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-5 flex flex-col gap-4">
-            <nav aria-label="Mobile Navigation Links" className="flex flex-col gap-1.5">
-              {resolvedLinks.map((link) => {
-                const isActive = pendingHref
-                  ? isLinkActive(pendingHref, link.href)
-                  : isLinkActive(pathname, link.href);
-                const Icon = getNavIcon(link.href);
-                return (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => handleNavClick(link.href)}
-                    className={cn(
-                      "flex items-center gap-3.5 py-2.5 px-3 rounded-lg font-button text-sm font-medium tracking-[0.03em] transition-colors",
-                      isLight
-                        ? isActive
-                          ? "bg-[#263E32]/10 text-[#263E32]"
-                          : "text-[#263E32] hover:bg-[#263E32]/6"
-                        : isActive
-                          ? "bg-[#E6D4B7]/12 text-[#E6D4B7]"
-                          : "text-[#F8F5EE] hover:bg-[#F8F5EE]/8 hover:text-[#E6D4B7]"
-                    )}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    <Icon
-                      className={cn(
-                        "w-4 h-4",
-                        isLight
-                          ? isActive
-                            ? "text-[#263E32]"
-                            : "text-[#263E32]/80"
-                          : isActive
-                            ? "text-[#E6D4B7]"
-                            : "text-[#E6D4B7]/80"
-                      )}
-                      aria-hidden="true"
-                    />
-                    <span>{link.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-
-            <div
-              className={cn(
-                "pt-3 border-t flex flex-col gap-3",
-                isLight ? "border-[#E6D4B7]/70" : "border-[#E6D4B7]/15"
-              )}
-            >
-              <div className="flex items-center justify-between px-1">
-                <span
-                  className={cn(
-                    "font-button text-xs font-medium uppercase tracking-[0.1em]",
-                    isLight ? "text-[#62685F]" : "text-[#E6D4B7]/80"
-                  )}
-                >
-                  {locale === "fr" ? "Langue" : "Language"}
-                </span>
-                <Suspense fallback={null}>
-                  <LanguageSwitcher
-                    isLight={isLight}
-                    compact
-                    onSelect={() => setIsMobileMenuOpen(false)}
-                  />
-                </Suspense>
-              </div>
-              <Link
-                href={localizedBookingHref}
-                onClick={() => handleNavClick(localizedBookingHref)}
-                className={cn(
-                  "w-full inline-flex items-center justify-center rounded-[3px] py-3 font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
-                  isLight
-                    ? "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"
-                    : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
-                )}
-              >
-                {localizedBookingLabel}
-              </Link>
-              <div
-                className={cn(
-                  "text-center font-button text-xs pt-0.5",
-                  isLight ? "text-[#62685F]" : "text-[#E6D4B7]/75"
-                )}
-              >
-                {propertyAddress}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 }
