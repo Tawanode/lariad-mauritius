@@ -6,5 +6,5 @@ import doShardedTagCache from "@opennextjs/cloudflare/overrides/tag-cache/do-sha
 export default defineCloudflareConfig({
   incrementalCache: r2IncrementalCache,
   queue: doQueue,
-  tagCache: doShardedTagCache({ baseShardSize: 1, regionalCache: false }),
+  tagCache: doShardedTagCache({ baseShardSize: 1, regionalCache: true }),
 });

@@ -9,6 +9,7 @@ import {
   getPublishedNavigation,
 } from "@/lib/repositories";
 import { RootTransition } from "@/components/global/RootTransition";
+import { LocaleHtmlLangSync } from "@/components/global/LocaleHtmlLangSync";
 
 export const revalidate = 3600;
 
@@ -92,6 +93,7 @@ export default async function PublicLayout({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(lodgingJsonLd) }}
       />
       <LenisProvider>
+        <LocaleHtmlLangSync />
         <Navbar
           navLinks={navigation.header}
           propertyAddress={fullAddress}

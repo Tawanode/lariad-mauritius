@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/env";
-import { getRequestLocale } from "@/lib/i18n/server";
 
 const fontDisplay = Cormorant_Garamond({
   subsets: ["latin"],
@@ -63,15 +62,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = await getRequestLocale();
   return (
     <html
-      lang={locale}
+      lang="en"
       className={`${fontDisplay.variable} ${fontButton.variable}`}
       suppressHydrationWarning
     >

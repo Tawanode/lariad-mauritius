@@ -23,19 +23,56 @@ interface WorkerEnv {
   SMOOBU_API_SECRET?: string;
 }
 
+interface HtmlRewriterLike {
+  on(
+    selector: string,
+    handlers: {
+      element(element: { setAttribute(name: string, value: string): void }): void;
+    }
+  ): HtmlRewriterLike;
+  transform(response: Response): Response;
+}
+
+const HtmlRewriterCtor = (
+  globalThis as unknown as { HTMLRewriter?: new () => HtmlRewriterLike }
+).HTMLRewriter;
+
 const worker = {
   async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContextLike) {
     const response = await openNextWorker.fetch(request, env, ctx);
     const contentType = response.headers.get("content-type") ?? "";
+    const isHtml = /^text\/html\b/i.test(contentType);
+    const isFlight = /^text\/x-component\b/i.test(contentType);
+
+    let out = response;
+
     // OpenNext owns the invalidatable route cache. A second HTTP cache could
     // retain old HTML or Flight payloads after a CMS publication is withdrawn.
-    if (/^(text\/html|text\/x-component)\b/i.test(contentType) &&
-        response.headers.get("cache-control")?.includes("s-maxage")) {
-      const fresh = new Response(response.body, response);
+    if (
+      (isHtml || isFlight) &&
+      out.headers.get("cache-control")?.includes("s-maxage")
+    ) {
+      const fresh = new Response(out.body, out);
       fresh.headers.set("Cache-Control", "private, no-store");
-      return fresh;
+      out = fresh;
     }
-    return response;
+
+    // Set `<html lang="fr">` at the edge for `/fr` and `/fr/*` HTML responses
+    // so `app/layout.tsx` never has to call `headers()` (preserving ISR).
+    if (isHtml && HtmlRewriterCtor) {
+      const url = new URL(request.url);
+      if (url.pathname === "/fr" || url.pathname.startsWith("/fr/")) {
+        out = new HtmlRewriterCtor()
+          .on("html", {
+            element(el) {
+              el.setAttribute("lang", "fr");
+            },
+          })
+          .transform(out);
+      }
+    }
+
+    return out;
   },
 
   /**
