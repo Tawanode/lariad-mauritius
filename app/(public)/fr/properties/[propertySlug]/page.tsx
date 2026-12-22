@@ -6,9 +6,10 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildLodgingBusinessJsonLd,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
+import { translateText } from "@/lib/i18n/translations";
 import PropertyDetailView from "@/components/properties/PropertyDetailView";
 
 export const revalidate = 3600;
@@ -49,9 +50,25 @@ export default async function FrenchPropertyDetailPage({
   const property = await getPublishedPropertyBySlug(propertySlug);
   if (!property) notFound();
 
+  const frDescription = translateText(
+    property.shortDescription ??
+      property.fullDescription ??
+      `Découvrez ${property.name} à Fa'a'ā, Tahiti.`,
+    "fr"
+  );
+
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: `${property.name} | Tahiti, Polynésie française`,
+        description: frDescription,
+        path: `/properties/${property.slug}`,
+        locale: "fr",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd(
         [
           { name: "Accueil", path: "/" },
@@ -60,16 +77,14 @@ export default async function FrenchPropertyDetailPage({
         ],
         "fr"
       ),
-      {
-        "@type": "LodgingBusiness",
-        name: property.legalName ?? property.name,
-        url: toCanonicalAbsoluteUrl(`/properties/${property.slug}`, "fr"),
-        description: property.shortDescription ?? property.fullDescription,
-        ...(property.phone ? { telephone: property.phone } : {}),
-        ...(property.heroImage
-          ? { image: toAbsoluteAssetUrl(property.heroImage.url) }
-          : {}),
-      },
+      buildLodgingBusinessJsonLd(property, {
+        locale: "fr",
+        description: frDescription,
+        isPrimary: property.slug === "lescale-vanille",
+        includeRooms: true,
+        propertyPath: `/properties/${property.slug}`,
+        roomAmenitiesTranslator: (name) => translateText(name, "fr"),
+      }),
     ],
   };
 

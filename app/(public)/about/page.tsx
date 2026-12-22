@@ -6,7 +6,8 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
-  toCanonicalAbsoluteUrl,
+  buildLodgingBusinessJsonLd,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
@@ -36,22 +37,24 @@ export default async function AboutPage() {
   const aboutStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "AboutPage",
+        name: "About L'Escale Vanille | Accommodation in Tahiti",
+        description:
+          "Discover L'Escale Vanille, our peaceful self-catering apartments, comfortable facilities and convenient location in Fa'a'ā, Tahiti, French Polynesia.",
+        path: "/about",
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "About", path: "/about" },
       ]),
-      {
-        "@type": "AboutPage",
-        name: "About L'Escale Vanille | Accommodation in Tahiti",
-        description:
-          "Discover L'Escale Vanille, our peaceful self-catering apartments, comfortable facilities and convenient location in Fa'a'ā, Tahiti, French Polynesia.",
-        url: toCanonicalAbsoluteUrl("/about"),
-        about: {
-          "@type": "LodgingBusiness",
-          name: primaryProperty?.legalName ?? "L'Escale Vanille - 500m de l'aéroport",
-          url: toCanonicalAbsoluteUrl("/"),
-        },
-      },
+      buildLodgingBusinessJsonLd(primaryProperty, {
+        locale: "en",
+        isPrimary: true,
+      }),
     ],
   };
 

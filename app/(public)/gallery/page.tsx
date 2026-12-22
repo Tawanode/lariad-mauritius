@@ -6,8 +6,8 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
+  buildWebPageJsonLd,
   toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
 } from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
@@ -41,19 +41,22 @@ export default async function GalleryPage() {
         { name: "Home", path: "/" },
         { name: "Gallery", path: "/gallery" },
       ]),
-      {
-        "@type": "ImageGallery",
+      buildWebPageJsonLd({
+        type: "ImageGallery",
         name: "L'Escale Vanille Photo Gallery",
         description:
           "Curated photographs of L'Escale Vanille self-catering apartments, private facilities, tropical gardens, and nearby Tahiti attractions in Fa'a'ā, French Polynesia.",
-        url: toCanonicalAbsoluteUrl("/gallery"),
+        path: "/gallery",
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
         associatedMedia: items.map((item) => ({
           "@type": "ImageObject",
           contentUrl: toAbsoluteAssetUrl(item.src),
           name: item.caption,
           description: item.alt,
         })),
-      },
+      }),
     ],
   };
 

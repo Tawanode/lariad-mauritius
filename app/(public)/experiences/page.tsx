@@ -6,8 +6,8 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
+  buildWebPageJsonLd,
   toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
 } from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
@@ -38,13 +38,16 @@ export default async function ExperiencesPage() {
   const experiencesStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "WebPage",
+      buildWebPageJsonLd({
+        type: "WebPage",
         name: "Things to Do in Tahiti & Nearby Attractions",
         description:
           "Explore Tahiti's beaches, local markets, natural attractions and Papeete highlights from L'Escale Vanille in Fa'a'ā.",
-        url: toCanonicalAbsoluteUrl("/experiences"),
-      },
+        path: "/experiences",
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "Island Experiences", path: "/experiences" },

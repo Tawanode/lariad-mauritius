@@ -5,10 +5,11 @@ import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildApartmentJsonLd,
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
+import { translateText } from "@/lib/i18n/translations";
 
 export const revalidate = 3600;
 
@@ -49,6 +50,15 @@ export default async function FrenchPropertyRoomsPage({
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: `Appartements indépendants | ${property.name}, Tahiti`,
+        description: `Découvrez Vanira Iti et Vanira Nui à ${property.name} à Fa'a'ā, Tahiti.`,
+        path: `/properties/${property.slug}/rooms`,
+        locale: "fr",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd(
         [
           { name: "Accueil", path: "/" },
@@ -66,22 +76,12 @@ export default async function FrenchPropertyRoomsPage({
               itemListElement: property.rooms.map((room, idx) => ({
                 "@type": "ListItem",
                 position: idx + 1,
-                item: {
-                  "@type": "Apartment",
-                  name: room.name,
-                  url: toCanonicalAbsoluteUrl(
-                    `/properties/${property.slug}/rooms/${room.slug}`,
-                    "fr"
-                  ),
-                  ...(room.heroImage
-                    ? { image: toAbsoluteAssetUrl(room.heroImage.url) }
-                    : {}),
-                  occupancy: {
-                    "@type": "QuantitativeValue",
-                    maxValue: room.maxGuests,
-                    unitText: "guests",
-                  },
-                },
+                item: buildApartmentJsonLd(room, property, {
+                  locale: "fr",
+                  description: translateText(room.shortDescription ?? "", "fr") || undefined,
+                  isPrimaryProperty: property.slug === "lescale-vanille",
+                  amenityTranslator: (name) => translateText(name, "fr"),
+                }),
               })),
             },
           ]

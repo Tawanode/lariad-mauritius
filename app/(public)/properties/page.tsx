@@ -5,7 +5,11 @@ import { getPublishedProperties } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
-import { buildStandaloneBreadcrumbJsonLd } from "@/lib/seo/structured-data";
+import {
+  buildBreadcrumbListJsonLd,
+  buildLodgingBusinessJsonLd,
+  buildWebPageJsonLd,
+} from "@/lib/seo/structured-data";
 import PropertiesDirectory from "@/components/properties/PropertiesDirectory";
 
 export const revalidate = 3600;
@@ -25,32 +29,71 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PropertiesPage() {
-  const cms = await getPublishedCmsPageBySlug("properties");
-
-  const breadcrumbJsonLd = buildStandaloneBreadcrumbJsonLd([
-    { name: "Home", path: "/" },
-    { name: "Our Properties", path: "/properties" },
+  const [cms, { properties, error }] = await Promise.all([
+    getPublishedCmsPageBySlug("properties"),
+    getPublishedProperties(),
   ]);
+
+  const propertiesStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: cms?.seo?.title ?? "Our Properties in French Polynesia | L'Escale Vanille",
+        description:
+          cms?.seo?.description ??
+          "Browse published self-catering properties and island stays managed by L'Escale Vanille in French Polynesia.",
+        path: "/properties",
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Our Properties", path: "/properties" },
+      ]),
+      ...(properties.length > 0
+        ? [
+            {
+              "@type": "ItemList",
+              name: "Properties by L'Escale Vanille",
+              itemListElement: properties.map((prop, idx) => ({
+                "@type": "ListItem",
+                position: idx + 1,
+                item: buildLodgingBusinessJsonLd(prop, {
+                  locale: "en",
+                  isPrimary: prop.slug === "lescale-vanille",
+                  includeRooms: true,
+                  propertyPath: `/properties/${prop.slug}`,
+                }),
+              })),
+            },
+          ]
+        : []),
+    ],
+  };
 
   if (cms && cms.sections.length > 0) {
     return (
       <>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(propertiesStructuredData),
+          }}
         />
         <CmsPublicPageRenderer data={cms} />
       </>
     );
   }
 
-  const { properties, error } = await getPublishedProperties();
-
   return (
     <div className="min-h-screen bg-[#F8F5EE] overflow-x-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(propertiesStructuredData),
+        }}
       />
       <section className="pt-24 sm:pt-28 pb-10 md:pb-12">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">

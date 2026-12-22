@@ -6,7 +6,8 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
-  toCanonicalAbsoluteUrl,
+  buildLodgingBusinessJsonLd,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 import {
   buildRoomOptionsForProperty,
@@ -52,50 +53,25 @@ export default async function ContactPage() {
   const contactStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "ContactPage",
+        name: "Contact & Reservations | L'Escale Vanille, Tahiti",
+        description:
+          "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
+        path: "/contact",
+        locale: "en",
+        includeBreadcrumbRef: true,
+        mainEntityBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "Contact & Reservations", path: "/contact" },
       ]),
-      {
-        "@type": "ContactPage",
-        name: "Contact & Reservations | L'Escale Vanille, Tahiti",
-        description:
-          "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
-        url: toCanonicalAbsoluteUrl("/contact"),
-        mainEntity: {
-          "@type": "LodgingBusiness",
-          name: primary?.legalName ?? "L'Escale Vanille - 500m de l'aéroport",
-          url: toCanonicalAbsoluteUrl("/"),
-          telephone: primary?.phone ?? "+68989735576",
-          address: {
-            "@type": "PostalAddress",
-            streetAddress: primary?.addressLine ?? "2 Aroa Aline",
-            addressLocality: primary?.city ?? "Faa'a",
-            addressRegion: primary?.region ?? "Tahiti",
-            postalCode: primary?.postalCode ?? "98702",
-            addressCountry: primary?.countryCode ?? "PF",
-          },
-          ...(primary?.latitude !== null &&
-          primary?.longitude !== null &&
-          primary?.latitude !== undefined &&
-          primary?.longitude !== undefined
-            ? {
-                geo: {
-                  "@type": "GeoCoordinates",
-                  latitude: primary.latitude,
-                  longitude: primary.longitude,
-                },
-              }
-            : {}),
-          contactPoint: {
-            "@type": "ContactPoint",
-            contactType: "reservations",
-            telephone: primary?.phone ?? "+68989735576",
-            availableLanguage: ["English", "French"],
-          },
-          ...(primary?.googleMapsUrl ? { hasMap: primary.googleMapsUrl } : {}),
-        },
-      },
+      buildLodgingBusinessJsonLd(primary, {
+        locale: "en",
+        isPrimary: true,
+        includeRooms: true,
+      }),
     ],
   };
 

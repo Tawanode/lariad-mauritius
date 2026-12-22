@@ -8,9 +8,9 @@ import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildApartmentJsonLd,
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import AmenityIcon from "@/components/public/AmenityIcon";
@@ -63,6 +63,17 @@ export default async function PropertyRoomsPage({
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: `Apartments & Rooms | ${property.name}, Tahiti`,
+        description: `Compare published self-catering rooms and apartments at ${property.name}${
+          property.city ? ` in ${property.city}` : ""
+        }.`,
+        path: `/properties/${property.slug}/rooms`,
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "Our Properties", path: "/properties" },
@@ -77,22 +88,10 @@ export default async function PropertyRoomsPage({
               itemListElement: property.rooms.map((room, idx) => ({
                 "@type": "ListItem",
                 position: idx + 1,
-                item: {
-                  "@type": "Apartment",
-                  name: room.name,
-                  description: room.shortDescription ?? undefined,
-                  url: toCanonicalAbsoluteUrl(
-                    `/properties/${property.slug}/rooms/${room.slug}`
-                  ),
-                  ...(room.heroImage
-                    ? { image: toAbsoluteAssetUrl(room.heroImage.url) }
-                    : {}),
-                  occupancy: {
-                    "@type": "QuantitativeValue",
-                    maxValue: room.maxGuests,
-                    unitText: "guests",
-                  },
-                },
+                item: buildApartmentJsonLd(room, property, {
+                  locale: "en",
+                  isPrimaryProperty: property.slug === "lescale-vanille",
+                }),
               })),
             },
           ]

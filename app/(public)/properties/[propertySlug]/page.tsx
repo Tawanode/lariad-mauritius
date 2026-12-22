@@ -9,8 +9,8 @@ import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildLodgingBusinessJsonLd,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 import PropertyDetailView from "@/components/properties/PropertyDetailView";
 
@@ -67,47 +67,29 @@ export default async function PropertyDetailPage({
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: property.seo?.title ?? `${property.name} | L'Escale Vanille`,
+        description:
+          property.seo?.description ??
+          property.shortDescription ??
+          `Discover ${property.name} in French Polynesia.`,
+        path: `/properties/${property.slug}`,
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "Our Properties", path: "/properties" },
         { name: property.name, path: `/properties/${property.slug}` },
       ]),
-      {
-        "@type": "LodgingBusiness",
-        name: property.legalName ?? property.name,
-        url: toCanonicalAbsoluteUrl(`/properties/${property.slug}`),
-        description: property.shortDescription ?? property.fullDescription,
-        ...(property.phone ? { telephone: property.phone } : {}),
-        ...(property.heroImage
-          ? { image: toAbsoluteAssetUrl(property.heroImage.url) }
-          : {}),
-        address: {
-          "@type": "PostalAddress",
-          streetAddress: property.addressLine ?? undefined,
-          addressLocality: property.city ?? undefined,
-          addressRegion: property.region ?? undefined,
-          postalCode: property.postalCode ?? undefined,
-          addressCountry: property.countryCode,
-        },
-        ...(property.latitude !== null && property.longitude !== null
-          ? {
-              geo: {
-                "@type": "GeoCoordinates",
-                latitude: property.latitude,
-                longitude: property.longitude,
-              },
-            }
-          : {}),
-        ...(property.amenities.length > 0
-          ? {
-              amenityFeature: property.amenities.map((a) => ({
-                "@type": "LocationFeatureSpecification",
-                name: a.name,
-                value: true,
-              })),
-            }
-          : {}),
-      },
+      buildLodgingBusinessJsonLd(property, {
+        locale: "en",
+        isPrimary: property.slug === "lescale-vanille",
+        includeRooms: true,
+        propertyPath: `/properties/${property.slug}`,
+      }),
     ],
   };
 

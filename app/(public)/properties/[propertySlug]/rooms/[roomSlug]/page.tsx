@@ -12,9 +12,9 @@ import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildApartmentJsonLd,
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
@@ -78,9 +78,30 @@ export default async function RoomDetailPage({
     .filter(Boolean)
     .join(", ");
 
+  const fullProperty = await getPublishedPropertyBySlug(propertySlug);
+  const propForApartment = {
+    slug: property.slug,
+    name: property.name,
+    latitude: fullProperty?.latitude ?? property.latitude,
+    longitude: fullProperty?.longitude ?? property.longitude,
+    checkInPolicy: fullProperty?.checkInPolicy ?? property.checkInPolicy,
+  };
+
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: detail.seo?.title ?? `${room.name} | ${property.name}`,
+        description:
+          detail.seo?.description ??
+          room.shortDescription ??
+          `${room.name} at ${property.name}.`,
+        path: `/properties/${property.slug}/rooms/${room.slug}`,
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "Our Properties", path: "/properties" },
@@ -91,35 +112,13 @@ export default async function RoomDetailPage({
           path: `/properties/${property.slug}/rooms/${room.slug}`,
         },
       ]),
-      {
-        "@type": "Apartment",
-        name: room.name,
-        url: toCanonicalAbsoluteUrl(
-          `/properties/${property.slug}/rooms/${room.slug}`
-        ),
-        description: room.fullDescription ?? room.shortDescription ?? undefined,
-        ...(room.heroImage
-          ? { image: toAbsoluteAssetUrl(room.heroImage.url) }
-          : {}),
-        occupancy: {
-          "@type": "QuantitativeValue",
-          maxValue: room.maxGuests,
-          unitText: "guests",
-        },
-        ...(room.amenities.length > 0
-          ? {
-              amenityFeature: room.amenities.map((a) => ({
-                "@type": "LocationFeatureSpecification",
-                name: a.name,
-                value: true,
-              })),
-            }
-          : {}),
-      },
+      buildApartmentJsonLd(room, propForApartment, {
+        locale: "en",
+        isPrimaryProperty: property.slug === "lescale-vanille",
+      }),
     ],
   };
 
-  const fullProperty = await getPublishedPropertyBySlug(propertySlug);
   const template = await getPublishedCmsTemplateForEntity({
     templateType: "room_detail_template",
     property: fullProperty,

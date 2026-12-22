@@ -5,9 +5,9 @@ import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildApartmentJsonLd,
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
@@ -38,37 +38,37 @@ export default async function RoomsPage() {
   const roomsStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: cms?.seo?.title ?? "Self-Catering Apartments in Tahiti | L'Escale Vanille",
+        description:
+          cms?.seo?.description ??
+          "Discover Vanira Iti (Ground Floor) and Vanira Nui (Upstairs) at L'Escale Vanille in Fa'a'ā, Tahiti — each sleeping up to 4 guests, just 500 metres from Tahiti Airport.",
+        path: "/rooms",
+        locale: "en",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd([
         { name: "Home", path: "/" },
         { name: "Rooms & Accommodation", path: "/rooms" },
       ]),
-      {
-        "@type": "ItemList",
-        name: `Self-Catering Apartments at ${primaryProperty?.name ?? "L'Escale Vanille"}`,
-        itemListElement: dbRooms.map((room, index) => ({
-          "@type": "ListItem",
-          position: index + 1,
-          item: {
-            "@type": "Apartment",
-            name: room.name,
-            description: room.shortDescription ?? undefined,
-            ...(room.heroImage ? { image: toAbsoluteAssetUrl(room.heroImage.url) } : {}),
-            url: toCanonicalAbsoluteUrl(
-              `/properties/${primaryProperty?.slug ?? "lescale-vanille"}/rooms/${room.slug}`
-            ),
-            occupancy: {
-              "@type": "QuantitativeValue",
-              maxValue: room.maxGuests,
-              unitText: "guests",
+      ...(primaryProperty && dbRooms.length > 0
+        ? [
+            {
+              "@type": "ItemList",
+              name: `Self-Catering Apartments at ${primaryProperty.name}`,
+              itemListElement: dbRooms.map((room, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                item: buildApartmentJsonLd(room, primaryProperty, {
+                  locale: "en",
+                  isPrimaryProperty: primaryProperty.slug === "lescale-vanille",
+                }),
+              })),
             },
-            amenityFeature: room.amenities.map((amenity) => ({
-              "@type": "LocationFeatureSpecification",
-              name: amenity.name,
-              value: true,
-            })),
-          },
-        })),
-      },
+          ]
+        : []),
     ],
   };
 

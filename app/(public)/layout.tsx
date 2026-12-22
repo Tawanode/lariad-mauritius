@@ -2,7 +2,6 @@ import { LenisProvider } from "@/components/global/LenisProvider";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import FloatingCTA from "@/components/global/FloatingCTA";
-import { getSiteUrl } from "@/lib/env";
 import {
   getPublicLayoutShellProperty,
   getPublishedBrandSettings,
@@ -25,7 +24,6 @@ export default async function PublicLayout({
     getPublicLayoutShellProperty(),
   ]);
 
-  const siteUrl = getSiteUrl().origin;
   const fullAddress = primaryProperty
     ? [
         primaryProperty.addressLine,
@@ -37,45 +35,6 @@ export default async function PublicLayout({
         .filter(Boolean)
         .join(", ")
     : "2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia";
-
-  const lodgingJsonLd = {
-    "@context": "https://schema.org",
-    "@type": ["LodgingBusiness", "Apartment"],
-    name: primaryProperty?.legalName ?? brand.siteName,
-    url: siteUrl,
-    description:
-      primaryProperty?.fullDescription ??
-      primaryProperty?.shortDescription ??
-      brand.tagline,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: primaryProperty?.addressLine ?? "2 Aroa Aline",
-      addressLocality: primaryProperty?.city ?? "Faa'a",
-      addressRegion: primaryProperty?.region ?? "Tahiti",
-      postalCode: primaryProperty?.postalCode ?? "98702",
-      addressCountry: primaryProperty?.countryCode ?? "PF",
-    },
-    ...(primaryProperty?.phone ? { telephone: primaryProperty.phone } : {}),
-    ...(primaryProperty?.heroImage
-      ? {
-          image: primaryProperty.heroImage.url.startsWith("http")
-            ? primaryProperty.heroImage.url
-            : `${siteUrl}${primaryProperty.heroImage.url}`,
-        }
-      : {}),
-    ...(primaryProperty?.amenities && primaryProperty.amenities.length > 0
-      ? {
-          amenityFeature: primaryProperty.amenities.map((amenity) => ({
-            "@type": "LocationFeatureSpecification",
-            name: amenity.name,
-            value: true,
-          })),
-        }
-      : {}),
-    ...(primaryProperty?.googleMapsUrl
-      ? { hasMap: primaryProperty.googleMapsUrl }
-      : {}),
-  };
 
   const isBookingEnabled = Boolean(
     primaryProperty &&
@@ -89,10 +48,6 @@ export default async function PublicLayout({
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(lodgingJsonLd) }}
-      />
       <LenisProvider>
         <LocaleHtmlLangSync />
         <GoogleAnalytics />

@@ -9,10 +9,19 @@ import PropertyGallery from "@/components/home/PropertyGallery";
 import GuestReviews from "@/components/home/GuestReviews";
 import HomepageFAQ from "@/components/home/HomepageFAQ";
 import FinalCTA from "@/components/home/FinalCTA";
-import { getPrimaryPublishedProperty } from "@/lib/repositories";
+import {
+  getPrimaryPublishedProperty,
+  getPublishedBrandSettings,
+  getPublishedPropertyBySlug,
+} from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildLodgingBusinessJsonLd,
+  buildWebPageJsonLd,
+  buildWebSiteJsonLd,
+} from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -35,16 +44,59 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const cms = await getPublishedCmsPageBySlug("home");
+  const [cms, primaryProperty, brand] = await Promise.all([
+    getPublishedCmsPageBySlug("home"),
+    getPrimaryPublishedProperty(),
+    getPublishedBrandSettings(),
+  ]);
+  const fullProperty = primaryProperty
+    ? await getPublishedPropertyBySlug(primaryProperty.slug)
+    : null;
+
+  const homeStructuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      buildWebSiteJsonLd(brand, "en"),
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: cms?.seo?.title ?? FALLBACK_TITLE,
+        description: cms?.seo?.description ?? FALLBACK_DESC,
+        path: "/",
+        locale: "en",
+        aboutBusiness: true,
+      }),
+      buildLodgingBusinessJsonLd(fullProperty ?? primaryProperty, {
+        locale: "en",
+        nameFallback: brand.siteName,
+        description:
+          fullProperty?.fullDescription ??
+          fullProperty?.shortDescription ??
+          FALLBACK_DESC,
+        languagesLabel: brand.languagesLabel,
+        isPrimary: true,
+        includeRooms: true,
+      }),
+    ],
+  };
 
   if (cms && cms.sections.length > 0) {
-    return <CmsPublicPageRenderer data={cms} />;
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData) }}
+        />
+        <CmsPublicPageRenderer data={cms} />
+      </>
+    );
   }
-
-  const primaryProperty = await getPrimaryPublishedProperty();
 
   return (
     <div className="flex flex-col w-full">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData) }}
+      />
       <Hero />
       <Highlights />
       <WelcomeStory />

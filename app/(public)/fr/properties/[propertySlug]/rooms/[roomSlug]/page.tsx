@@ -9,9 +9,9 @@ import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildApartmentJsonLd,
   buildBreadcrumbListJsonLd,
-  toAbsoluteAssetUrl,
-  toCanonicalAbsoluteUrl,
+  buildWebPageJsonLd,
 } from "@/lib/seo/structured-data";
 import { translateText } from "@/lib/i18n/translations";
 
@@ -88,9 +88,30 @@ export default async function FrenchRoomDetailPage({
     locale: "fr",
   });
 
+  const frRoomDesc = translateText(
+    detail.room.fullDescription ?? detail.room.shortDescription ?? "",
+    "fr"
+  );
+  const propForApartment = {
+    slug: detail.property.slug,
+    name: detail.property.name,
+    latitude: fullProperty?.latitude ?? detail.property.latitude,
+    longitude: fullProperty?.longitude ?? detail.property.longitude,
+    checkInPolicy: fullProperty?.checkInPolicy ?? detail.property.checkInPolicy,
+  };
+
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      buildWebPageJsonLd({
+        type: "WebPage",
+        name: `${detail.room.name} | ${detail.property.name}, Tahiti`,
+        description: frRoomDesc || undefined,
+        path: `/properties/${detail.property.slug}/rooms/${detail.room.slug}`,
+        locale: "fr",
+        includeBreadcrumbRef: true,
+        aboutBusiness: true,
+      }),
       buildBreadcrumbListJsonLd(
         [
           { name: "Accueil", path: "/" },
@@ -104,26 +125,12 @@ export default async function FrenchRoomDetailPage({
         ],
         "fr"
       ),
-      {
-        "@type": "Apartment",
-        name: detail.room.name,
-        url: toCanonicalAbsoluteUrl(
-          `/properties/${detail.property.slug}/rooms/${detail.room.slug}`,
-          "fr"
-        ),
-        description: translateText(
-          detail.room.fullDescription ?? detail.room.shortDescription ?? "",
-          "fr"
-        ) || undefined,
-        ...(detail.room.heroImage
-          ? { image: toAbsoluteAssetUrl(detail.room.heroImage.url) }
-          : {}),
-        occupancy: {
-          "@type": "QuantitativeValue",
-          maxValue: detail.room.maxGuests,
-          unitText: "guests",
-        },
-      },
+      buildApartmentJsonLd(detail.room, propForApartment, {
+        locale: "fr",
+        description: frRoomDesc || undefined,
+        isPrimaryProperty: detail.property.slug === "lescale-vanille",
+        amenityTranslator: (name) => translateText(name, "fr"),
+      }),
     ],
   };
 
