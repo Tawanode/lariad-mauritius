@@ -147,6 +147,7 @@ export async function buildCmsRenderData(params: {
   slug: string;
   title: string;
   pageType: string;
+  locale?: "en" | "fr";
   versionNumber?: number;
   sections: CmsSectionPayload[];
   seo: CmsPageSeo | null;
@@ -195,6 +196,7 @@ export async function buildCmsRenderData(params: {
     slug: params.slug,
     title: params.title,
     pageType: params.pageType,
+    locale: params.locale ?? "en",
     versionNumber: params.versionNumber,
     sections: params.sections,
     mediaMap,
@@ -230,18 +232,35 @@ export const getPublishedCmsPageBySlug = cache(async function getPublishedCmsPag
     const page = pageData as unknown as AnyRow;
     const pageId = String(page.id);
 
-    const [pubRes, seo] = await Promise.all([
+    const resolvedLocale: "en" | "fr" = locale === "fr" ? "fr" : "en";
+    const [pubRes, seoPrimary] = await Promise.all([
       supabase
         .from("cms_publications")
         .select("version_number,snapshot")
         .eq("page_id", pageId)
-        .eq("locale", locale)
+        .eq("locale", resolvedLocale)
         .maybeSingle(),
-      fetchPublishedSeoForPage(pageId, locale),
+      fetchPublishedSeoForPage(pageId, resolvedLocale),
     ]);
 
-    if (pubRes.error || !pubRes.data) return null;
-    const pub = pubRes.data as unknown as AnyRow;
+    let pub = pubRes.data as unknown as AnyRow | null;
+    let seo = seoPrimary;
+    // Graceful fallback to English published content if no French row exists yet
+    if (!pub && resolvedLocale === "fr") {
+      const [enPubRes, enSeo] = await Promise.all([
+        supabase
+          .from("cms_publications")
+          .select("version_number,snapshot")
+          .eq("page_id", pageId)
+          .eq("locale", "en")
+          .maybeSingle(),
+        seoPrimary ? Promise.resolve(seoPrimary) : fetchPublishedSeoForPage(pageId, "en"),
+      ]);
+      pub = enPubRes.data as unknown as AnyRow | null;
+      seo = enSeo;
+    }
+
+    if (!pub) return null;
     const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
 
     return buildCmsRenderData({
@@ -249,6 +268,7 @@ export const getPublishedCmsPageBySlug = cache(async function getPublishedCmsPag
       slug: String(page.slug),
       title: String(page.title),
       pageType: String(page.page_type),
+      locale: resolvedLocale,
       versionNumber: Number(pub.version_number ?? 1),
       sections,
       seo,
@@ -278,18 +298,34 @@ export const getPublishedCustomPageBySlug = cache(async function getPublishedCus
     const page = pageData as unknown as AnyRow;
     const pageId = String(page.id);
 
-    const [pubRes, seo] = await Promise.all([
+    const resolvedLocale: "en" | "fr" = locale === "fr" ? "fr" : "en";
+    const [pubRes, seoPrimary] = await Promise.all([
       supabase
         .from("cms_publications")
         .select("version_number,snapshot")
         .eq("page_id", pageId)
-        .eq("locale", locale)
+        .eq("locale", resolvedLocale)
         .maybeSingle(),
-      fetchPublishedSeoForPage(pageId, locale),
+      fetchPublishedSeoForPage(pageId, resolvedLocale),
     ]);
 
-    if (pubRes.error || !pubRes.data) return null;
-    const pub = pubRes.data as unknown as AnyRow;
+    let pub = pubRes.data as unknown as AnyRow | null;
+    let seo = seoPrimary;
+    if (!pub && resolvedLocale === "fr") {
+      const [enPubRes, enSeo] = await Promise.all([
+        supabase
+          .from("cms_publications")
+          .select("version_number,snapshot")
+          .eq("page_id", pageId)
+          .eq("locale", "en")
+          .maybeSingle(),
+        seoPrimary ? Promise.resolve(seoPrimary) : fetchPublishedSeoForPage(pageId, "en"),
+      ]);
+      pub = enPubRes.data as unknown as AnyRow | null;
+      seo = enSeo;
+    }
+
+    if (!pub) return null;
     const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
 
     return buildCmsRenderData({
@@ -297,6 +333,7 @@ export const getPublishedCustomPageBySlug = cache(async function getPublishedCus
       slug: String(page.slug),
       title: String(page.title),
       pageType: "custom",
+      locale: resolvedLocale,
       versionNumber: Number(pub.version_number ?? 1),
       sections,
       seo,
@@ -353,15 +390,26 @@ export async function getPublishedCmsTemplateForEntity(params: {
     if (!chosen) return null;
     const pageId = String(chosen.id);
 
+    const resolvedLocale: "en" | "fr" = locale === "fr" ? "fr" : "en";
     const { data: pubData } = await supabase
       .from("cms_publications")
       .select("version_number,snapshot")
       .eq("page_id", pageId)
-      .eq("locale", locale)
+      .eq("locale", resolvedLocale)
       .maybeSingle();
 
-    if (!pubData) return null;
-    const pub = pubData as unknown as AnyRow;
+    let pub = pubData as unknown as AnyRow | null;
+    if (!pub && resolvedLocale === "fr") {
+      const { data: enPubData } = await supabase
+        .from("cms_publications")
+        .select("version_number,snapshot")
+        .eq("page_id", pageId)
+        .eq("locale", "en")
+        .maybeSingle();
+      pub = enPubData as unknown as AnyRow | null;
+    }
+
+    if (!pub) return null;
     const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
 
     return buildCmsRenderData({
@@ -369,6 +417,7 @@ export async function getPublishedCmsTemplateForEntity(params: {
       slug: String(chosen.slug),
       title: String(chosen.title),
       pageType: params.templateType,
+      locale: resolvedLocale,
       versionNumber: Number(pub.version_number ?? 1),
       sections,
       seo: null,

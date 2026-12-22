@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLenis } from "@/components/global/LenisProvider";
 import { dedupeRoomGalleryImages } from "@/lib/media/gallery";
+import { getLocaleFromPathname } from "@/lib/i18n/config";
+import { getDictionary, translateText } from "@/lib/i18n/translations";
 
 export interface GalleryImageItem {
   src: string;
@@ -29,6 +32,10 @@ export default function RoomGallery({
   variant = "default",
   prioritizeFirst = false,
 }: RoomGalleryProps) {
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const roomDict = getDictionary(locale).room;
+
   const uniqueImages = useMemo(
     () => dedupeRoomGalleryImages(images),
     [images]
@@ -63,15 +70,15 @@ export default function RoomGallery({
     return set;
   }, [safeIndex, count]);
 
-  const goPrev = useCallback(() => {
+  const goPrev = () => {
     if (count <= 1) return;
     setSelectedIndex((prev) => (prev - 1 + count) % count);
-  }, [count]);
+  };
 
-  const goNext = useCallback(() => {
+  const goNext = () => {
     if (count <= 1) return;
     setSelectedIndex((prev) => (prev + 1) % count);
-  }, [count]);
+  };
 
   const openLightbox = useCallback(() => {
     setLightboxOpen(true);
@@ -103,10 +110,10 @@ export default function RoomGallery({
         closeLightbox();
       } else if (e.key === "ArrowLeft" && count > 1) {
         e.preventDefault();
-        goPrev();
+        setSelectedIndex((prev) => (prev - 1 + count) % count);
       } else if (e.key === "ArrowRight" && count > 1) {
         e.preventDefault();
-        goNext();
+        setSelectedIndex((prev) => (prev + 1) % count);
       }
     };
 
@@ -117,7 +124,7 @@ export default function RoomGallery({
       document.body.style.overflow = prevOverflow;
       lenis?.start();
     };
-  }, [lightboxOpen, lenis, count, goPrev, goNext, closeLightbox]);
+  }, [lightboxOpen, lenis, count, closeLightbox]);
 
   // Keep active thumbnail visible in lightbox horizontal strip
   useEffect(() => {
@@ -204,7 +211,7 @@ export default function RoomGallery({
                 ref={closeButtonRef}
                 type="button"
                 onClick={closeLightbox}
-                aria-label="Close fullscreen photo viewer"
+                aria-label={roomDict.closeViewer}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-[4px] bg-[#F8F5EE]/10 hover:bg-[#F8F5EE]/20 text-[#F8F5EE] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7]"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
@@ -228,7 +235,7 @@ export default function RoomGallery({
                 <button
                   type="button"
                   onClick={goPrev}
-                  aria-label="Previous photo"
+                  aria-label={roomDict.previousPhoto}
                   className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#14231C]/80 hover:bg-[#263E32] border border-[#F8F5EE]/15 text-[#F8F5EE] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7]"
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -250,7 +257,7 @@ export default function RoomGallery({
                 <button
                   type="button"
                   onClick={goNext}
-                  aria-label="Next photo"
+                  aria-label={roomDict.nextPhoto}
                   className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-[#14231C]/80 hover:bg-[#263E32] border border-[#F8F5EE]/15 text-[#F8F5EE] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7]"
                 >
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -262,7 +269,7 @@ export default function RoomGallery({
             <div className="shrink-0 px-4 sm:px-6 pb-4 pt-2 border-t border-[#F8F5EE]/10 space-y-3">
               {activeImage.caption ? (
                 <p className="text-center font-button text-xs sm:text-sm text-[#F8F5EE]/85 max-w-2xl mx-auto leading-relaxed">
-                  {activeImage.caption}
+                  {translateText(activeImage.caption, locale)}
                 </p>
               ) : null}
 
@@ -326,7 +333,7 @@ export default function RoomGallery({
         <button
           type="button"
           onClick={openLightbox}
-          aria-label={`Open fullscreen gallery for ${roomName} (photo ${safeIndex + 1} of ${count})`}
+          aria-label={roomDict.openFullscreen(roomName, safeIndex + 1, count)}
           className="absolute inset-0 w-full h-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E6D4B7]"
         >
           {uniqueImages.map((img, idx) => {
@@ -407,7 +414,7 @@ export default function RoomGallery({
             e.stopPropagation();
             openLightbox();
           }}
-          aria-label={`View full-size photo of ${roomName}`}
+          aria-label={roomDict.viewFullSize(roomName)}
           className="absolute bottom-3 right-3 z-[3] w-9 h-9 sm:w-10 sm:h-10 rounded-[4px] bg-[#14231C]/75 hover:bg-[#14231C]/95 text-[#F8F5EE] backdrop-blur-[2px] flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7]"
         >
           <Maximize2 className="w-4 h-4" aria-hidden="true" />

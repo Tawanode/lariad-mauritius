@@ -101,15 +101,26 @@ export async function proxy(request: NextRequest) {
     return applyStagingNoIndex(NextResponse.redirect(destUrl, 301));
   }
 
-  if (pathname === "/booking" || pathname.startsWith("/booking/")) {
-    const response = NextResponse.next({ request });
+  const isFrenchPath = pathname === "/fr" || pathname.startsWith("/fr/");
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-locale", isFrenchPath ? "fr" : "en");
+
+  if (
+    pathname === "/booking" ||
+    pathname.startsWith("/booking/") ||
+    pathname === "/fr/booking" ||
+    pathname.startsWith("/fr/booking/")
+  ) {
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     response.headers.set("Cache-Control", "no-store, private");
     return response;
   }
 
   if (!pathname.startsWith("/admin")) {
-    return applyStagingNoIndex(NextResponse.next({ request }));
+    return applyStagingNoIndex(
+      NextResponse.next({ request: { headers: requestHeaders } })
+    );
   }
 
   const isPublicAdminRoute = PUBLIC_ADMIN_PATHS.has(pathname);

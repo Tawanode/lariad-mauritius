@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Palmtree, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
 import { propertyDetails } from "@/data/content";
+import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
+import { getDictionary, translateText } from "@/lib/i18n/translations";
 import type {
   PublicBrandSettings,
   PublicNavigationItem,
@@ -41,17 +46,38 @@ export default function Footer({
   bookingHref = "/booking",
   bookingLabel = "Book Your Stay",
 }: FooterProps = {}) {
-  const resolvedExplore =
-    exploreLinks && exploreLinks.length > 0 ? exploreLinks : DEFAULT_EXPLORE_LINKS;
-  const resolvedLegal =
-    legalLinks && legalLinks.length > 0 ? legalLinks : DEFAULT_LEGAL_LINKS;
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const dict = getDictionary(locale);
+
+  const resolvedExplore = (
+    exploreLinks && exploreLinks.length > 0 ? exploreLinks : DEFAULT_EXPLORE_LINKS
+  ).map((item) => ({
+    label: translateText(item.label, locale),
+    href: localizeHref(item.href, locale),
+  }));
+  const resolvedLegal = (
+    legalLinks && legalLinks.length > 0 ? legalLinks : DEFAULT_LEGAL_LINKS
+  ).map((item) => ({
+    label: translateText(item.label, locale),
+    href: localizeHref(item.href, locale),
+  }));
+
   const brandName = brand?.brandName ?? "L'Escale Vanille";
   const siteName = brand?.siteName ?? propertyDetails.name;
-  const propertyType = brand?.propertyType ?? propertyDetails.propertyType;
-  const languages = brand?.languagesLabel ?? propertyDetails.languages;
-  const tagline =
+  const propertyType = translateText(
+    brand?.propertyType ?? propertyDetails.propertyType,
+    locale
+  );
+  const languages = translateText(
+    brand?.languagesLabel ?? propertyDetails.languages,
+    locale
+  );
+  const tagline = translateText(
     brand?.tagline ??
-    "Self-catering holiday apartments in Fa'a'ā, Tahiti — 500 metres from Tahiti-Faa'a International Airport.";
+      "Self-catering holiday apartments in Fa'a'ā, Tahiti — 500 metres from Tahiti-Faa'a International Airport.",
+    locale
+  );
 
   const addressText = primaryProperty
     ? [
@@ -70,6 +96,12 @@ export default function Footer({
   const directionsUrl =
     primaryProperty?.googleMapsUrl ?? propertyDetails.googleMapsDirectionsUrl;
 
+  const localizedHomeHref = localizeHref("/", locale);
+  const localizedBookingHref = localizeHref(bookingHref, locale);
+  const localizedContactHref = localizeHref("/contact", locale);
+  const localizedBookingLabel =
+    locale === "fr" ? dict.cta.bookYourStay : bookingLabel;
+
   return (
     <footer className="bg-[#263E32] text-[#F8F5EE] py-14 md:py-16">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
@@ -77,7 +109,7 @@ export default function Footer({
           {/* Column 1: Property Identity */}
           <div className="space-y-4">
             <Link
-              href="/"
+              href={localizedHomeHref}
               className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded"
             >
               <Palmtree className="w-6 h-6 text-[#E6D4B7] shrink-0" aria-hidden="true" />
@@ -94,9 +126,9 @@ export default function Footer({
           </div>
 
           {/* Column 2: Explore */}
-          <nav aria-label="Footer navigation">
+          <nav aria-label={dict.footer.footerNavAria}>
             <h3 className="font-display text-xl font-medium text-[#E6D4B7] mb-4">
-              Explore
+              {dict.footer.exploreHeading}
             </h3>
             <ul className="space-y-2.5 font-button text-sm text-[#F8F5EE]/85">
               {resolvedExplore.map((item) => (
@@ -116,7 +148,7 @@ export default function Footer({
           {/* Column 3: Location & Contact */}
           <div>
             <h3 className="font-display text-xl font-medium text-[#E6D4B7] mb-4">
-              Location &amp; Contact
+              {dict.footer.locationHeading}
             </h3>
             <address className="not-italic space-y-3.5 font-button text-sm text-[#F8F5EE]/85">
               <div className="flex items-start gap-2.5">
@@ -154,7 +186,7 @@ export default function Footer({
                   rel="noopener noreferrer"
                   className="text-[#E6D4B7] hover:underline inline-flex items-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
                 >
-                  Get Directions
+                  {dict.footer.directions}
                   <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                 </a>
               </div>
@@ -164,27 +196,29 @@ export default function Footer({
           {/* Column 4: Reservations */}
           <div className="space-y-4">
             <h3 className="font-display text-xl font-medium text-[#E6D4B7]">
-              Reservations
+              {locale === "fr" ? "Réservations" : "Reservations"}
             </h3>
             <p className="font-button text-sm text-[#F8F5EE]/80 leading-[1.68]">
-              Enquire directly with hosts Francky and Tevahine for flexible check-in and apartment availability in Fa&apos;a&apos;ā.
+              {locale === "fr"
+                ? "Contactez directement vos hôtes Francky et Tevahine pour une arrivée flexible et les disponibilités à Fa'a'ā."
+                : "Enquire directly with hosts Francky and Tevahine for flexible check-in and apartment availability in Fa'a'ā."}
             </p>
             <div className="flex flex-col gap-3 pt-1">
               <Link
-                href={bookingHref}
+                href={localizedBookingHref}
                 className="w-full inline-flex items-center justify-center bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#263E32] rounded-[4px] py-3 px-5 text-xs font-button font-semibold uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] focus-visible:ring-offset-2 focus-visible:ring-offset-[#263E32]"
               >
-                {bookingLabel}
+                {localizedBookingLabel}
               </Link>
               <Link
-                href="/contact"
+                href={localizedContactHref}
                 className="text-center font-button text-xs font-medium text-[#E6D4B7] hover:underline py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
               >
-                Contact &amp; Policies
+                {locale === "fr" ? "Contact & Conditions" : "Contact & Policies"}
               </Link>
             </div>
             <p className="font-button text-xs text-[#F8F5EE]/65">
-              Languages spoken: {languages}
+              {locale === "fr" ? "Langues parlées :" : "Languages spoken:"} {languages}
             </p>
           </div>
         </div>
@@ -192,7 +226,7 @@ export default function Footer({
         {/* Bottom Row */}
         <div className="mt-12 pt-6 border-t border-[#E6D4B7]/15 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-button text-[#F8F5EE]/70">
           <p>
-            &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
+            &copy; {new Date().getFullYear()} {siteName}. {dict.footer.copyrightSuffix}
           </p>
           <div className="flex flex-wrap justify-center gap-6">
             {resolvedLegal.map((item) => (

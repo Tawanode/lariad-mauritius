@@ -41,6 +41,7 @@ export interface CmsRenderData {
   slug: string;
   title: string;
   pageType: string;
+  locale?: "en" | "fr";
   versionNumber?: number;
   sections: CmsSectionPayload[];
   mediaMap: Record<string, CmsResolvedMedia>;

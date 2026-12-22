@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Phone } from "lucide-react";
 import { propertyDetails } from "@/data/content";
 import { useLenis } from "@/components/global/LenisProvider";
+import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/translations";
 
 export default function FloatingCTA({
   bookingHref = "/booking",
@@ -17,6 +20,12 @@ export default function FloatingCTA({
 } = {}) {
   const [isVisible, setIsVisible] = useState(false);
   const lenis = useLenis();
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const dict = getDictionary(locale);
+  const localizedBookingHref = localizeHref(bookingHref, locale);
+  const localizedBookingLabel =
+    locale === "fr" ? dict.floatingCta.bookNow : bookingLabel;
 
   useEffect(() => {
     let rafId = 0;
@@ -66,16 +75,16 @@ export default function FloatingCTA({
       }`}
     >
       <Link
-        href={bookingHref}
+        href={localizedBookingHref}
         className="flex-1 inline-flex items-center justify-center bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] shadow-xl rounded-full py-3.5 px-6 text-sm font-button font-semibold uppercase tracking-[0.12em] transition-colors"
       >
-        {bookingLabel}
+        {localizedBookingLabel}
       </Link>
       <a
         href={telHref}
         className="w-12 h-12 bg-palm-green text-white rounded-full flex items-center justify-center shadow-xl hover:bg-palm-green/90 transition-colors shrink-0"
-        title={`Call ${displayPhone}`}
-        aria-label={`Call ${displayPhone}`}
+        title={`${dict.floatingCta.callUs} ${displayPhone}`}
+        aria-label={`${dict.floatingCta.callUs} ${displayPhone}`}
       >
         <Phone className="w-5 h-5" />
       </a>

@@ -1,0 +1,36 @@
+import type { Metadata } from "next";
+import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
+import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
+import { buildPageMetadata } from "@/lib/seo/metadata";
+import { translateText } from "@/lib/i18n/translations";
+
+export const revalidate = 3600;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cms = await getPublishedCmsPageBySlug("home", "fr");
+  return buildPageMetadata({
+    locale: "fr",
+    title:
+      cms?.seo?.title && cms.locale === "fr"
+        ? cms.seo.title
+        : "L'Escale Vanille | Appartements près de l'aéroport de Tahiti",
+    description:
+      cms?.seo?.description && cms.locale === "fr"
+        ? cms.seo.description
+        : "Séjournez à L'Escale Vanille à Fa'a'ā, Tahiti. Appartements indépendants Vanira Iti et Vanira Nui avec salle de bain privative, à 500 mètres de l'aéroport international de Tahiti-Faa'a.",
+    canonicalPath: "/fr",
+    ogImage: cms?.seo?.ogImageUrl ?? "/images/lescale-vanille-exterior.webp",
+    ogImageAlt: translateText(
+      cms?.seo?.ogImageAlt ??
+        "L'Escale Vanille - Appartements indépendants à Fa'a'ā, Tahiti",
+      "fr"
+    ),
+    noindex: cms?.seo?.noindex ?? false,
+  });
+}
+
+export default async function FrenchHomePage() {
+  const cms = await getPublishedCmsPageBySlug("home", "fr");
+  if (!cms) return null;
+  return <CmsPublicPageRenderer data={{ ...cms, locale: "fr" }} />;
+}

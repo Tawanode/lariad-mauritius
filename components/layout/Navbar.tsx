@@ -2,10 +2,17 @@
 
 import type Lenis from "lenis";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLenis } from "@/components/global/LenisProvider";
+import { LanguageSwitcher } from "@/components/global/LanguageSwitcher";
+import {
+  getLocaleFromPathname,
+  localizeHref,
+  stripLocalePrefix,
+} from "@/lib/i18n/config";
+import { getDictionary, translateText } from "@/lib/i18n/translations";
 import {
   Menu,
   X,
@@ -58,19 +65,20 @@ function getNavIcon(href: string): LucideIcon {
 }
 
 function resolveNavbarVariant(pathname: string): NavbarVariant {
+  const basePath = stripLocalePrefix(pathname);
   if (
     LIGHT_HEADER_ROUTES.some(
-      (route) => pathname === route || pathname.startsWith(`${route}/`)
+      (route) => basePath === route || basePath.startsWith(`${route}/`)
     )
   ) {
     return "light";
   }
 
   // `/properties` directory and `/properties/[slug]/rooms/[roomSlug]` use light ivory intros
-  if (pathname === "/properties") {
+  if (basePath === "/properties") {
     return "light";
   }
-  if (/^\/properties\/[^/]+\/rooms\/[^/]+\/?$/.test(pathname)) {
+  if (/^\/properties\/[^/]+\/rooms\/[^/]+\/?$/.test(basePath)) {
     return "light";
   }
 
@@ -79,11 +87,13 @@ function resolveNavbarVariant(pathname: string): NavbarVariant {
 }
 
 function isLinkActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  if (href === "/properties") {
-    return pathname === "/properties" || pathname.startsWith("/properties/");
+  const basePath = stripLocalePrefix(pathname);
+  const baseHref = stripLocalePrefix(href);
+  if (baseHref === "/") return basePath === "/";
+  if (baseHref === "/properties") {
+    return basePath === "/properties" || basePath.startsWith("/properties/");
   }
-  return pathname === href || pathname.startsWith(`${href}/`);
+  return basePath === baseHref || basePath.startsWith(`${baseHref}/`);
 }
 
 export default function Navbar({
@@ -109,13 +119,25 @@ export default function Navbar({
     fromPathname: string;
   } | null>(null);
   const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const dict = getDictionary(locale);
   const lenis = useLenis();
-  const isHome = pathname === "/";
+  const isHome = stripLocalePrefix(pathname) === "/";
   const resolvedVariant: NavbarVariant =
     variantOverride ?? resolveNavbarVariant(pathname);
   const isLight = resolvedVariant === "light";
-  const resolvedLinks =
-    navLinks && navLinks.length > 0 ? navLinks : DEFAULT_NAV_LINKS;
+  const resolvedLinks = (
+    navLinks && navLinks.length > 0 ? navLinks : DEFAULT_NAV_LINKS
+  ).map((link) => ({
+    label: translateText(link.label, locale),
+    href: localizeHref(link.href, locale),
+  }));
+  const localizedHomeHref = localizeHref("/", locale);
+  const localizedBookingHref = localizeHref(bookingHref, locale);
+  const localizedBookingLabel =
+    locale === "fr"
+      ? dict.nav.bookYourStay
+      : bookingLabel;
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const lastScrollYRef = useRef(0);
   const mobileOpenRef = useRef(false);
@@ -287,15 +309,15 @@ export default function Navbar({
       <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 lg:px-8 xl:px-10 flex items-center justify-between lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-4 xl:gap-8 lg:items-center">
         {/* Left: Brand / Logo */}
         <Link
-          href="/"
-          onClick={() => handleNavClick("/")}
+          href={localizedHomeHref}
+          onClick={() => handleNavClick(localizedHomeHref)}
           className={cn(
             "justify-self-start flex items-center gap-2.5 group transition-transform shrink-0 focus-visible:outline-none focus-visible:ring-2 rounded",
             isLight
               ? "focus-visible:ring-[#263E32]/70"
               : "focus-visible:ring-[#E6D4B7]/70"
           )}
-          aria-label={`${brandName} - Back to Homepage`}
+          aria-label={`${brandName} - ${dict.nav.backHome}`}
         >
           <Palmtree
             className={cn(
@@ -316,8 +338,8 @@ export default function Navbar({
 
         {/* Center: Desktop Navigation Links */}
         <nav
-          aria-label="Main Navigation"
-          className="hidden lg:flex items-center justify-self-center gap-4 xl:gap-7"
+          aria-label={dict.nav.mainAria}
+          className="hidden lg:flex items-center justify-self-center gap-4 xl:gap-6"
         >
           {resolvedLinks.map((link) => {
             const isActive = pendingHref
@@ -358,11 +380,14 @@ export default function Navbar({
           })}
         </nav>
 
-        {/* Right: Desktop CTA Button */}
-        <div className="hidden lg:flex items-center justify-self-end shrink-0">
+        {/* Right: Language Switcher + Desktop CTA Button */}
+        <div className="hidden lg:flex items-center justify-self-end gap-3 shrink-0">
+          <Suspense fallback={null}>
+            <LanguageSwitcher isLight={isLight} />
+          </Suspense>
           <Link
-            href={bookingHref}
-            onClick={() => handleNavClick(bookingHref)}
+            href={localizedBookingHref}
+            onClick={() => handleNavClick(localizedBookingHref)}
             className={cn(
               "inline-flex items-center justify-center whitespace-nowrap shrink-0 rounded-[3px] px-4 py-2 text-[11px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2",
               isLight
@@ -370,7 +395,7 @@ export default function Navbar({
                 : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
             )}
           >
-            {bookingLabel}
+            {localizedBookingLabel}
           </Link>
         </div>
 
@@ -460,9 +485,26 @@ export default function Navbar({
                 isLight ? "border-[#E6D4B7]/70" : "border-[#E6D4B7]/15"
               )}
             >
+              <div className="flex items-center justify-between px-1">
+                <span
+                  className={cn(
+                    "font-button text-xs font-medium uppercase tracking-[0.1em]",
+                    isLight ? "text-[#62685F]" : "text-[#E6D4B7]/80"
+                  )}
+                >
+                  {locale === "fr" ? "Langue" : "Language"}
+                </span>
+                <Suspense fallback={null}>
+                  <LanguageSwitcher
+                    isLight={isLight}
+                    compact
+                    onSelect={() => setIsMobileMenuOpen(false)}
+                  />
+                </Suspense>
+              </div>
               <Link
-                href={bookingHref}
-                onClick={() => handleNavClick(bookingHref)}
+                href={localizedBookingHref}
+                onClick={() => handleNavClick(localizedBookingHref)}
                 className={cn(
                   "w-full inline-flex items-center justify-center rounded-[3px] py-3 font-button text-xs uppercase tracking-[0.14em] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2",
                   isLight
@@ -470,7 +512,7 @@ export default function Navbar({
                     : "bg-[#E6D4B7] hover:bg-[#F8F5EE] text-[#14231C] focus-visible:ring-[#E6D4B7]/70"
                 )}
               >
-                {bookingLabel}
+                {localizedBookingLabel}
               </Link>
               <div
                 className={cn(

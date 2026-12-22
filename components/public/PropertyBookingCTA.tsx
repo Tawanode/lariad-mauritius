@@ -1,5 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { resolveBookingCtaTarget } from "@/lib/media/resolve";
+import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
+import { translateText } from "@/lib/i18n/translations";
 import type { BookingMode } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +54,8 @@ export default function PropertyBookingCTA({
   variant = "primary",
   className,
 }: PropertyBookingCTAProps) {
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
   const isPrimaryProperty = propertySlug === "lescale-vanille";
   const target = resolveBookingCtaTarget({
     bookingMode,
@@ -70,8 +77,8 @@ export default function PropertyBookingCTA({
   );
 
   return (
-    <Link href={target.href} className={classes}>
-      {label ?? target.label}
+    <Link href={localizeHref(target.href, locale)} className={classes}>
+      {translateText(label ?? target.label, locale)}
     </Link>
   );
 }

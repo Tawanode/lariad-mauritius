@@ -1,5 +1,10 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { resolveBookingCtaTarget } from "@/lib/media/resolve";
+import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
+import { translateText } from "@/lib/i18n/translations";
 import type { BookingMode } from "@/types/database";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +56,8 @@ export default function RoomBookingButton({
   variant = "primary",
   className,
 }: RoomBookingButtonProps) {
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
   const classes = cn(
     "inline-flex items-center justify-center gap-2 rounded-[4px] px-7 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2",
     variant === "vanilla"
@@ -77,8 +84,8 @@ export default function RoomBookingButton({
       includePropertyParam: !isPrimaryProperty,
     });
     return (
-      <Link href={target.href} className={classes}>
-        {label}
+      <Link href={localizeHref(target.href, locale)} className={classes}>
+        {translateText(label, locale)}
       </Link>
     );
   }
@@ -88,8 +95,8 @@ export default function RoomBookingButton({
     : resolveEnquiryHref(roomSelection, propertySlug);
 
   return (
-    <Link href={href} className={classes}>
-      {label}
+    <Link href={localizeHref(href, locale)} className={classes}>
+      {translateText(label, locale)}
     </Link>
   );
 }

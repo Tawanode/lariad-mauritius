@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import RoomGallery from "@/components/rooms/RoomGallery";
+import { localizeHref, type PublicLocale } from "@/lib/i18n/config";
+import { getDictionary, translateText } from "@/lib/i18n/translations";
 import {
   ArrowDown,
   ArrowRight,
@@ -142,9 +144,11 @@ function safeCta(v: unknown): { label: string; href: string; variant?: string } 
 function CtaButton({
   cta,
   fallbackVariant = "primary",
+  locale = "en",
 }: {
   cta: { label: string; href: string; variant?: string };
   fallbackVariant?: string;
+  locale?: PublicLocale;
 }) {
   const variant = cta.variant ?? fallbackVariant;
   const cls =
@@ -157,6 +161,7 @@ function CtaButton({
           : "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] border border-[#263E32]";
 
   const common = `inline-flex items-center justify-center rounded-[4px] px-7 py-3 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${cls}`;
+  const label = translateText(cta.label, locale);
 
   if (/^https?:\/\/(booking|login)\.smoobu\.com\//i.test(cta.href)) {
     let internalHref = "/booking";
@@ -169,15 +174,15 @@ function CtaButton({
       internalHref = "/booking";
     }
     return (
-      <Link href={internalHref} className={common}>
-        {cta.label}
+      <Link href={localizeHref(internalHref, locale)} className={common}>
+        {label}
       </Link>
     );
   }
   if (cta.href.startsWith("http://") || cta.href.startsWith("https://")) {
     return (
       <a href={cta.href} target="_blank" rel="noopener noreferrer" className={common}>
-        {cta.label}
+        {label}
       </a>
     );
   }
@@ -188,13 +193,13 @@ function CtaButton({
   ) {
     return (
       <a href={cta.href} className={common}>
-        {cta.label}
+        {label}
       </a>
     );
   }
   return (
-    <Link href={cta.href} className={common}>
-      {cta.label}
+    <Link href={localizeHref(cta.href, locale)} className={common}>
+      {label}
     </Link>
   );
 }
@@ -212,14 +217,30 @@ function renderPublicSection(
   data: CmsRenderData,
   isFirstSection: boolean
 ) {
+  const locale: PublicLocale = data.locale ?? "en";
+  const ctaDict = getDictionary(locale).cta;
   const c = section.content ?? {};
   const tone = resolveToneClasses(str(c.tone, section.tone ?? "ivory"));
   const spacing = resolveSpacingClasses(str(c.spacing, "default"));
-  const eyebrow = str(c.eyebrow);
-  const heading = str(c.heading);
-  const subheading = str(c.subheading);
-  const primaryCta = safeCta(c.primaryCta);
-  const secondaryCta = safeCta(c.secondaryCta);
+  const eyebrow = translateText(str(c.eyebrow), locale);
+  const heading = translateText(str(c.heading), locale);
+  const subheading = translateText(str(c.subheading), locale);
+  const rawPrimaryCta = safeCta(c.primaryCta);
+  const rawSecondaryCta = safeCta(c.secondaryCta);
+  const primaryCta = rawPrimaryCta
+    ? {
+        ...rawPrimaryCta,
+        label: translateText(rawPrimaryCta.label, locale),
+        href: localizeHref(rawPrimaryCta.href, locale),
+      }
+    : null;
+  const secondaryCta = rawSecondaryCta
+    ? {
+        ...rawSecondaryCta,
+        label: translateText(rawSecondaryCta.label, locale),
+        href: localizeHref(rawSecondaryCta.href, locale),
+      }
+    : null;
   const items = Array.isArray(c.items)
     ? (c.items as Array<Record<string, unknown>>)
     : [];
@@ -567,23 +588,27 @@ function renderPublicSection(
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 <div className="lg:col-span-6 space-y-4">
                   <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
-                    {eyebrow || "APARTMENT"}
+                    {eyebrow || translateText("APARTMENT", locale)}
                   </p>
                   <HeadingTag className="font-display text-[36px] sm:text-[48px] text-[#232923] font-normal leading-[1.08]">
                     {heading || activeRoom.name}
                   </HeadingTag>
                   <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
-                    {subheading || activeRoom.fullDescription || activeRoom.shortDescription || ""}
+                    {subheading ||
+                      translateText(
+                        activeRoom.fullDescription || activeRoom.shortDescription || "",
+                        locale
+                      )}
                   </p>
                   <div className="flex flex-wrap gap-4 text-sm font-button text-[#232923] pt-2">
                     <span className="inline-flex items-center gap-1.5">
                       <Users className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
-                      Up to {activeRoom.maxGuests} guests
+                      {getDictionary(locale).room.upToGuests(activeRoom.maxGuests)}
                     </span>
                     {activeRoom.bedConfiguration ? (
                       <span className="inline-flex items-center gap-1.5">
                         <BedDouble className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
-                        {activeRoom.bedConfiguration}
+                        {translateText(activeRoom.bedConfiguration, locale)}
                       </span>
                     ) : null}
                   </div>
@@ -601,10 +626,13 @@ function renderPublicSection(
                       />
                       {primaryProp.enquiryFallbackEnabled ? (
                         <Link
-                          href={`/contact?property=${encodeURIComponent(primaryProp.slug)}&room=${encodeURIComponent(activeRoom.slug)}#enquiry-form`}
+                          href={localizeHref(
+                            `/contact?property=${encodeURIComponent(primaryProp.slug)}&room=${encodeURIComponent(activeRoom.slug)}#enquiry-form`,
+                            locale
+                          )}
                           className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-6 py-3.5 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
                         >
-                          Send Enquiry
+                          {ctaDict.sendEnquiry}
                         </Link>
                       ) : null}
                     </div>

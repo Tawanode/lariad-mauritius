@@ -136,3 +136,31 @@ export function isSmoobuIframeWidgetEndpoint(url: string | null | undefined): bo
     return false;
   }
 }
+
+/**
+ * Switches the language segment of an official Smoobu booking-tool iframe
+ * endpoint (`/{en|fr}/booking-tool/iframe/...`). Leaves other URLs unchanged.
+ */
+export function buildSmoobuLocalizedEmbedUrl(
+  embedUrl: string | null | undefined,
+  locale: "en" | "fr"
+): string | null {
+  const safe = sanitizeSmoobuEmbedUrl(embedUrl);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    if (
+      parsed.hostname.toLowerCase() === "login.smoobu.com" &&
+      /^\/(en|fr)\/booking-tool\/iframe\//i.test(parsed.pathname)
+    ) {
+      parsed.pathname = parsed.pathname.replace(
+        /^\/(en|fr)\/booking-tool\/iframe\//i,
+        `/${locale}/booking-tool/iframe/`
+      );
+      return parsed.toString();
+    }
+    return safe;
+  } catch {
+    return safe;
+  }
+}

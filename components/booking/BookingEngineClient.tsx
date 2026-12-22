@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   Bath,
@@ -15,6 +16,8 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
+import { getDictionary, translateText } from "@/lib/i18n/translations";
 
 declare global {
   interface Window {
@@ -171,6 +174,10 @@ function SmoobuBookingWidget({
   roomName: string | null;
   onFallbackEnquiryHref: string;
 }) {
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const bDict = getDictionary(locale).booking;
+  const ctaDict = getDictionary(locale).cta;
   const containerId = resolveOfficialTargetId(apartmentId);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -331,13 +338,13 @@ function SmoobuBookingWidget({
           <CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {roomName
-              ? `Live availability & instant booking — ${roomName}`
-              : `Live availability & instant booking — ${propertyName}`}
+              ? bDict.liveAvailabilityRoom(roomName)
+              : bDict.liveAvailabilityProperty(propertyName)}
           </span>
         </div>
         <div className="inline-flex items-center gap-1.5 font-button text-[11px] text-[#62685F]">
           <Lock className="h-3.5 w-3.5 text-[#263E32]" aria-hidden="true" />
-          <span>Secured by Smoobu</span>
+          <span>{bDict.securedBySmoobu}</span>
         </div>
       </div>
 
@@ -366,7 +373,7 @@ function SmoobuBookingWidget({
             </div>
           </div>
           <p className="text-center font-button text-xs text-[#62685F] pt-2">
-            Loading live availability and real-time rates…
+            {bDict.loadingRates}
           </p>
         </div>
       ) : null}
@@ -388,10 +395,10 @@ function SmoobuBookingWidget({
       {status === "error" ? (
         <div className="px-6 py-12 text-center space-y-4">
           <h2 className="font-display text-[26px] text-[#232923] font-normal">
-            Booking Engine Temporarily Unavailable
+            {bDict.unavailableTitle}
           </h2>
           <p className="font-button text-sm text-[#62685F] max-w-md mx-auto leading-[1.68]">
-            We couldn&apos;t load the live booking calendar right now. This can happen if a browser extension or network filter blocks booking widgets.
+            {bDict.unavailableDesc}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
@@ -400,13 +407,13 @@ function SmoobuBookingWidget({
               className="inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Try Again</span>
+              <span>{ctaDict.tryAgain}</span>
             </button>
             <Link
               href={onFallbackEnquiryHref}
               className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-6 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
             >
-              Send an Enquiry
+              {ctaDict.sendEnquiry}
             </Link>
           </div>
         </div>
@@ -432,9 +439,17 @@ export function BookingEngineClient({
   whatsAppUrl,
   properties,
 }: BookingEngineClientProps) {
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const bDict = getDictionary(locale).booking;
+  const ctaDict = getDictionary(locale).cta;
+
   const selectedRoom =
     rooms.find((r) => r.slug === selectedRoomSlug) ?? null;
-  const generalEnquiryHref = buildEnquiryHref(propertySlug, selectedRoomSlug);
+  const generalEnquiryHref = localizeHref(
+    buildEnquiryHref(propertySlug, selectedRoomSlug),
+    locale
+  );
 
   // If the visitor arrived with ?room=<unmapped-room>, show honest enquiry notice
   const isSelectedRoomUnmapped =
@@ -467,11 +482,14 @@ export function BookingEngineClient({
       {/* Apartment Selector Tabs (All Apartments / Vanira Iti / Vanira Nui) */}
       {rooms.length > 0 && hasEmbeddedEngine ? (
         <nav
-          aria-label="Choose an apartment"
+          aria-label={bDict.chooseApartmentAria}
           className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3"
         >
           <Link
-            href={buildBookingHref(propertySlug, isPrimaryProperty, null)}
+            href={localizeHref(
+              buildBookingHref(propertySlug, isPrimaryProperty, null),
+              locale
+            )}
             scroll={false}
             className={`rounded-[4px] border px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
               !selectedRoom
@@ -479,17 +497,16 @@ export function BookingEngineClient({
                 : "border-[#E6D4B7] bg-white text-[#232923] hover:border-[#263E32] hover:text-[#263E32]"
             }`}
           >
-            All Apartments
+            {bDict.allApartments}
           </Link>
           {rooms.map((room) => {
             const isActive = selectedRoom?.slug === room.slug;
             return (
               <Link
                 key={room.id}
-                href={buildBookingHref(
-                  propertySlug,
-                  isPrimaryProperty,
-                  room.slug
+                href={localizeHref(
+                  buildBookingHref(propertySlug, isPrimaryProperty, room.slug),
+                  locale
                 )}
                 scroll={false}
                 className={`rounded-[4px] border px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
@@ -527,10 +544,13 @@ export function BookingEngineClient({
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-button text-[11px] font-semibold uppercase tracking-[0.18em] text-[#263E32]">
-                  {selectedRoom.categoryLabel || "Self-Catering Apartment"}
+                  {translateText(
+                    selectedRoom.categoryLabel || "Self-Catering Apartment",
+                    locale
+                  )}
                 </p>
                 <span className="rounded-[4px] bg-[#E6D4B7]/55 px-2.5 py-0.5 font-button text-[10px] font-semibold uppercase tracking-[0.14em] text-[#263E32]">
-                  Selected
+                  {bDict.selected}
                 </span>
               </div>
               <h2 className="font-display text-[26px] sm:text-[30px] text-[#232923] font-normal leading-[1.14]">
@@ -538,7 +558,7 @@ export function BookingEngineClient({
               </h2>
               {selectedRoom.shortDescription ? (
                 <p className="font-button text-[13px] sm:text-[14px] text-[#62685F] leading-[1.6]">
-                  {selectedRoom.shortDescription}
+                  {translateText(selectedRoom.shortDescription, locale)}
                 </p>
               ) : null}
             </div>
@@ -594,10 +614,10 @@ export function BookingEngineClient({
                 ) : null}
               </dl>
               <Link
-                href={selectedRoom.detailHref}
+                href={localizeHref(selectedRoom.detailHref, locale)}
                 className="inline-flex items-center gap-1 font-button text-xs font-medium text-[#263E32] hover:underline"
               >
-                <span>Apartment Details</span>
+                <span>{ctaDict.apartmentDetails}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -616,16 +636,19 @@ export function BookingEngineClient({
             roomName={selectedRoom?.name ?? null}
             onFallbackEnquiryHref={generalEnquiryHref}
           />
-          <div className="flex flex-wrap items-center justify-between gap-3 px-1 font-button text-xs text-[#62685F]">
-            <span className="inline-flex items-center gap-1.5">
+          <div className="space-y-1.5 px-1 font-button text-xs text-[#62685F]">
+            <div className="flex flex-wrap items-center gap-1.5">
               <ShieldCheck
                 className="h-4 w-4 text-[#263E32] shrink-0"
                 aria-hidden="true"
               />
-              <span>
-                Live availability, real-time {currency} rates, taxes, and secure payment are processed directly by Smoobu. No payment details are stored on this website.
-              </span>
-            </span>
+              <span>{bDict.trustNote(currency)}</span>
+            </div>
+            {bDict.smoobuLangNote ? (
+              <p className="pl-5 text-[11px] text-[#62685F]/85">
+                {bDict.smoobuLangNote}
+              </p>
+            ) : null}
           </div>
         </div>
       ) : null}
@@ -728,13 +751,13 @@ export function BookingEngineClient({
           <div className="space-y-2 max-w-xl">
             <h2 className="font-display text-[24px] sm:text-[28px] text-[#232923] font-normal leading-[1.18]">
               {canRenderEmbed
-                ? "Need Assistance With Your Stay?"
-                : "Direct Reservation Enquiries"}
+                ? bDict.needAssistanceTitle
+                : bDict.directEnquiriesTitle}
             </h2>
             <p className="font-button text-[14px] text-[#62685F] leading-[1.68]">
               {canRenderEmbed
-                ? `Have a question about arrival times, airport transfers, or stays at ${propertyName}? Reach our team directly in English or French.`
-                : `Online instant booking for this accommodation is currently unavailable. Send us your preferred dates and our team will reply promptly in English or French.`}
+                ? bDict.needAssistanceDesc(propertyName)
+                : bDict.directEnquiriesDesc}
             </p>
           </div>
           <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row items-stretch sm:items-center gap-3 shrink-0">
@@ -742,7 +765,7 @@ export function BookingEngineClient({
               href={generalEnquiryHref}
               className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/45 hover:border-[#263E32] px-5 py-3 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#263E32] transition-colors"
             >
-              Contact &amp; Enquiry
+              {ctaDict.contactAndEnquiry}
             </Link>
             {whatsAppUrl ? (
               <a

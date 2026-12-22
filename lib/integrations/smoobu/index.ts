@@ -12,6 +12,7 @@ export {
   sanitizeSmoobuEmbedUrl,
   buildSmoobuEmbedEndpointUrl,
   isSmoobuIframeWidgetEndpoint,
+  buildSmoobuLocalizedEmbedUrl,
 } from "./config";
 export { SmoobuApiError, mapErrorCodeToConnectionStatus, redactSecrets } from "./errors";
 export {
