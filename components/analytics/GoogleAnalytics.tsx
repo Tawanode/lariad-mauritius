@@ -82,6 +82,9 @@ function ensureGtagLoaded(measurementId: string) {
     return;
   }
 
+  const initialCleanPath = sanitizePagePath(window.location.pathname);
+  const initialReferrer = sanitizeReferrer(document.referrer);
+
   window.gtag("consent", "default", getDefaultDeniedConsent());
   window.gtag("consent", "update", getGrantedAnalyticsConsent());
   window.gtag("js", new Date());
@@ -90,6 +93,9 @@ function ensureGtagLoaded(measurementId: string) {
     anonymize_ip: true,
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    page_path: initialCleanPath,
+    page_location: `${window.location.origin}${initialCleanPath}`,
+    ...(initialReferrer ? { page_referrer: initialReferrer } : {}),
   });
 
   const script = document.createElement("script");

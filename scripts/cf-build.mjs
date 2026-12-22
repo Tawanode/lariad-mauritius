@@ -27,6 +27,9 @@ const env = {
   APP_ENV: appEnv,
   NEXT_PUBLIC_SITE_URL: siteOrigin,
   NEXT_PUBLIC_ADMIN_URL: adminOrigin,
+  NEXT_PUBLIC_GA_MEASUREMENT_ID: isStaging
+    ? ""
+    : (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || "G-Z7BFL4TVM9"),
 };
 
 const result = spawnSync("npx", ["opennextjs-cloudflare", "build"], {
