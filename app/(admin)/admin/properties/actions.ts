@@ -1,6 +1,7 @@
 "use server";
 
 import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
+import { notifyIndexNowPaths } from "@/lib/seo/indexnow";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -388,6 +389,18 @@ export async function publishPropertyAction(
   }
   revalidatePath(`/admin/properties/${propertyId}`);
   revalidatePath(`/admin/properties/${propertyId}/preview`);
+  void notifyIndexNowPaths(
+    [
+      "/",
+      "/properties",
+      "/rooms",
+      `/properties/${propRow.slug}`,
+      `/properties/${propRow.slug}/rooms`,
+      `/properties/${newSlug}`,
+      `/properties/${newSlug}/rooms`,
+    ],
+    "property_publish"
+  );
 
   return { ok: true, data: { slug: newSlug } };
 }
@@ -432,6 +445,12 @@ export async function setPropertyLifecycleAction(
   const slug = (rpcData as { slug?: string } | null)?.slug;
   revalidatePropertyPublicPaths(slug);
   revalidatePath(`/admin/properties/${propertyId}`);
+  void notifyIndexNowPaths(
+    slug
+      ? ["/", "/properties", "/rooms", `/properties/${slug}`, `/properties/${slug}/rooms`]
+      : ["/properties", "/rooms"],
+    `property_lifecycle_${targetStatus}`
+  );
   return { ok: true };
 }
 
@@ -522,5 +541,9 @@ export async function deletePropertyAction(
   }
 
   revalidatePropertyPublicPaths(propRow.slug);
+  void notifyIndexNowPaths(
+    ["/properties", `/properties/${propRow.slug}`, `/properties/${propRow.slug}/rooms`],
+    "property_delete"
+  );
   return { ok: true };
 }

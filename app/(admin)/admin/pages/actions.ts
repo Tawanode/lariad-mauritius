@@ -1,6 +1,7 @@
 "use server";
 
 import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
+import { notifyIndexNowPaths } from "@/lib/seo/indexnow";
 import { revalidatePath } from "next/cache";
 import { requireAdminSession } from "@/lib/auth/session";
 import { canPublishContent } from "@/lib/auth/roles";
@@ -311,6 +312,10 @@ export async function publishCmsPageAction(input: {
   revalidatePath(`/${scope.slug}`);
   invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
+  void notifyIndexNowPaths(
+    [scope.slug === "home" ? "/" : `/${scope.slug}`],
+    "cms_page_publish"
+  );
 
   return {
     ok: true,
@@ -367,6 +372,10 @@ export async function setCmsPageStatusAction(
   revalidatePath(`/${scope.slug}`);
   invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
+  void notifyIndexNowPaths(
+    [scope.slug === "home" ? "/" : `/${scope.slug}`],
+    `cms_page_status_${targetStatus}`
+  );
   return { ok: true, data: { status: String(result.status ?? targetStatus) } };
 }
 
@@ -433,5 +442,9 @@ export async function deleteCmsPageAction(pageId: string): Promise<ActionResult<
   revalidatePath(`/${scope.slug}`);
   invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
+  void notifyIndexNowPaths(
+    [scope.slug === "home" ? "/" : `/${scope.slug}`],
+    "cms_page_delete"
+  );
   return { ok: true, data: { deleted: true } };
 }

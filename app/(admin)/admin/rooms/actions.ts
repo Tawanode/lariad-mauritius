@@ -1,6 +1,7 @@
 "use server";
 
 import { invalidatePublishedContent } from "@/lib/cms/invalidate-published";
+import { notifyIndexNowPaths } from "@/lib/seo/indexnow";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getAdminSession } from "@/lib/auth/session";
@@ -376,6 +377,20 @@ export async function publishRoomAction(
   revalidateRoomPaths(propRow?.slug, roomRow.slug);
   if (newSlug !== roomRow.slug) revalidateRoomPaths(propRow?.slug, newSlug);
   revalidatePath(`/admin/rooms/${roomCategoryId}`);
+  void notifyIndexNowPaths(
+    [
+      "/rooms",
+      ...(propRow?.slug
+        ? [
+            `/properties/${propRow.slug}`,
+            `/properties/${propRow.slug}/rooms`,
+            `/properties/${propRow.slug}/rooms/${roomRow.slug}`,
+            `/properties/${propRow.slug}/rooms/${newSlug}`,
+          ]
+        : []),
+    ],
+    "room_publish"
+  );
   return { ok: true, data: { slug: newSlug } };
 }
 
@@ -415,8 +430,21 @@ export async function setRoomLifecycleAction(
       .eq("id", propertyId)
       .maybeSingle();
     revalidateRoomPaths(prop?.slug, slug);
+    void notifyIndexNowPaths(
+      [
+        "/rooms",
+        ...(prop?.slug
+          ? [
+              `/properties/${prop.slug}/rooms`,
+              ...(slug ? [`/properties/${prop.slug}/rooms/${slug}`] : []),
+            ]
+          : []),
+      ],
+      `room_lifecycle_${targetStatus}`
+    );
   } else {
     revalidateRoomPaths();
+    void notifyIndexNowPaths(["/rooms"], `room_lifecycle_${targetStatus}`);
   }
   revalidatePath(`/admin/rooms/${roomCategoryId}`);
   return { ok: true };
