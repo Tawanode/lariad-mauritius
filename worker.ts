@@ -57,10 +57,22 @@ const worker = {
       out = fresh;
     }
 
+    // Ensure `/sitemap.xml` explicitly advertises UTF-8 charset for strict
+    // XML parsers and browsers.
+    const url = new URL(request.url);
+    if (
+      url.pathname === "/sitemap.xml" &&
+      /^application\/xml\b/i.test(contentType) &&
+      !/charset=/i.test(contentType)
+    ) {
+      const xmlRes = new Response(out.body, out);
+      xmlRes.headers.set("Content-Type", "application/xml; charset=utf-8");
+      out = xmlRes;
+    }
+
     // Set `<html lang="fr">` at the edge for `/fr` and `/fr/*` HTML responses
     // so `app/layout.tsx` never has to call `headers()` (preserving ISR).
     if (isHtml && HtmlRewriterCtor) {
-      const url = new URL(request.url);
       if (url.pathname === "/fr" || url.pathname.startsWith("/fr/")) {
         out = new HtmlRewriterCtor()
           .on("html", {
