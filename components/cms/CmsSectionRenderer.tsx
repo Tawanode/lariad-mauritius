@@ -773,12 +773,12 @@ export function CmsSectionRenderer({
                     className="flex flex-col overflow-hidden rounded-[6px] border border-[#E6D4B7]/70 bg-white"
                   >
                     {room.heroImage ? (
-                      <div className="relative aspect-[16/10] w-full bg-[#F8F5EE]">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F8F5EE]">
                         <img
                           src={room.heroImage.url}
                           alt={room.heroImage.alt || room.name}
                           loading="lazy"
-                          className="h-full w-full object-cover"
+                          className="absolute inset-0 h-full w-full object-cover"
                         />
                       </div>
                     ) : null}
