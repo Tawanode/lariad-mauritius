@@ -7,6 +7,11 @@ import {
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 import PropertyDetailView from "@/components/properties/PropertyDetailView";
 
 export const revalidate = 3600;
@@ -62,30 +67,20 @@ export default async function PropertyDetailPage({
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Our Properties",
-            item: "/properties",
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: property.name,
-            item: `/properties/${property.slug}`,
-          },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Our Properties", path: "/properties" },
+        { name: property.name, path: `/properties/${property.slug}` },
+      ]),
       {
         "@type": "LodgingBusiness",
         name: property.legalName ?? property.name,
+        url: toCanonicalAbsoluteUrl(`/properties/${property.slug}`),
         description: property.shortDescription ?? property.fullDescription,
         ...(property.phone ? { telephone: property.phone } : {}),
-        ...(property.heroImage ? { image: property.heroImage.url } : {}),
+        ...(property.heroImage
+          ? { image: toAbsoluteAssetUrl(property.heroImage.url) }
+          : {}),
         address: {
           "@type": "PostalAddress",
           streetAddress: property.addressLine ?? undefined,

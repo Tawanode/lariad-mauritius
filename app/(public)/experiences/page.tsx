@@ -4,6 +4,11 @@ import { getPublishedExperiencesData } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -38,15 +43,12 @@ export default async function ExperiencesPage() {
         name: "Things to Do in Tahiti & Nearby Attractions",
         description:
           "Explore Tahiti's beaches, local markets, natural attractions and Papeete highlights from L'Escale Vanille in Fa'a'ā.",
-        url: "/experiences",
+        url: toCanonicalAbsoluteUrl("/experiences"),
       },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          { "@type": "ListItem", position: 2, name: "Island Experiences", item: "/experiences" },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Island Experiences", path: "/experiences" },
+      ]),
       {
         "@type": "ItemList",
         name: "Nearby Attractions in Tahiti",
@@ -57,7 +59,7 @@ export default async function ExperiencesPage() {
             "@type": "TouristAttraction",
             name: item.title,
             description: item.description ?? undefined,
-            ...(item.image ? { image: item.image.url } : {}),
+            ...(item.image ? { image: toAbsoluteAssetUrl(item.image.url) } : {}),
             ...(item.category ? { touristType: item.category } : {}),
           },
         })),

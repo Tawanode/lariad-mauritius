@@ -11,6 +11,11 @@ import {
 import { getPublishedCmsTemplateForEntity } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import AmenityIcon from "@/components/public/AmenityIcon";
@@ -76,41 +81,26 @@ export default async function RoomDetailPage({
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Our Properties",
-            item: "/properties",
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: property.name,
-            item: `/properties/${property.slug}`,
-          },
-          {
-            "@type": "ListItem",
-            position: 4,
-            name: "Rooms",
-            item: `/properties/${property.slug}/rooms`,
-          },
-          {
-            "@type": "ListItem",
-            position: 5,
-            name: room.name,
-            item: `/properties/${property.slug}/rooms/${room.slug}`,
-          },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Our Properties", path: "/properties" },
+        { name: property.name, path: `/properties/${property.slug}` },
+        { name: "Rooms", path: `/properties/${property.slug}/rooms` },
+        {
+          name: room.name,
+          path: `/properties/${property.slug}/rooms/${room.slug}`,
+        },
+      ]),
       {
         "@type": "Apartment",
         name: room.name,
+        url: toCanonicalAbsoluteUrl(
+          `/properties/${property.slug}/rooms/${room.slug}`
+        ),
         description: room.fullDescription ?? room.shortDescription ?? undefined,
-        ...(room.heroImage ? { image: room.heroImage.url } : {}),
+        ...(room.heroImage
+          ? { image: toAbsoluteAssetUrl(room.heroImage.url) }
+          : {}),
         occupancy: {
           "@type": "QuantitativeValue",
           maxValue: room.maxGuests,

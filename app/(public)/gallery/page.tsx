@@ -4,6 +4,11 @@ import { getPublishedGalleryData } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -32,22 +37,19 @@ export default async function GalleryPage() {
   const galleryStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          { "@type": "ListItem", position: 2, name: "Gallery", item: "/gallery" },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Gallery", path: "/gallery" },
+      ]),
       {
         "@type": "ImageGallery",
         name: "L'Escale Vanille Photo Gallery",
         description:
           "Curated photographs of L'Escale Vanille self-catering apartments, private facilities, tropical gardens, and nearby Tahiti attractions in Fa'a'ā, French Polynesia.",
-        url: "/gallery",
+        url: toCanonicalAbsoluteUrl("/gallery"),
         associatedMedia: items.map((item) => ({
           "@type": "ImageObject",
-          contentUrl: item.src,
+          contentUrl: toAbsoluteAssetUrl(item.src),
           name: item.caption,
           description: item.alt,
         })),

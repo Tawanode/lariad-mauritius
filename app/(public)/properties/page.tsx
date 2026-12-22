@@ -5,6 +5,7 @@ import { getPublishedProperties } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import { buildStandaloneBreadcrumbJsonLd } from "@/lib/seo/structured-data";
 import PropertiesDirectory from "@/components/properties/PropertiesDirectory";
 
 export const revalidate = 3600;
@@ -26,14 +27,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PropertiesPage() {
   const cms = await getPublishedCmsPageBySlug("properties");
 
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-      { "@type": "ListItem", position: 2, name: "Our Properties", item: "/properties" },
-    ],
-  };
+  const breadcrumbJsonLd = buildStandaloneBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Our Properties", path: "/properties" },
+  ]);
 
   if (cms && cms.sections.length > 0) {
     return (

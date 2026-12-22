@@ -4,6 +4,11 @@ import { getPrimaryPublishedProperty } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toAbsoluteAssetUrl,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -33,13 +38,10 @@ export default async function RoomsPage() {
   const roomsStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          { "@type": "ListItem", position: 2, name: "Rooms & Accommodation", item: "/rooms" },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Rooms & Accommodation", path: "/rooms" },
+      ]),
       {
         "@type": "ItemList",
         name: `Self-Catering Apartments at ${primaryProperty?.name ?? "L'Escale Vanille"}`,
@@ -50,8 +52,10 @@ export default async function RoomsPage() {
             "@type": "Apartment",
             name: room.name,
             description: room.shortDescription ?? undefined,
-            ...(room.heroImage ? { image: room.heroImage.url } : {}),
-            url: `/properties/${primaryProperty?.slug ?? "lescale-vanille"}/rooms/${room.slug}`,
+            ...(room.heroImage ? { image: toAbsoluteAssetUrl(room.heroImage.url) } : {}),
+            url: toCanonicalAbsoluteUrl(
+              `/properties/${primaryProperty?.slug ?? "lescale-vanille"}/rooms/${room.slug}`
+            ),
             occupancy: {
               "@type": "QuantitativeValue",
               maxValue: room.maxGuests,

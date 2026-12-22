@@ -5,6 +5,10 @@ import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
+  buildBreadcrumbListJsonLd,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
+import {
   buildRoomOptionsForProperty,
   DEFAULT_WHATSAPP_DIGITS,
   type PropertyEnquiryOption,
@@ -48,23 +52,20 @@ export default async function ContactPage() {
   const contactStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          { "@type": "ListItem", position: 2, name: "Contact & Reservations", item: "/contact" },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Contact & Reservations", path: "/contact" },
+      ]),
       {
         "@type": "ContactPage",
         name: "Contact & Reservations | L'Escale Vanille, Tahiti",
         description:
           "Contact L'Escale Vanille in Fa'a'ā, Tahiti for apartment enquiries, direct reservations, arrival information and directions near Tahiti-Faa'a Airport.",
-        url: "/contact",
+        url: toCanonicalAbsoluteUrl("/contact"),
         mainEntity: {
           "@type": "LodgingBusiness",
           name: primary?.legalName ?? "L'Escale Vanille - 500m de l'aéroport",
-          url: "/",
+          url: toCanonicalAbsoluteUrl("/"),
           telephone: primary?.phone ?? "+68989735576",
           address: {
             "@type": "PostalAddress",

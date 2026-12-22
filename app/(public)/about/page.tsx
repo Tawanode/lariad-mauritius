@@ -4,6 +4,10 @@ import { getPrimaryPublishedProperty } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
+import {
+  buildBreadcrumbListJsonLd,
+  toCanonicalAbsoluteUrl,
+} from "@/lib/seo/structured-data";
 
 export const revalidate = 3600;
 
@@ -32,23 +36,20 @@ export default async function AboutPage() {
   const aboutStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: "/" },
-          { "@type": "ListItem", position: 2, name: "About", item: "/about" },
-        ],
-      },
+      buildBreadcrumbListJsonLd([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about" },
+      ]),
       {
         "@type": "AboutPage",
         name: "About L'Escale Vanille | Accommodation in Tahiti",
         description:
           "Discover L'Escale Vanille, our peaceful self-catering apartments, comfortable facilities and convenient location in Fa'a'ā, Tahiti, French Polynesia.",
-        url: "/about",
+        url: toCanonicalAbsoluteUrl("/about"),
         about: {
           "@type": "LodgingBusiness",
           name: primaryProperty?.legalName ?? "L'Escale Vanille - 500m de l'aéroport",
-          url: "/",
+          url: toCanonicalAbsoluteUrl("/"),
         },
       },
     ],
