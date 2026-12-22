@@ -569,47 +569,33 @@ export function BookingEngineClient({
                     className="h-3.5 w-3.5 text-[#263E32]"
                     aria-hidden="true"
                   />
-                  <dt className="sr-only">Guests</dt>
-                  <dd>Up to {selectedRoom.maxGuests} guests</dd>
+                  <dt className="sr-only">
+                    {locale === "fr" ? "Capacité" : "Guests"}
+                  </dt>
+                  <dd>{bDict.guests(selectedRoom.maxGuests)}</dd>
                 </div>
-                {formatCount(
-                  selectedRoom.bedroomCount,
-                  "Bedroom",
-                  "Bedrooms"
-                ) ? (
+                {selectedRoom.bedroomCount && selectedRoom.bedroomCount > 0 ? (
                   <div className="inline-flex items-center gap-1.5">
                     <BedDouble
                       className="h-3.5 w-3.5 text-[#263E32]"
                       aria-hidden="true"
                     />
-                    <dt className="sr-only">Bedrooms</dt>
-                    <dd>
-                      {formatCount(
-                        selectedRoom.bedroomCount,
-                        "Bedroom",
-                        "Bedrooms"
-                      )}
-                    </dd>
+                    <dt className="sr-only">
+                      {locale === "fr" ? "Chambres" : "Bedrooms"}
+                    </dt>
+                    <dd>{bDict.bedroom(selectedRoom.bedroomCount)}</dd>
                   </div>
                 ) : null}
-                {formatCount(
-                  selectedRoom.bathroomCount,
-                  "Bathroom",
-                  "Bathrooms"
-                ) ? (
+                {selectedRoom.bathroomCount && selectedRoom.bathroomCount > 0 ? (
                   <div className="inline-flex items-center gap-1.5">
                     <Bath
                       className="h-3.5 w-3.5 text-[#263E32]"
                       aria-hidden="true"
                     />
-                    <dt className="sr-only">Bathrooms</dt>
-                    <dd>
-                      {formatCount(
-                        selectedRoom.bathroomCount,
-                        "Bathroom",
-                        "Bathrooms"
-                      )}
-                    </dd>
+                    <dt className="sr-only">
+                      {locale === "fr" ? "Salles de bain" : "Bathrooms"}
+                    </dt>
+                    <dd>{bDict.bathroom(selectedRoom.bathroomCount)}</dd>
                   </div>
                 ) : null}
               </dl>

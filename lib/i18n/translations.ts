@@ -468,6 +468,209 @@ const EXACT_FR_MAP: Readonly<Record<string, string>> = {
     "Les appartements disposent-ils d'une cuisine ?",
   "What languages do you speak?":
     "Quelles langues parlez-vous ?",
+
+  // Additional Amenities from Supabase
+  "500 m from Airport": "À 500 m de l'aéroport",
+  "Self-Catering Kitchenette": "Kitchenette équipée",
+  "Free High-Speed Wi-Fi": "Wi-Fi haut débit gratuit",
+  "Free On-Site Parking": "Parking gratuit sur place",
+  "Bicycle Parking": "Parking à vélos",
+  "Tropical Garden & Outdoor Seating": "Jardin tropical et coin détente",
+  "Weekly Housekeeping": "Ménage hebdomadaire",
+  "Private & Express Check-in / Check-out": "Arrivée / départ privé et express",
+  "Airport Shuttle Assistance": "Assistance navette aéroport",
+  "Car & Scooter Rental Assistance": "Aide à la location de voiture / scooter",
+  "24/7 Exterior & Common Area CCTV": "Vidéosurveillance 24h/24 (extérieurs & parties communes)",
+  "Complimentary Toiletries & Towels": "Articles de toilette et serviettes offerts",
+  "Private Bathroom with Bath/Shower": "Salle de bain privative avec baignoire/douche",
+  "Private Bathroom with Shower": "Salle de bain privative avec douche",
+  "2 Double Beds with Fresh Linens": "2 lits doubles avec linge de maison",
+
+  // All 6 Policies (titles + descriptions)
+  "Check-in and check-out are flexible upon request and arranged in advance. Please share your expected arrival time when enquiring so we can confirm availability for your schedule.":
+    "L'arrivée et le départ sont flexibles sur demande et convenus à l'avance. Merci d'indiquer votre heure d'arrivée estimée afin de confirmer votre accueil.",
+  "Smoking Policy": "Politique tabac",
+  "All apartments are strictly non-smoking to keep interiors fresh for every guest. Designated outdoor smoking areas are available on the property.":
+    "Tous les appartements sont strictement non-fumeurs afin de préserver un intérieur agréable pour chacun. Des zones fumeurs extérieures sont aménagées sur la propriété.",
+  "Pet Policy": "Animaux de compagnie",
+  "Pets are allowed upon prior request and approval. Additional charges may apply, so please mention your pet before confirming a reservation.":
+    "Les animaux de compagnie sont acceptés sur demande préalable. Des frais supplémentaires peuvent s'appliquer ; merci de nous en informer avant confirmation.",
+  "House Rules": "Règlement intérieur",
+  "No minimum age requirement for check-in. Bachelor/bachelorette parties and loud events are strictly prohibited to preserve the quiet residential neighbourhood.":
+    "Aucun âge minimum requis pour l'enregistrement. Les fêtes et événements bruyants sont strictement interdits afin de préserver le calme du quartier résidentiel.",
+  "Parking & Arrival Arrangements": "Parking et arrivée",
+  "Free private on-site parking and bicycle parking are available for guests. Airport shuttle service and car or scooter rental assistance can be enquired about in advance (subject to confirmation).":
+    "Un parking privé gratuit et un parking à vélos sont mis à disposition. Un service de navette aéroport ainsi qu'une aide à la location de voiture ou de scooter peuvent être demandés à l'avance (sous réserve de disponibilité).",
+  "Reservations & Languages": "Réservations et langues",
+  "Direct enquiries are handled in English and French. For modification requests, cancellation terms, or specific stay conditions, please contact us directly before booking.":
+    "Les demandes directes sont traitées en français et en anglais. Pour toute modification, condition d'annulation ou demande spécifique, contactez-nous directement avant de réserver.",
+
+  // Remaining CMS Headings, Eyebrows & Subheadings
+  "ABOUT THE PROPERTY": "À PROPOS DE L'ÉTABLISSEMENT",
+  "ACCOMMODATION ENQUIRY": "DEMANDE D'HÉBERGEMENT",
+  "ACCOMMODATION · FA'A'Ā, TAHITI": "HÉBERGEMENT · FA'A'Ā, TAHITI",
+  "ACCOMMODATIONS": "HÉBERGEMENTS",
+  "AMENITIES": "ÉQUIPEMENTS",
+  "AROUND FA'A'Ā & PAPEETE": "AUTOUR DE FA'A'Ā & PAPEETE",
+  "COMFORT & CONVENIENCE": "CONFORT & PRATICITÉ",
+  "DIRECT CHANNELS": "CANAUX DIRECTS",
+  "DIRECTIONS": "ITINÉRAIRE",
+  "DISCOVER TAHITI": "DÉCOUVRIR TAHITI",
+  "FACILITIES & CARE": "ÉQUIPEMENTS & SERVICES",
+  "FA'A'Ā, TAHITI": "FA'A'Ā, TAHITI",
+  "FRENCH POLYNESIA": "POLYNÉSIE FRANÇAISE",
+  "GOOD TO KNOW": "BON À SAVOIR",
+  "GUEST FEEDBACK": "AVIS VOYAGEURS",
+  "WE'RE HERE TO HELP": "NOUS SOMMES À VOTRE ÉCOUTE",
+  "WHY GUESTS CHOOSE US": "POURQUOI NOUS CHOISIR",
+  "STAY POLICIES": "CONDITIONS DE SÉJOUR",
+  "A Glimpse of L'Escale Vanille": "Un aperçu de L'Escale Vanille",
+  "A quick look at our walkways, kitchenettes, bathrooms, and tropical garden.":
+    "Un aperçu de nos allées, kitchenettes, salles de bain et jardin tropical.",
+  "About L'Escale Vanille": "À propos de L'Escale Vanille",
+  "Accommodation FAQs": "Questions fréquentes — Hébergements",
+  "Accommodations": "Hébergements",
+  "Apartments at This Property": "Appartements de cet établissement",
+  "At the Gateway to Tahiti": "Aux portes de Tahiti",
+  "Beaches & Coastline": "Plages et littoral",
+  "Check-in, Rules & Practical Info": "Arrivée, règlement et infos pratiques",
+  "Choose Your Apartment": "Choisissez votre appartement",
+  "Coastline, Culture & Island Nature": "Littoral, culture et nature insulaire",
+  "Comfortable Self-Catering Accommodation": "Hébergement indépendant et confortable",
+  "Comfortable independent stays, just 500 metres from Tahiti-Faa'a Airport.":
+    "Des séjours indépendants et confortables, à seulement 500 mètres de l'aéroport de Tahiti-Faa'a.",
+  "Common questions about our apartments, amenities, and arrival arrangements.":
+    "Questions fréquentes sur nos appartements, équipements et modalités d'arrivée.",
+  "Contact & Reservations": "Contact & Réservations",
+  "Contact Our Property": "Contacter notre établissement",
+  "Convenient Airport Location": "Emplacement idéal près de l'aéroport",
+  "Convenient Location": "Emplacement pratique",
+  "Culture & Local Life": "Culture et vie locale",
+  "Discover L'Escale Vanille": "Découvrir L'Escale Vanille",
+  "Enquire via WhatsApp": "Contacter via WhatsApp",
+  "Essential information to help you plan your arrival and stay in Fa'a'ā, Tahiti.":
+    "Informations essentielles pour préparer votre arrivée et votre séjour à Fa'a'ā, Tahiti.",
+  "Everything prepared for a restful independent stay.":
+    "Tout est prévu pour un séjour indépendant et reposant.",
+  "Explore Our Apartments": "Découvrir nos appartements",
+  "Explore Our Rooms": "Découvrir nos appartements",
+  "Explore Tahiti From Our Doorstep": "Explorez Tahiti depuis notre porte",
+  "Explore attractions": "Découvrir les attractions",
+  "Facilities & Amenities": "Équipements & services",
+  "Find L'Escale Vanille": "Trouver L'Escale Vanille",
+  "Find us on the map or open turn-by-turn directions.":
+    "Retrouvez-nous sur la carte ou ouvrez l'itinéraire détaillé.",
+  "Welcome to L'Escale Vanille": "Bienvenue à L'Escale Vanille",
+  "Why Stay at L'Escale Vanille?": "Pourquoi séjourner à L'Escale Vanille ?",
+  "Your Home Away from Home in Tahiti": "Votre chez-vous à Tahiti",
+  "Your Peaceful Escape in Tahiti": "Votre escale paisible à Tahiti",
+  "Your Peaceful Stay Near Tahiti-Faa'a Airport":
+    "Votre séjour paisible près de l'aéroport de Tahiti-Faa'a",
+  "Your Tahitian Escape Awaits": "Votre escapade tahitienne vous attend",
+  "View All Accommodation": "Voir tous les hébergements",
+  "View Apartments": "Voir les appartements",
+  "View nearby map": "Voir la carte des environs",
+  "Verified amenities published for this property.":
+    "Équipements vérifiés publiés pour cet établissement.",
+  "Bright, air-conditioned self-catering stays featuring private bathrooms, kitchenettes, free Wi-Fi, and access to the tropical garden.":
+    "Des appartements lumineux, climatisés et indépendants avec salle de bain privative, kitchenette, Wi-Fi gratuit et accès au jardin tropical.",
+  "Calm island surroundings paired with practical everyday amenities.":
+    "Un cadre insulaire paisible associé à des équipements pratiques au quotidien.",
+  "Choose your self-catering apartment in Fa'a'ā and plan a restful stay just 500 metres from Tahiti-Faa'a International Airport.":
+    "Choisissez votre appartement indépendant à Fa'a'ā et préparez un séjour reposant à seulement 500 mètres de l'aéroport international de Tahiti-Faa'a.",
+  "Contact our team directly for availability, airport proximity details, and recommendations for Tahiti.":
+    "Contactez notre équipe directement pour les disponibilités, les informations d'accès à l'aéroport et nos recommandations sur Tahiti.",
+  "Contact us directly for availability and tailored arrival support.":
+    "Contactez-nous directement pour les disponibilités et un accompagnement personnalisé à votre arrivée.",
+  "Discover our published self-catering stays, each offering comfortable independent accommodation and direct local support.":
+    "Découvrez nos appartements indépendants publiés, offrant un confort autonome et un accompagnement local direct.",
+  "Discover our self-catering apartments, peaceful surroundings and the beauty of Tahiti through our carefully curated photo collection.":
+    "Découvrez nos appartements indépendants, notre cadre paisible et la beauté de Tahiti à travers notre galerie photo.",
+  "Every air-conditioned apartment includes a private bathroom, free high-speed Wi-Fi, and a practical kitchenette so you can prepare fresh market produce and enjoy independent holiday living at your own pace.":
+    "Chaque appartement climatisé comprend une salle de bain privative, le Wi-Fi haut débit gratuit et une kitchenette pratique pour cuisiner les produits frais du marché et profiter de votre séjour à votre rythme.",
+  "Explore our apartments and find your ideal stay in Tahiti.":
+    "Découvrez nos appartements et trouvez votre séjour idéal à Tahiti.",
+  "Explore our sunlit apartments, private bathrooms, garden seating, and everyday surroundings in Fa'a'ā.":
+    "Découvrez nos appartements lumineux, salles de bain privatives, coin jardin et cadre quotidien à Fa'a'ā.",
+  "Explore published accommodation categories available at this location.":
+    "Découvrez les catégories d'hébergement disponibles à cette adresse.",
+  "Get in touch with L'Escale Vanille in Fa'a'ā, Tahiti for accommodation enquiries, reservations, and arrival information.":
+    "Contactez L'Escale Vanille à Fa'a'ā, Tahiti pour vos demandes d'hébergement, réservations et informations d'arrivée.",
+  "500 metres (about a 7-minute walk) from Tahiti-Faa'a International Airport, with straightforward access to Papeete's waterfront, markets, and coastal routes.":
+    "À 500 mètres (environ 7 minutes à pied) de l'aéroport international de Tahiti-Faa'a, avec un accès facile au front de mer, aux marchés et aux routes côtières de Papeete.",
+  "2 Aroa Aline, 98702 Fa'a'ā, Tahiti, French Polynesia — just 500 metres from the international terminal.":
+    "2 Aroa Aline, 98702 Fa'a'ā, Tahiti, Polynésie française — à seulement 500 mètres du terminal international.",
+
+  // Experiences & Categories
+  "Tahiti-Faa'a International Airport": "Aéroport international de Tahiti-Faa'a",
+  "International Airport": "Aéroport international",
+  "Papeete Town Center": "Centre-ville de Papeete",
+  "Town Center & Waterfront": "Centre-ville & front de mer",
+  "Local Market & Crafts": "Marché local & artisanat",
+  "Vaima Shopping Center": "Centre Vaima",
+  "Shopping & Dining": "Boutiques & restauration",
+  "Point Venus, Mahina": "Pointe Vénus, Mahina",
+  "Lighthouse & Black-Sand Beach": "Phare & plage de sable noir",
+  "Fautaua Waterfall": "Cascade de Fautaua",
+  "Valley & Waterfall Hike": "Vallée & randonnée vers la cascade",
+
+  // Remaining FAQ Questions
+  "How can I book directly with L'Escale Vanille?":
+    "Comment réserver directement auprès de L'Escale Vanille ?",
+  "What are your check-in and check-out arrangements?":
+    "Quelles sont les modalités d'arrivée et de départ ?",
+  "Can I request an early or late arrival?":
+    "Puis-je demander une arrivée anticipée ou tardive ?",
+  "How can I enquire about airport transportation?":
+    "Comment me renseigner sur le transfert aéroport ?",
+  "Are pets allowed at the property?":
+    "Les animaux de compagnie sont-ils acceptés ?",
+  "How can I modify an existing reservation or ask about cancellation conditions?":
+    "Comment modifier une réservation existante ou connaître les conditions d'annulation ?",
+  "How can I obtain directions or speak to someone directly?":
+    "Comment obtenir l'itinéraire ou parler directement à quelqu'un ?",
+  "What can I do near L'Escale Vanille?":
+    "Que faire à proximité de L'Escale Vanille ?",
+  "How far is the property from Tahiti-Faa'a Airport?":
+    "À quelle distance se trouve l'établissement de l'aéroport de Tahiti-Faa'a ?",
+  "How can I travel from Fa'a'ā to Papeete?":
+    "Comment se rendre de Fa'a'ā à Papeete ?",
+  "What can I do during a short Tahiti stopover?":
+    "Que faire lors d'une courte escale à Tahiti ?",
+  "Are beaches accessible from the property?":
+    "Les plages sont-elles accessibles depuis l'établissement ?",
+  "Where can I explore local markets and shopping in Tahiti?":
+    "Où découvrir les marchés locaux et faire du shopping à Tahiti ?",
+  "Can hosts Francky and Tevahine assist with local recommendations or transport?":
+    "Francky et Tevahine peuvent-ils aider avec des recommandations locales ou le transport ?",
+  "Are the attractions and itineraries organized tours by L'Escale Vanille?":
+    "Les attractions et itinéraires sont-ils des excursions organisées par L'Escale Vanille ?",
+  "How far is L'Escale Vanille from Tahiti-Faa'a Airport?":
+    "À quelle distance se trouve L'Escale Vanille de l'aéroport de Tahiti-Faa'a ?",
+  "What accommodation options are available?":
+    "Quels types d'hébergement sont disponibles ?",
+  "Do the apartments have private bathrooms?":
+    "Les appartements disposent-ils de salles de bain privatives ?",
+  "Are self-catering facilities available?":
+    "Des équipements pour cuisiner sont-ils disponibles ?",
+  "Is the accommodation suitable for overnight transit stays?":
+    "L'hébergement convient-il aux séjours de transit d'une nuit ?",
+  "What are the check-in and check-out times?":
+    "Quels sont les horaires d'arrivée et de départ ?",
+  "How far is the property from Papeete?":
+    "À quelle distance se trouve l'établissement de Papeete ?",
+  "How can guests enquire or book directly with L'Escale Vanille?":
+    "Comment se renseigner ou réserver directement auprès de L'Escale Vanille ?",
+  "Do both apartments have private bathrooms?":
+    "Les deux appartements disposent-ils d'une salle de bain privative ?",
+  "Are the kitchenettes private or shared?":
+    "Les kitchenettes sont-elles privatives ou partagées ?",
+  "Are the apartments air-conditioned and equipped with Wi-Fi?":
+    "Les appartements sont-ils climatisés et équipés du Wi-Fi ?",
+  "Is on-site parking available for guests?":
+    "Un parking sur place est-il disponible pour les voyageurs ?",
+  "How can guests check apartment availability and book directly?":
+    "Comment vérifier les disponibilités et réserver directement ?",
 };
 
 /**

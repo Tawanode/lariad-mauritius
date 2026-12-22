@@ -361,8 +361,8 @@ function renderPublicSection(
             <nav aria-label="Breadcrumb" className="mb-6 md:mb-8">
               <ol className="flex items-center gap-2 font-button text-xs sm:text-[13px] text-[#62685F]">
                 <li>
-                  <Link href="/" className="hover:text-[#263E32] transition-colors">
-                    Home
+                  <Link href={localizeHref("/", locale)} className="hover:text-[#263E32] transition-colors">
+                    {getDictionary(locale).common.home}
                   </Link>
                 </li>
                 <li aria-hidden="true">
@@ -733,12 +733,12 @@ function renderPublicSection(
                       <div className="flex flex-wrap gap-4 py-3 border-y border-[#E6D4B7]/60 text-[13px] sm:text-sm font-button text-[#232923]">
                         <span className="inline-flex items-center gap-1.5">
                           <Users className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
-                          Up to {room.maxGuests} guests
+                          {getDictionary(locale).room.upToGuests(room.maxGuests)}
                         </span>
                         {room.bedConfiguration ? (
                           <span className="inline-flex items-center gap-1.5">
                             <BedDouble className="w-4 h-4 text-[#263E32]" aria-hidden="true" />
-                            {room.bedConfiguration}
+                            {translateText(room.bedConfiguration, locale)}
                           </span>
                         ) : null}
                       </div>
@@ -755,16 +755,19 @@ function renderPublicSection(
                           className="px-6 py-3 text-xs"
                         />
                         <Link
-                          href={`/contact?property=${encodeURIComponent(propSlug)}&room=${encodeURIComponent(room.slug)}#enquiry-form`}
+                          href={localizeHref(
+                            `/contact?property=${encodeURIComponent(propSlug)}&room=${encodeURIComponent(room.slug)}#enquiry-form`,
+                            locale
+                          )}
                           className="font-button text-xs font-medium uppercase tracking-[0.12em] text-[#62685F] hover:text-[#263E32] underline underline-offset-4"
                         >
-                          Enquire
+                          {translateText("Enquire", locale)}
                         </Link>
                         <Link
-                          href={roomHref}
+                          href={localizeHref(roomHref, locale)}
                           className="font-button text-xs font-medium uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
                         >
-                          Explore Apartment
+                          {ctaDict.exploreApartment}
                           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
                       </div>
@@ -813,17 +816,17 @@ function renderPublicSection(
                         {room.name}
                       </h3>
                       <p className="font-button text-sm text-[#62685F] leading-[1.65]">
-                        {room.shortDescription || room.fullDescription}
+                        {translateText(room.shortDescription || room.fullDescription, locale)}
                       </p>
                       <div className="flex flex-wrap gap-3 text-xs font-button text-[#232923] pt-1">
                         <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#F8F5EE] px-2.5 py-1">
                           <Users className="w-3.5 h-3.5 text-[#263E32]" aria-hidden="true" />
-                          Up to {room.maxGuests} guests
+                          {getDictionary(locale).room.upToGuests(room.maxGuests)}
                         </span>
                         {room.bedConfiguration ? (
                           <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#F8F5EE] px-2.5 py-1">
                             <BedDouble className="w-3.5 h-3.5 text-[#263E32]" aria-hidden="true" />
-                            {room.bedConfiguration}
+                            {translateText(room.bedConfiguration, locale)}
                           </span>
                         ) : null}
                       </div>
@@ -840,10 +843,10 @@ function renderPublicSection(
                           className="px-5 py-2.5 text-xs"
                         />
                         <Link
-                          href={`/properties/${propSlug}/rooms/${room.slug}`}
+                          href={localizeHref(`/properties/${propSlug}/rooms/${room.slug}`, locale)}
                           className="inline-flex items-center justify-center rounded-[4px] border border-[#263E32]/40 hover:border-[#263E32] px-5 py-2.5 text-xs font-button font-semibold uppercase tracking-[0.12em] text-[#263E32]"
                         >
-                          View Details
+                          {ctaDict.viewDetails}
                         </Link>
                       </div>
                     </div>
@@ -898,17 +901,17 @@ function renderPublicSection(
                       </div>
                       <div className={`lg:col-span-6 space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
                         <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-tight">
-                          {str(item.title)}
+                          {translateText(str(item.title), locale)}
                         </h3>
                         <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                          {str(item.description)}
+                          {translateText(str(item.description), locale)}
                         </p>
                         {linkHref && linkLabel ? (
                           <Link
-                            href={linkHref}
+                            href={localizeHref(linkHref, locale)}
                             className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5"
                           >
-                            {linkLabel}
+                            {translateText(linkLabel, locale)}
                             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                           </Link>
                         ) : null}
@@ -940,18 +943,18 @@ function renderPublicSection(
                       </div>
                     ) : null}
                     <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2.5">
-                      {str(item.title)}
+                      {translateText(str(item.title), locale)}
                     </h3>
                     <p className="font-button text-[15px] text-[#62685F] leading-[1.68] mb-4">
-                      {str(item.description)}
+                      {translateText(str(item.description), locale)}
                     </p>
                     {linkHref && linkLabel ? (
                       <div className="mt-auto">
                         <Link
-                          href={linkHref}
+                          href={localizeHref(linkHref, locale)}
                           className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
                         >
-                          {linkLabel}
+                          {translateText(linkLabel, locale)}
                           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
                       </div>
@@ -986,7 +989,7 @@ function renderPublicSection(
                   >
                     <Sparkles className="h-4 w-4 text-[#263E32] shrink-0" aria-hidden="true" />
                     <span className="font-button text-sm font-medium text-[#232923]">
-                      {amenity.name}
+                      {translateText(amenity.name, locale)}
                     </span>
                   </li>
                 ))}
@@ -1054,8 +1057,8 @@ function renderPublicSection(
                 id: item.id,
                 src: item.src,
                 alt: item.alt,
-                caption: item.caption,
-                category: item.categoryName,
+                caption: translateText(item.caption, locale),
+                category: translateText(item.categoryName, locale),
                 featured: item.featured,
                 propertySlug: item.propertySlug,
                 propertyName: item.propertyName,
@@ -1096,14 +1099,14 @@ function renderPublicSection(
                       </span>
                     ) : null}
                     {exp.category ? (
-                      <span className="font-button text-xs text-[#62685F]">{exp.category}</span>
+                      <span className="font-button text-xs text-[#62685F]">{translateText(exp.category, locale)}</span>
                     ) : null}
                   </div>
                   <h3 className="font-display text-[24px] text-[#232923] font-normal leading-snug mb-2">
-                    {exp.title}
+                    {translateText(exp.title, locale)}
                   </h3>
                   <p className="font-button text-sm sm:text-[15px] text-[#62685F] leading-[1.65]">
-                    {exp.description}
+                    {translateText(exp.description, locale)}
                   </p>
                 </article>
               ))}
@@ -1181,10 +1184,10 @@ function renderPublicSection(
             <CmsFaqAccordion
               items={displayFaqs.map((f) => ({
                 id: f.id,
-                question: f.question,
-                answer: f.answer,
-                ctaHref: f.ctaHref,
-                ctaLabel: f.ctaLabel,
+                question: translateText(f.question, locale),
+                answer: translateText(f.answer, locale),
+                ctaHref: f.ctaHref ? localizeHref(f.ctaHref, locale) : f.ctaHref,
+                ctaLabel: f.ctaLabel ? translateText(f.ctaLabel, locale) : f.ctaLabel,
               }))}
             />
           </div>
@@ -1210,10 +1213,10 @@ function renderPublicSection(
                     className="rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6 space-y-2"
                   >
                     <h3 className="font-display text-[22px] text-[#232923] font-normal">
-                      {pol.title}
+                      {translateText(pol.title, locale)}
                     </h3>
                     <p className="font-button text-sm text-[#62685F] leading-[1.65]">
-                      {pol.description}
+                      {translateText(pol.description, locale)}
                     </p>
                   </article>
                 ))}
@@ -1261,7 +1264,11 @@ function renderPublicSection(
               <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
                 <MessageCircle className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
                 <h3 className="font-display text-[22px] text-[#232923]">WhatsApp</h3>
-                <p className="font-button text-sm text-[#62685F]">Fastest reply in English or French.</p>
+                <p className="font-button text-sm text-[#62685F]">
+                  {locale === "fr"
+                    ? "Réponse rapide en français ou en anglais."
+                    : "Fastest reply in English or French."}
+                </p>
                 <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-block font-button text-sm font-semibold text-[#263E32] underline">
                   Message {phone}
                 </a>
