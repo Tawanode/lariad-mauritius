@@ -13,7 +13,10 @@ export default function NotFound() {
 
         <div className="space-y-2">
           <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
-            404 — Page Not Found · Page Introuvable
+            <span translate="no" className="notranslate">
+              L&apos;Escale Vanille
+            </span>{" "}
+            · 404 — Page Not Found · Page Introuvable
           </p>
           <h1 className="font-display text-[36px] sm:text-[46px] text-[#232923] font-normal leading-[1.1]">
             We couldn&apos;t find this page

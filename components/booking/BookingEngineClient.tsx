@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
 import { getDictionary, translateText } from "@/lib/i18n/translations";
+import { protectBrandNames } from "@/components/global/BrandText";
 
 declare global {
   interface Window {
@@ -509,7 +510,8 @@ export function BookingEngineClient({
                   locale
                 )}
                 scroll={false}
-                className={`rounded-[4px] border px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                translate="no"
+                className={`notranslate rounded-[4px] border px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
                   isActive
                     ? "border-[#263E32] bg-[#263E32] text-[#F8F5EE]"
                     : "border-[#E6D4B7] bg-white text-[#232923] hover:border-[#263E32] hover:text-[#263E32]"
@@ -553,12 +555,15 @@ export function BookingEngineClient({
                   {bDict.selected}
                 </span>
               </div>
-              <h2 className="font-display text-[26px] sm:text-[30px] text-[#232923] font-normal leading-[1.14]">
+              <h2
+                translate="no"
+                className="notranslate font-display text-[26px] sm:text-[30px] text-[#232923] font-normal leading-[1.14]"
+              >
                 {selectedRoom.name}
               </h2>
               {selectedRoom.shortDescription ? (
                 <p className="font-button text-[13px] sm:text-[14px] text-[#62685F] leading-[1.6]">
-                  {translateText(selectedRoom.shortDescription, locale)}
+                  {protectBrandNames(translateText(selectedRoom.shortDescription, locale))}
                 </p>
               ) : null}
             </div>
@@ -684,13 +689,16 @@ export function BookingEngineClient({
                       <p className="font-button text-[11px] font-semibold uppercase tracking-[0.2em] text-[#263E32]">
                         {room.categoryLabel || "Self-Catering Apartment"}
                       </p>
-                      <h2 className="font-display text-[28px] sm:text-[32px] text-[#232923] font-normal leading-[1.12]">
+                      <h2
+                        translate="no"
+                        className="notranslate font-display text-[28px] sm:text-[32px] text-[#232923] font-normal leading-[1.12]"
+                      >
                         {room.name}
                       </h2>
                     </div>
                     {room.shortDescription ? (
                       <p className="font-button text-[14px] text-[#62685F] leading-[1.65]">
-                        {room.shortDescription}
+                        {protectBrandNames(room.shortDescription)}
                       </p>
                     ) : null}
                   </div>

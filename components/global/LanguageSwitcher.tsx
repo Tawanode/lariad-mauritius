@@ -55,9 +55,10 @@ export function LanguageSwitcher({
   return (
     <div
       role="group"
+      translate="no"
       aria-label={activeLocale === "fr" ? "Changer de langue" : "Switch language"}
       className={cn(
-        "inline-flex items-center rounded-[3px] border p-0.5 font-button text-[11px] font-semibold tracking-[0.08em] shrink-0",
+        "notranslate inline-flex items-center rounded-[3px] border p-0.5 font-button text-[11px] font-semibold tracking-[0.08em] shrink-0",
         isLight
           ? "border-[#263E32]/25 bg-[#F8F5EE]"
           : "border-[#E6D4B7]/35 bg-[#14231C]/40",
@@ -73,6 +74,7 @@ export function LanguageSwitcher({
             href={opt.href}
             hrefLang={opt.code}
             lang={opt.code}
+            translate="no"
             aria-label={opt.aria}
             aria-current={isActive ? "true" : undefined}
             prefetch={false}
@@ -89,7 +91,7 @@ export function LanguageSwitcher({
               onSelect?.();
             }}
             className={cn(
-              "px-2 py-1 rounded-[2px] leading-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2",
+              "notranslate px-2 py-1 rounded-[2px] leading-none transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2",
               isLight
                 ? isActive
                   ? "bg-[#263E32] text-[#F8F5EE] focus-visible:ring-[#263E32]/70"

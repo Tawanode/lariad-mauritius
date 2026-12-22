@@ -7,6 +7,7 @@ import { propertyDetails } from "@/data/content";
 import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
 import { getDictionary, translateText } from "@/lib/i18n/translations";
 import { CONSENT_OPEN_EVENT } from "@/lib/analytics/ga4";
+import { protectBrandNames } from "@/components/global/BrandText";
 import type {
   PublicBrandSettings,
   PublicNavigationItem,
@@ -114,12 +115,15 @@ export default function Footer({
               className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded"
             >
               <Palmtree className="w-6 h-6 text-[#E6D4B7] shrink-0" aria-hidden="true" />
-              <span className="font-display text-2xl font-medium tracking-[0.02em] text-[#F8F5EE]">
+              <span
+                translate="no"
+                className="notranslate font-display text-2xl font-medium tracking-[0.02em] text-[#F8F5EE]"
+              >
                 {brandName}
               </span>
             </Link>
             <p className="font-button text-sm text-[#F8F5EE]/80 leading-[1.68] max-w-xs">
-              {tagline}
+              {protectBrandNames(tagline)}
             </p>
             <p className="font-button text-xs text-[#E6D4B7]/90">
               {propertyType}
@@ -155,7 +159,7 @@ export default function Footer({
               <div className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-[#E6D4B7] shrink-0 mt-1" aria-hidden="true" />
                 <span className="leading-relaxed">
-                  {siteName}
+                  {protectBrandNames(siteName)}
                   <br />
                   {addressText}
                 </span>
@@ -227,7 +231,7 @@ export default function Footer({
         {/* Bottom Row */}
         <div className="mt-12 pt-6 border-t border-[#E6D4B7]/15 flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-button text-[#F8F5EE]/70">
           <p>
-            &copy; {new Date().getFullYear()} {siteName}. {dict.footer.copyrightSuffix}
+            &copy; {new Date().getFullYear()} {protectBrandNames(siteName)}. {dict.footer.copyrightSuffix}
           </p>
           <div className="flex flex-wrap justify-center gap-6">
             {resolvedLegal.map((item) => (

@@ -5,6 +5,7 @@ import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import { localizeHref, type PublicLocale } from "@/lib/i18n/config";
 import { getDictionary, translateText } from "@/lib/i18n/translations";
+import { protectBrandNames } from "@/components/global/BrandText";
 import {
   ArrowDown,
   ArrowRight,
@@ -261,7 +262,7 @@ function renderPublicSection(
               tone.isDark ? "text-[#E6D4B7]" : "text-[#263E32]"
             }`}
           >
-            {eyebrow}
+            {protectBrandNames(eyebrow)}
           </p>
         ) : null}
         {heading ? (
@@ -270,7 +271,7 @@ function renderPublicSection(
               tone.isDark ? "text-[#F8F5EE]" : "text-[#232923]"
             }`}
           >
-            {heading}
+            {protectBrandNames(heading)}
           </HeadingTag>
         ) : null}
         {subheading ? (
@@ -279,7 +280,7 @@ function renderPublicSection(
               tone.isDark ? "text-[#F8F5EE]/85" : "text-[#62685F]"
             }`}
           >
-            {subheading}
+            {protectBrandNames(subheading)}
           </p>
         ) : null}
       </div>
@@ -323,7 +324,7 @@ function renderPublicSection(
           <div className="relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl">
             {eyebrow ? (
               <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.24em] text-[#E6D4B7] font-medium mb-4">
-                {eyebrow}
+                {protectBrandNames(eyebrow)}
               </p>
             ) : null}
             <HeadingTag className="font-display text-[38px] sm:text-6xl md:text-7xl text-[#F8F5EE] font-normal tracking-[-0.01em] leading-[1.08] mb-5 text-balance drop-shadow-[0_2px_14px_rgba(0,0,0,0.3)]">
@@ -331,7 +332,7 @@ function renderPublicSection(
             </HeadingTag>
             {subheading ? (
               <p className="font-button text-[15px] sm:text-base md:text-lg text-[#F8F5EE]/92 font-light leading-relaxed mb-8 max-w-xl mx-auto">
-                {subheading}
+                {protectBrandNames(subheading)}
               </p>
             ) : null}
             {primaryCta || secondaryCta ? (
@@ -381,7 +382,7 @@ function renderPublicSection(
                 <div className="lg:col-span-5 space-y-4">
                   {eyebrow ? (
                     <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
-                      {eyebrow}
+                      {protectBrandNames(eyebrow)}
                     </p>
                   ) : null}
                   <HeadingTag className="font-display text-[36px] sm:text-[48px] lg:text-[58px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em]">
@@ -389,7 +390,7 @@ function renderPublicSection(
                   </HeadingTag>
                   {subheading ? (
                     <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
-                      {subheading}
+                      {protectBrandNames(subheading)}
                     </p>
                   ) : null}
                   {primaryCta ? (
@@ -415,7 +416,7 @@ function renderPublicSection(
               <div className={`${isLeft ? "max-w-[820px]" : "max-w-[860px] mx-auto text-center"}`}>
                 {eyebrow ? (
                   <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
-                    {eyebrow}
+                    {protectBrandNames(eyebrow)}
                   </p>
                 ) : null}
                 <HeadingTag className="font-display text-[36px] sm:text-[48px] lg:text-[60px] text-[#232923] font-normal leading-[1.08] tracking-[-0.01em] mb-4">
@@ -427,7 +428,7 @@ function renderPublicSection(
                       isLeft ? "" : "mx-auto"
                     }`}
                   >
-                    {subheading}
+                    {protectBrandNames(subheading)}
                   </p>
                 ) : null}
                 {primaryCta || secondaryCta ? (
@@ -493,17 +494,17 @@ function renderPublicSection(
               <div className={`lg:col-span-6 space-y-5 ${imgLeft ? "lg:order-2" : "lg:order-1"}`}>
                 {eyebrow ? (
                   <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium">
-                    {eyebrow}
+                    {protectBrandNames(eyebrow)}
                   </p>
                 ) : null}
                 {heading ? (
                   <HeadingTag className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] tracking-[-0.01em]">
-                    {heading}
+                    {protectBrandNames(heading)}
                   </HeadingTag>
                 ) : null}
                 <div className="space-y-4 font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
                   {bodyParagraphs.map((para, idx) => (
-                    <p key={idx}>{para}</p>
+                    <p key={idx}>{protectBrandNames(para)}</p>
                   ))}
                 </div>
                 {primaryCta ? (
@@ -679,17 +680,17 @@ function renderPublicSection(
               <div className="max-w-2xl">
                 {eyebrow ? (
                   <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
-                    {eyebrow}
+                    {protectBrandNames(eyebrow)}
                   </p>
                 ) : null}
                 {heading ? (
                   <HeadingTag className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-3">
-                    {heading}
+                    {protectBrandNames(heading)}
                   </HeadingTag>
                 ) : null}
                 {subheading ? (
                   <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
-                    {subheading}
+                    {protectBrandNames(subheading)}
                   </p>
                 ) : null}
               </div>
@@ -725,7 +726,7 @@ function renderPublicSection(
                     </div>
                     <div className={`lg:col-span-5 space-y-4 ${isEven ? "lg:order-2" : "lg:order-1"}`}>
                       <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-[1.18]">
-                        {room.name}
+                        {protectBrandNames(room.name)}
                       </h3>
                       <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
                         {room.shortDescription}
@@ -813,10 +814,10 @@ function renderPublicSection(
                     ) : null}
                     <div className="p-6 flex flex-col flex-1 gap-3">
                       <h3 className="font-display text-[28px] text-[#232923] font-normal leading-tight">
-                        {room.name}
+                        {protectBrandNames(room.name)}
                       </h3>
                       <p className="font-button text-sm text-[#62685F] leading-[1.65]">
-                        {translateText(room.shortDescription || room.fullDescription, locale)}
+                        {protectBrandNames(translateText(room.shortDescription || room.fullDescription, locale))}
                       </p>
                       <div className="flex flex-wrap gap-3 text-xs font-button text-[#232923] pt-1">
                         <span className="inline-flex items-center gap-1 rounded-[4px] bg-[#F8F5EE] px-2.5 py-1">
@@ -901,10 +902,10 @@ function renderPublicSection(
                       </div>
                       <div className={`lg:col-span-6 space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
                         <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-tight">
-                          {translateText(str(item.title), locale)}
+                          {protectBrandNames(translateText(str(item.title), locale))}
                         </h3>
                         <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                          {translateText(str(item.description), locale)}
+                          {protectBrandNames(translateText(str(item.description), locale))}
                         </p>
                         {linkHref && linkLabel ? (
                           <Link
@@ -943,10 +944,10 @@ function renderPublicSection(
                       </div>
                     ) : null}
                     <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2.5">
-                      {translateText(str(item.title), locale)}
+                      {protectBrandNames(translateText(str(item.title), locale))}
                     </h3>
                     <p className="font-button text-[15px] text-[#62685F] leading-[1.68] mb-4">
-                      {translateText(str(item.description), locale)}
+                      {protectBrandNames(translateText(str(item.description), locale))}
                     </p>
                     {linkHref && linkLabel ? (
                       <div className="mt-auto">
@@ -1010,17 +1011,17 @@ function renderPublicSection(
               <div className="max-w-2xl">
                 {eyebrow ? (
                   <p className="font-button text-xs uppercase tracking-[0.22em] text-[#263E32] font-medium mb-3">
-                    {eyebrow}
+                    {protectBrandNames(eyebrow)}
                   </p>
                 ) : null}
                 {heading ? (
                   <HeadingTag className="font-display text-[32px] sm:text-[40px] lg:text-[48px] text-[#232923] font-normal leading-[1.12] mb-3">
-                    {heading}
+                    {protectBrandNames(heading)}
                   </HeadingTag>
                 ) : null}
                 {subheading ? (
                   <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
-                    {subheading}
+                    {protectBrandNames(subheading)}
                   </p>
                 ) : null}
               </div>
@@ -1213,10 +1214,10 @@ function renderPublicSection(
                     className="rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6 space-y-2"
                   >
                     <h3 className="font-display text-[22px] text-[#232923] font-normal">
-                      {translateText(pol.title, locale)}
+                      {protectBrandNames(translateText(pol.title, locale))}
                     </h3>
                     <p className="font-button text-sm text-[#62685F] leading-[1.65]">
-                      {translateText(pol.description, locale)}
+                      {protectBrandNames(translateText(pol.description, locale))}
                     </p>
                   </article>
                 ))}
@@ -1342,7 +1343,7 @@ function renderPublicSection(
                   tone.isDark ? "text-[#E6D4B7]" : "text-[#263E32]"
                 }`}
               >
-                {eyebrow}
+                {protectBrandNames(eyebrow)}
               </p>
             ) : null}
             {heading ? (
@@ -1351,7 +1352,7 @@ function renderPublicSection(
                   tone.isDark ? "text-[#F8F5EE]" : "text-[#232923]"
                 }`}
               >
-                {heading}
+                {protectBrandNames(heading)}
               </HeadingTag>
             ) : null}
             {subheading ? (
@@ -1360,7 +1361,7 @@ function renderPublicSection(
                   tone.isDark ? "text-[#F8F5EE]/85" : "text-[#62685F]"
                 }`}
               >
-                {subheading}
+                {protectBrandNames(subheading)}
               </p>
             ) : null}
             {primaryCta || secondaryCta ? (

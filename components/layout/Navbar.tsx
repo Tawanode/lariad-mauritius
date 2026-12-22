@@ -492,8 +492,9 @@ export default function Navbar({
             aria-hidden="true"
           />
           <span
+            translate="no"
             className={cn(
-              "font-display text-[19px] sm:text-2xl font-medium tracking-[0.03em] whitespace-nowrap transition-colors duration-300",
+              "notranslate font-display text-[19px] sm:text-2xl font-medium tracking-[0.03em] whitespace-nowrap transition-colors duration-300",
               isLight ? "text-[#263E32]" : "text-[#F8F5EE]"
             )}
           >
