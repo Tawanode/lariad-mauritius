@@ -70,6 +70,15 @@ const worker = {
       out = xmlRes;
     }
 
+    // Ensure HTTP 404 responses are explicitly non-indexable and never cached
+    // across future CMS publications.
+    if (out.status === 404 && isHtml) {
+      const notFoundRes = new Response(out.body, out);
+      notFoundRes.headers.set("X-Robots-Tag", "noindex, nofollow");
+      notFoundRes.headers.set("Cache-Control", "private, no-store");
+      out = notFoundRes;
+    }
+
     // Set `<html lang="fr">` at the edge for `/fr` and `/fr/*` HTML responses
     // so `app/layout.tsx` never has to call `headers()` (preserving ISR).
     if (isHtml && HtmlRewriterCtor) {

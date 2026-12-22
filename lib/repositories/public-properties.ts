@@ -412,7 +412,12 @@ export const getPublishedPropertyBySlug = cache(async function getPublishedPrope
     .eq("status", "published")
     .maybeSingle();
 
-  if (error || !propRow) return null;
+  if (error) {
+    throw new Error(
+      `Failed to load property "${normalizedSlug}": ${error.message}`
+    );
+  }
+  if (!propRow) return null;
 
   const p = propRow as unknown as AnyRow;
   const propertyId = String(p.id);

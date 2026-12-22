@@ -284,63 +284,73 @@ export const getPublishedCustomPageBySlug = cache(async function getPublishedCus
 ): Promise<CmsRenderData | null> {
   if (!isSupabaseConfigured()) return null;
 
-  try {
-    const supabase = createSupabasePublicClient();
-    const { data: pageData, error } = await supabase
-      .from("cms_pages")
-      .select("id,slug,page_type,title,status")
-      .eq("slug", slug)
-      .eq("page_type", "custom")
-      .eq("status", "published")
-      .maybeSingle();
+  const supabase = createSupabasePublicClient();
+  const { data: pageData, error } = await supabase
+    .from("cms_pages")
+    .select("id,slug,page_type,title,status")
+    .eq("slug", slug)
+    .eq("page_type", "custom")
+    .eq("status", "published")
+    .maybeSingle();
 
-    if (error || !pageData) return null;
-    const page = pageData as unknown as AnyRow;
-    const pageId = String(page.id);
+  if (error) {
+    throw new Error(`Failed to load CMS page "${slug}": ${error.message}`);
+  }
+  if (!pageData) return null;
+  const page = pageData as unknown as AnyRow;
+  const pageId = String(page.id);
 
-    const resolvedLocale: "en" | "fr" = locale === "fr" ? "fr" : "en";
-    const [pubRes, seoPrimary] = await Promise.all([
+  const resolvedLocale: "en" | "fr" = locale === "fr" ? "fr" : "en";
+  const [pubRes, seoPrimary] = await Promise.all([
+    supabase
+      .from("cms_publications")
+      .select("version_number,snapshot")
+      .eq("page_id", pageId)
+      .eq("locale", resolvedLocale)
+      .maybeSingle(),
+    fetchPublishedSeoForPage(pageId, resolvedLocale),
+  ]);
+
+  if (pubRes.error) {
+    throw new Error(
+      `Failed to load CMS publication for "${slug}": ${pubRes.error.message}`
+    );
+  }
+
+  let pub = pubRes.data as unknown as AnyRow | null;
+  let seo = seoPrimary;
+  if (!pub && resolvedLocale === "fr") {
+    const [enPubRes, enSeo] = await Promise.all([
       supabase
         .from("cms_publications")
         .select("version_number,snapshot")
         .eq("page_id", pageId)
-        .eq("locale", resolvedLocale)
+        .eq("locale", "en")
         .maybeSingle(),
-      fetchPublishedSeoForPage(pageId, resolvedLocale),
+      seoPrimary ? Promise.resolve(seoPrimary) : fetchPublishedSeoForPage(pageId, "en"),
     ]);
-
-    let pub = pubRes.data as unknown as AnyRow | null;
-    let seo = seoPrimary;
-    if (!pub && resolvedLocale === "fr") {
-      const [enPubRes, enSeo] = await Promise.all([
-        supabase
-          .from("cms_publications")
-          .select("version_number,snapshot")
-          .eq("page_id", pageId)
-          .eq("locale", "en")
-          .maybeSingle(),
-        seoPrimary ? Promise.resolve(seoPrimary) : fetchPublishedSeoForPage(pageId, "en"),
-      ]);
-      pub = enPubRes.data as unknown as AnyRow | null;
-      seo = enSeo;
+    if (enPubRes.error) {
+      throw new Error(
+        `Failed to load EN fallback CMS publication for "${slug}": ${enPubRes.error.message}`
+      );
     }
-
-    if (!pub) return null;
-    const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
-
-    return buildCmsRenderData({
-      pageId,
-      slug: String(page.slug),
-      title: String(page.title),
-      pageType: "custom",
-      locale: resolvedLocale,
-      versionNumber: Number(pub.version_number ?? 1),
-      sections,
-      seo,
-    });
-  } catch {
-    return null;
+    pub = enPubRes.data as unknown as AnyRow | null;
+    seo = enSeo;
   }
+
+  if (!pub) return null;
+  const sections = normalizeSnapshotSections(pub.snapshot).filter((s) => s.isVisible);
+
+  return buildCmsRenderData({
+    pageId,
+    slug: String(page.slug),
+    title: String(page.title),
+    pageType: "custom",
+    locale: resolvedLocale,
+    versionNumber: Number(pub.version_number ?? 1),
+    sections,
+    seo,
+  });
 });
 
 /**
