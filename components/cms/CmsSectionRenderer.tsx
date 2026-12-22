@@ -300,7 +300,11 @@ export function CmsSectionRenderer({
               }}
             />
           </div>
-          <div className="relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl">
+          <div
+            className={`relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl ${
+              isHomepageHero ? "translate-y-6 sm:translate-y-10 md:translate-y-14" : ""
+            }`}
+          >
             {eyebrow ? (
               <p className="font-button text-xs sm:text-[13px] uppercase tracking-[0.24em] text-[#E6D4B7] font-medium mb-4">
                 {eyebrow}

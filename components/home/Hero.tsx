@@ -33,8 +33,8 @@ export default function Hero() {
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#16241D]/35 to-transparent" />
       </div>
 
-      {/* Hero Content - Vertically centered */}
-      <div className="container relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl my-auto">
+      {/* Hero Content - Vertically centered, slightly shifted down */}
+      <div className="container relative z-10 mx-auto px-5 sm:px-6 md:px-8 text-center max-w-4xl my-auto translate-y-6 sm:translate-y-10 md:translate-y-14">
         {/* Location Label */}
         <div>
 
