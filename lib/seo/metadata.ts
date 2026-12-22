@@ -94,5 +94,20 @@ export function buildPageMetadata(input: BuildPageMetadataInput): Metadata {
           }
         : {}),
     },
+    twitter: {
+      card: ogImageUrl ? "summary_large_image" : "summary",
+      title: input.title.trim(),
+      description: resolvedDescription,
+      ...(ogImageUrl
+        ? {
+            images: [
+              {
+                url: ogImageUrl,
+                alt: input.ogImageAlt ?? input.title.trim(),
+              },
+            ],
+          }
+        : {}),
+    },
   };
 }

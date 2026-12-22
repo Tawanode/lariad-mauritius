@@ -34,18 +34,17 @@ export async function generateMetadata({
     });
   }
   const categoryFr = translateText(detail.room.categoryLabel ?? "Appartement", "fr");
-  const compactCategory =
-    categoryFr.length > 26
-      ? categoryFr.replace(/^Appartement\s+(au\s+|à\s+l')?/i, "").trim()
-      : categoryFr;
-  const capitalizedCategory = compactCategory
-    ? compactCategory.charAt(0).toUpperCase() + compactCategory.slice(1)
-    : "Appartement";
-  const frTitleCandidate = `${detail.room.name} – ${capitalizedCategory}, Tahiti | ${detail.property.name}`;
+  const normalizedCategory =
+    categoryFr.toLowerCase().includes("rez-de-chauss")
+      ? "Rez-de-chaussée"
+      : categoryFr.toLowerCase().includes("étage")
+        ? "Appartement à l'étage"
+        : categoryFr;
+  const frTitleWithLocation = `${detail.room.name} – ${normalizedCategory}, Tahiti | ${detail.property.name}`;
   const frTitle =
-    frTitleCandidate.length <= 60
-      ? frTitleCandidate
-      : `${detail.room.name} – ${capitalizedCategory} | ${detail.property.name}`;
+    frTitleWithLocation.length <= 60
+      ? frTitleWithLocation
+      : `${detail.room.name} – ${normalizedCategory} | ${detail.property.name}`;
 
   return buildPageMetadata({
     locale: "fr",
