@@ -6,6 +6,7 @@ import { Palmtree, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-rea
 import { propertyDetails } from "@/data/content";
 import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
 import { getDictionary, translateText } from "@/lib/i18n/translations";
+import { CONSENT_OPEN_EVENT } from "@/lib/analytics/ga4";
 import type {
   PublicBrandSettings,
   PublicNavigationItem,
@@ -239,6 +240,13 @@ export default function Footer({
                 {item.label}
               </Link>
             ))}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
+              className="hover:text-[#E6D4B7] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded-xs"
+            >
+              {locale === "fr" ? "Préférences de cookies" : "Cookie Preferences"}
+            </button>
           </div>
         </div>
       </div>

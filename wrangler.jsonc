@@ -53,7 +53,8 @@
   "vars": {
     "APP_ENV": "production",
     "NEXT_PUBLIC_SITE_URL": "https://lescalevanille.com",
-    "NEXT_PUBLIC_ADMIN_URL": "https://admin.lescalevanille.com"
+    "NEXT_PUBLIC_ADMIN_URL": "https://admin.lescalevanille.com",
+    "NEXT_PUBLIC_GA_MEASUREMENT_ID": "G-Z7BFL4TVM9"
   },
   "env": {
     "staging": {

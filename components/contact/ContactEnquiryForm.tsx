@@ -9,6 +9,8 @@ import {
   Phone,
 } from "lucide-react";
 import { propertyDetails, rooms } from "@/data/content";
+import { trackGaEvent } from "@/components/analytics/GoogleAnalytics";
+import { extractLocaleFromPath, sanitizePagePath } from "@/lib/analytics/ga4";
 import {
   buildRoomOptionsFromData,
   buildWhatsAppEnquiry,
@@ -186,6 +188,14 @@ export default function ContactEnquiryForm({
       roomOptions,
       selectedProperty.name
     );
+
+    const currentPath = sanitizePagePath(window.location.pathname);
+    trackGaEvent("whatsapp_click", {
+      language: extractLocaleFromPath(currentPath),
+      page_path: currentPath,
+      property_slug: selectedProperty.slug,
+      cta_placement: "contact_form_whatsapp",
+    });
 
     const popup = window.open(url, "_blank", "noopener,noreferrer");
     setPrepared({

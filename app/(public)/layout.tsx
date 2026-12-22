@@ -10,6 +10,7 @@ import {
 } from "@/lib/repositories";
 import { RootTransition } from "@/components/global/RootTransition";
 import { LocaleHtmlLangSync } from "@/components/global/LocaleHtmlLangSync";
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 
 export const revalidate = 3600;
 
@@ -94,6 +95,7 @@ export default async function PublicLayout({
       />
       <LenisProvider>
         <LocaleHtmlLangSync />
+        <GoogleAnalytics />
         <Navbar
           navLinks={navigation.header}
           propertyAddress={fullAddress}

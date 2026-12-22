@@ -9,6 +9,8 @@ import {
   type PublicLocale,
 } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
+import { trackGaEvent } from "@/components/analytics/GoogleAnalytics";
+import { sanitizePagePath } from "@/lib/analytics/ga4";
 
 interface LanguageSwitcherProps {
   isLight: boolean;
@@ -75,6 +77,14 @@ export function LanguageSwitcher({
             aria-current={isActive ? "true" : undefined}
             prefetch={false}
             onClick={() => {
+              if (opt.code !== activeLocale) {
+                trackGaEvent("language_switch", {
+                  language: opt.code,
+                  from_language: activeLocale,
+                  to_language: opt.code,
+                  page_path: sanitizePagePath(pathname),
+                });
+              }
               persistLocaleCookie(opt.code);
               onSelect?.();
             }}
