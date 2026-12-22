@@ -12,7 +12,7 @@ export default function Hero() {
         className="absolute -inset-y-16 inset-x-0 z-0 pointer-events-none overflow-hidden"
       >
         <Image
-          src="/images/hero-5.jpg"
+          src="/images/hero-1.jpg"
           alt="L'Escale Vanille boutique retreat in Fa'a'ā, Tahiti"
           fill
           priority
