@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, Minus } from "lucide-react";
 import type { PublicFaqItem } from "@/types/domain";
+import { protectBrandNames } from "@/components/global/BrandText";
 
 interface FaqAccordionProps {
   items: PublicFaqItem[];
@@ -61,7 +62,7 @@ export default function FaqAccordion({
                   className="w-full py-5 sm:py-6 flex items-center justify-between gap-4 text-left cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] rounded-xs"
                 >
                   <span className="font-button text-[16px] sm:text-[18px] font-medium text-[#232923] group-hover:text-[#263E32] transition-colors leading-snug">
-                    {item.question}
+                    {protectBrandNames(item.question)}
                   </span>
                   <span
                     className="w-8 h-8 flex items-center justify-center shrink-0 text-[#263E32]"
@@ -88,7 +89,7 @@ export default function FaqAccordion({
                 <div className="overflow-hidden">
                   <div className="pb-6 pr-8 space-y-2.5">
                     <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7] font-normal">
-                      {item.answer}
+                      {protectBrandNames(item.answer)}
                     </p>
                     {item.ctaHref && item.ctaLabel ? (
                       <Link

@@ -671,6 +671,90 @@ const EXACT_FR_MAP: Readonly<Record<string, string>> = {
     "Un parking sur place est-il disponible pour les voyageurs ?",
   "How can guests check apartment availability and book directly?":
     "Comment vérifier les disponibilités et réserver directement ?",
+
+  // --- Missing FAQ Questions (Rooms) ---
+  "How many guests can each apartment accommodate?":
+    "Combien de personnes chaque appartement peut-il accueillir ?",
+  "What bed configurations are available?":
+    "Quelles configurations de couchage sont disponibles ?",
+
+  // --- FAQ Answers: Home (remaining) ---
+  "L'Escale Vanille is located 500 metres (roughly a 7-minute walk) from Tahiti-Faa'a International Airport at 2 Aroa Aline in Fa'a'ā. Airport shuttle service can also be arranged on request.":
+    "L'Escale Vanille est situé à 500 mètres (environ 7 minutes à pied) de l'aéroport international de Tahiti-Faa'a, au 2 Aroa Aline à Fa'a'ā. Un service de navette aéroport peut également être organisé sur demande.",
+  "Yes. Each apartment features air conditioning and its own kitchenette equipped for preparing simple meals, along with free high-speed Wi-Fi and access to the tropical garden.":
+    "Oui. Chaque appartement est climatisé et dispose d'une kitchenette privative équipée pour préparer des repas simples, ainsi que du Wi-Fi haut débit gratuit et d'un accès au jardin tropical.",
+  "Yes. Because the property sits just 500 metres from Tahiti-Faa'a International Airport in a quiet residential neighbourhood, it is well suited for overnight transit stops, early departures, and longer stays in Tahiti.":
+    "Oui. Situé à seulement 500 mètres de l'aéroport international de Tahiti-Faa'a dans un quartier résidentiel calme, l'établissement est parfaitement adapté aux escales d'une nuit, aux départs matinaux et aux séjours plus longs à Tahiti.",
+  "Check-in and check-out are flexible and arranged on request directly with your hosts, Francky and Tevahine, so arrivals and departures align smoothly with your flight schedule.":
+    "Les horaires d'arrivée et de départ sont flexibles et convenus sur demande directement avec vos hôtes, Francky et Tevahine, afin de s'adapter au mieux à vos horaires de vol.",
+  "Papeete Town Center, Marché de Papeete, and Vaima Shopping Center are approximately 7 km away—about a 12-minute drive from Fa'a'ā. Free private on-site parking and car or scooter rental assistance are available.":
+    "Le centre-ville de Papeete, le marché de Papeete et le centre commercial Vaima se trouvent à environ 7 km — soit environ 12 minutes de route depuis Fa'a'ā. Un parking privé gratuit sur place ainsi qu'une aide à la location de voiture ou de scooter sont disponibles.",
+  "You can check availability directly through our online enquiry form or contact Francky and Tevahine by phone or WhatsApp at +689 89 73 55 76.":
+    "Vous pouvez vérifier les disponibilités directement via notre formulaire en ligne ou contacter Francky et Tevahine par téléphone ou WhatsApp au +689 89 73 55 76.",
+
+  // --- FAQ Answers: Rooms (remaining) ---
+  "Every apartment includes its own private kitchenette equipped for preparing simple meals, while outdoor garden seating and lounging spaces are shared among guests.":
+    "Chaque appartement dispose de sa propre kitchenette privative équipée pour préparer des repas simples, tandis que les espaces détente du jardin extérieur sont partagés entre les voyageurs.",
+  "Yes. Both apartments feature air conditioning and complimentary high-speed Wi-Fi throughout the rooms and common areas.":
+    "Oui. Les deux appartements sont climatisés et bénéficient du Wi-Fi haut débit gratuit dans les logements et les espaces communs.",
+  "Yes. Guests have access to free private on-site parking as well as dedicated bicycle parking during their stay.":
+    "Oui. Les voyageurs disposent d'un parking privé gratuit sur place ainsi que d'un stationnement dédié aux vélos pendant leur séjour.",
+
+  // --- FAQ Answers: Experiences (8) ---
+  "From Fa'a'ā, guests can easily reach Papeete Town Center, Marché de Papeete, and Vaima Shopping Center (each approximately 7 km / 12 minutes by car), as well as Fautaua Waterfall (~12 km) and Point Venus in Mahina (~20 km).":
+    "Depuis Fa'a'ā, vous rejoignez facilement le centre-ville de Papeete, le marché de Papeete et le centre Vaima (à environ 7 km / 12 minutes en voiture), ainsi que la cascade de Fautaua (~12 km) et la Pointe Vénus à Mahina (~20 km).",
+  "L'Escale Vanille sits approximately 500 metres (around a 7-minute walk) from Tahiti-Faa'a International Airport at 2 Aroa Aline in Fa'a'ā. Shuttle arrangements can also be requested directly through the hosts.":
+    "L'Escale Vanille se trouve à environ 500 mètres (environ 7 minutes à pied) de l'aéroport international de Tahiti-Faa'a, au 2 Aroa Aline à Fa'a'ā. Un service de navette peut également être demandé directement auprès des hôtes.",
+  "Papeete Town Center is roughly 7 km away (about a 12-minute drive). Visitors typically travel by rental car, scooter, or independent taxi. Free private on-site parking and bicycle parking are available if you hire a vehicle.":
+    "Le centre-ville de Papeete est à environ 7 km (environ 12 minutes de route). Les voyageurs s'y rendent généralement en voiture de location, en scooter ou en taxi. Un parking privé gratuit sur place et un stationnement vélos sont disponibles si vous louez un véhicule.",
+  "Depending on flight timings and buffer allowance for airport procedures, guests with several spare hours often visit Papeete's waterfront, browse Marché de Papeete, or rest quietly in our tropical garden between flights.":
+    "Selon vos horaires de vol et le temps nécessaire aux formalités aéroportuaires, les voyageurs disposant de quelques heures profitent souvent du front de mer de Papeete, du marché de Papeete ou d'un moment de calme dans notre jardin tropical entre deux vols.",
+  "Yes. Point Venus in Mahina offers a historic lighthouse site and black sand beach approximately 20 km (~30 minutes by car) along Tahiti's north-east coast, alongside west-coast shoreline stops reachable by car or scooter.":
+    "Oui. La Pointe Vénus à Mahina abrite un phare historique et une plage de sable noir à environ 20 km (~30 minutes en voiture) sur la côte nord-est de Tahiti, ainsi que des plages de la côte ouest accessibles en voiture ou en scooter.",
+  "Marché de Papeete (~7 km) is Tahiti's vibrant central market for fresh produce, vanilla, black pearls, and local crafts. Nearby Vaima Shopping Center also offers shops, boutiques, and cafés in central Papeete.":
+    "Le marché de Papeete (~7 km) est le marché central animé de Tahiti pour les produits frais, la vanille, les perles noires et l'artisanat local. À proximité, le centre commercial Vaima propose également boutiques et cafés au cœur de Papeete.",
+  "Yes. Your hosts are happy to share local tips for exploring Tahiti and Moorea, help coordinate car or scooter rentals, and arrange airport shuttle transfers on request.":
+    "Oui. Vos hôtes se feront un plaisir de partager leurs conseils locaux pour découvrir Tahiti et Moorea, de vous aider à louer une voiture ou un scooter, et d'organiser un transfert aéroport sur demande.",
+  "No. All destinations, beaches, markets, and suggested itineraries on this page are independent travel recommendations to help you plan your stay. L'Escale Vanille provides self-catering holiday accommodation in Fa'a'ā rather than guided tours.":
+    "Non. Toutes les destinations, plages, marchés et suggestions d'itinéraires présentés sur cette page sont des recommandations indépendantes pour vous aider à organiser votre séjour. L'Escale Vanille propose des hébergements indépendants à Fa'a'ā et non des excursions guidées.",
+
+  // --- FAQ Answers: Contact (7) ---
+  "Use the enquiry form on this page to send your preferred apartment, dates, and guest count via WhatsApp, or call us directly at +689 89 73 55 76. Sending an enquiry is the first step—availability and booking confirmation are arranged directly with you.":
+    "Utilisez le formulaire sur cette page pour transmettre votre appartement préféré, vos dates et le nombre de voyageurs via WhatsApp, ou appelez-nous directement au +689 89 73 55 76. L'envoi d'une demande est la première étape — les disponibilités et la confirmation sont convenues directement avec vous.",
+  "Check-in and check-out times are flexible upon request and are coordinated in advance based on your arrival and departure schedule. Please share your expected arrival time when enquiring so arrangements can be confirmed.":
+    "Les horaires d'arrivée et de départ sont flexibles sur demande et coordonnés à l'avance en fonction de vos vols. Merci d'indiquer votre heure d'arrivée estimée lors de votre demande afin de confirmer l'organisation.",
+  "Yes, early check-in or late arrival requests can be submitted through the enquiry form or via WhatsApp. Approval depends on apartment availability and must be confirmed before travel.":
+    "Oui, les demandes d'arrivée anticipée ou tardive peuvent être transmises via le formulaire ou sur WhatsApp. Elles dépendent de la disponibilité des appartements et doivent être confirmées avant votre voyage.",
+  "L'Escale Vanille is approximately 500 metres from Tahiti-Faa'a International Airport. You can enquire about airport shuttle arrangements or car and scooter rental assistance when messaging us on WhatsApp or in the special requests field.":
+    "L'Escale Vanille se trouve à environ 500 mètres de l'aéroport international de Tahiti-Faa'a. Vous pouvez demander des renseignements sur la navette aéroport ou la location de voiture et de scooter via WhatsApp ou dans le champ des demandes particulières.",
+  "Pets are not allowed because we have gentle dogs but they don't appreciate other animals.":
+    "Les animaux de compagnie ne sont pas admis car nous avons des chiens très gentils qui n'apprécient pas la présence d'autres animaux.",
+  "For changes to an existing stay, cancellation terms, or refund questions, please contact us directly by phone or WhatsApp at +689 89 73 55 76 so we can confirm the conditions applicable to your booking.":
+    "Pour modifier un séjour existant, connaître les conditions d'annulation ou poser une question sur un remboursement, veuillez nous contacter directement par téléphone ou WhatsApp au +689 89 73 55 76 afin que nous confirmions les modalités applicables à votre réservation.",
+  "Our full address is 2 Aroa Aline, 98702 Faa'a, Tahiti, French Polynesia. You can open Google Maps directions in the location section below, message us on WhatsApp, or call +689 89 73 55 76. English and French are spoken.":
+    "Notre adresse complète est 2 Aroa Aline, 98702 Fa'a'ā, Tahiti, Polynésie française. Vous pouvez ouvrir l'itinéraire Google Maps dans la section localisation ci-dessous, nous écrire sur WhatsApp ou appeler le +689 89 73 55 76. Nous parlons anglais et français.",
+
+  // --- FAQ CTA Link Labels (all 11) ---
+  "View arrival and nearby distances":
+    "Consulter les informations d’arrivée et les distances",
+  "Explore Papeete and Tahiti attractions":
+    "Découvrir Papeete et les attractions de Tahiti",
+  "Visit Contact & Policies":
+    "Consulter les coordonnées et les conditions de séjour",
+  "Explore our apartments": "Découvrir nos appartements",
+  "Compare both apartments side by side":
+    "Comparer les deux appartements côte à côte",
+  "Go to Contact & Enquiries": "Aller à Contact & Demandes",
+  "Browse nearby attractions": "Découvrir les attractions à proximité",
+  "View airport arrival information":
+    "Consulter les informations d'arrivée depuis l'aéroport",
+  "Contact the property": "Contacter l'établissement",
+  "Explore our self-catering apartments":
+    "Découvrir nos appartements indépendants",
+  "Jump to map & directions": "Accéder à la carte et à l'itinéraire",
+
+  // --- Footer Languages String ---
+  "English and French": "Anglais et français",
 };
 
 /**
@@ -701,6 +785,12 @@ export function translateText(
   if (aboutName) return `À propos de ${aboutName[1]}`;
   const licence = trimmed.match(/^Licence:\s*(.+)$/i);
   if (licence) return `Licence : ${licence[1]}`;
+  const aptLicence = trimmed.match(
+    /^Self-Catering Holiday Apartments\s*\((?:License|Licence)\s+([^)]+)\)$/i
+  );
+  if (aptLicence) {
+    return `Appartements de vacances indépendants (Licence ${aptLicence[1]})`;
+  }
 
   return text;
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ExternalLink, MapPin, Minus, Plus } from "lucide-react";
 import type { PropertyEnquiryOption } from "@/lib/contact-enquiry";
 import type { PublicPropertyCard } from "@/types/domain";
+import { protectBrandNames } from "@/components/global/BrandText";
 
 export interface CmsFaqLeafItem {
   id: string;
@@ -34,7 +35,7 @@ export function CmsFaqAccordion({ items }: { items: CmsFaqLeafItem[] }) {
                 className="w-full py-5 flex items-center justify-between gap-4 text-left cursor-pointer"
               >
                 <span className="font-button text-[16px] font-medium text-[#232923]">
-                  {item.question}
+                  {protectBrandNames(item.question)}
                 </span>
                 <span className="text-[#263E32] shrink-0" aria-hidden="true">
                   {isOpen ? (
@@ -48,7 +49,7 @@ export function CmsFaqAccordion({ items }: { items: CmsFaqLeafItem[] }) {
             {isOpen ? (
               <div className="pb-5 pr-8 space-y-2">
                 <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                  {item.answer}
+                  {protectBrandNames(item.answer)}
                 </p>
                 {item.ctaHref && item.ctaLabel ? (
                   <Link
