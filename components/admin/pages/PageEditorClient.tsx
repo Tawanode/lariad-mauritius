@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -40,6 +41,13 @@ import {
   setCmsPageStatusAction,
 } from "@/app/(admin)/admin/pages/actions";
 import { CmsPageRenderer } from "@/components/cms/CmsPageRenderer";
+import {
+  buildDraftPreviewData,
+  computePreviewScrollTop,
+  selectNextSectionAfterDelete,
+  type CmsPreviewMode,
+} from "@/lib/cms/preview-state";
+import type { PublicLocale } from "@/lib/i18n/config";
 
 const SectionSettingsForm = dynamic(
   () => import("./SectionSettingsForm").then((m) => m.SectionSettingsForm),
@@ -86,10 +94,18 @@ export function PageEditorClient({
   canPublish: boolean;
 }) {
   const { pushToast } = useToast();
+  const router = useRouter();
+  const previewScrollRef = useRef<HTMLDivElement | null>(null);
+  const skipNextAutoScrollRef = useRef(false);
 
   const [title, setTitle] = useState(initialDetail.title);
   const [sections, setSections] = useState<CmsSectionPayload[]>(initialDetail.sections);
   const [seo, setSeo] = useState(initialDetail.seo);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => ({
+    title: initialDetail.title,
+    sections: initialDetail.sections,
+    seo: initialDetail.seo,
+  }));
   const [draftVersion, setDraftVersion] = useState(initialDetail.draftVersion);
   const [status, setStatus] = useState(initialDetail.status);
   const [hasUnpublished, setHasUnpublished] = useState(initialDetail.hasUnpublishedChanges);
@@ -100,6 +116,9 @@ export function PageEditorClient({
   const [settingsTab, setSettingsTab] = useState<"section" | "seo">("section");
   const [mobilePanel, setMobilePanel] = useState<"sections" | "preview" | "settings">("sections");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
+  const [previewMode, setPreviewMode] = useState<CmsPreviewMode>("full");
+  const [previewLocale, setPreviewLocale] = useState<PublicLocale>("en");
+  const [scrollNonce, setScrollNonce] = useState(0);
   const [showAddPicker, setShowAddPicker] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [changeSummary, setChangeSummary] = useState("");
@@ -113,6 +132,11 @@ export function PageEditorClient({
     setTitle(initialDetail.title);
     setSections(initialDetail.sections);
     setSeo(initialDetail.seo);
+    setSavedSnapshot({
+      title: initialDetail.title,
+      sections: initialDetail.sections,
+      seo: initialDetail.seo,
+    });
     setDraftVersion(initialDetail.draftVersion);
     setStatus(initialDetail.status);
     setHasUnpublished(initialDetail.hasUnpublishedChanges);
@@ -134,9 +158,18 @@ export function PageEditorClient({
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [dirty]);
 
-  const activeSections = sections.filter((s) => !s.isDeletedDraft);
-  const deletedSections = sections.filter((s) => s.isDeletedDraft);
-  const selectedSection = sections.find((s) => s.id === selectedId) ?? null;
+  const activeSections = useMemo(
+    () => sections.filter((s) => !s.isDeletedDraft),
+    [sections]
+  );
+  const deletedSections = useMemo(
+    () => sections.filter((s) => s.isDeletedDraft),
+    [sections]
+  );
+  const selectedSection = useMemo(
+    () => sections.find((s) => s.id === selectedId) ?? null,
+    [sections, selectedId]
+  );
 
   const mediaMap = useMemo(() => {
     const m = { ...basePreviewData.mediaMap };
@@ -147,14 +180,55 @@ export function PageEditorClient({
   }, [basePreviewData.mediaMap, mediaOptions]);
 
   const previewData: CmsRenderData = useMemo(
-    () => ({
-      ...basePreviewData,
-      title,
-      sections: activeSections,
-      mediaMap,
-    }),
-    [basePreviewData, title, activeSections, mediaMap]
+    () =>
+      buildDraftPreviewData(basePreviewData, {
+        title,
+        sections: activeSections,
+        mediaMap,
+        locale: previewLocale,
+      }),
+    [basePreviewData, title, activeSections, mediaMap, previewLocale]
   );
+
+  // Lightweight deferral keeps typing responsive without reloading an iframe
+  const deferredPreviewData = useDeferredValue(previewData);
+
+  // Scroll ONLY the preview container when selectedId or previewMode changes
+  // (never when section text changes while typing).
+  useEffect(() => {
+    if (previewMode !== "full" || !selectedId) return;
+    if (skipNextAutoScrollRef.current) {
+      skipNextAutoScrollRef.current = false;
+      return;
+    }
+
+    const container = previewScrollRef.current;
+    if (!container) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const target = container.querySelector<HTMLElement>(
+        `[data-preview-section-id="${CSS.escape(selectedId)}"]`
+      );
+      if (!target) return;
+      const containerRect = container.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      const nextTop = computePreviewScrollTop({
+        containerTop: containerRect.top,
+        containerScrollTop: container.scrollTop,
+        targetTop: targetRect.top,
+        padding: 12,
+      });
+      container.scrollTo({ top: nextTop, behavior: "smooth" });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedId, previewMode, scrollNonce]);
+
+  const handleSelectSectionFromPreview = useCallback((sectionId: string) => {
+    skipNextAutoScrollRef.current = true;
+    setSelectedId(sectionId);
+    setSettingsTab("section");
+  }, []);
 
   const mutateSections = (updater: (prev: CmsSectionPayload[]) => CmsSectionPayload[]) => {
     setSections(updater);
@@ -219,6 +293,14 @@ export function PageEditorClient({
       return null;
     }
     setDraftVersion(res.data.draftVersion);
+    setSavedSnapshot({
+      title,
+      sections: [...activeSections, ...deletedSections].map((s, idx) => ({
+        ...s,
+        sortOrder: idx,
+      })),
+      seo,
+    });
     setDirty(false);
     setHasUnpublished(true);
     pushToast({ tone: "success", title: "Draft saved" });
@@ -257,7 +339,41 @@ export function PageEditorClient({
   };
 
   const handleDiscard = async () => {
-    if (!window.confirm("Discard all unpublished draft changes and revert to the live snapshot?")) return;
+    // When unsaved edits exist, restore the last saved draft without losing
+    // previously saved unpublished changes.
+    if (dirty) {
+      if (
+        !window.confirm(
+          "Discard unsaved edits and restore the last saved draft?"
+        )
+      ) {
+        return;
+      }
+      setTitle(savedSnapshot.title);
+      setSections(savedSnapshot.sections);
+      setSeo(savedSnapshot.seo);
+      setSelectedId((prev) =>
+        savedSnapshot.sections.some((s) => s.id === prev && !s.isDeletedDraft)
+          ? prev
+          : (savedSnapshot.sections.find((s) => !s.isDeletedDraft)?.id ?? null)
+      );
+      setDirty(false);
+      setHasUnpublished(initialDetail.hasUnpublishedChanges || draftVersion !== (initialDetail.publishedVersion ?? 0));
+      pushToast({
+        tone: "success",
+        title: "Unsaved edits discarded",
+        description: "Restored the last saved draft.",
+      });
+      return;
+    }
+
+    if (
+      !window.confirm(
+        "Discard all saved unpublished draft changes and revert to the live snapshot?"
+      )
+    ) {
+      return;
+    }
     setBusy("discard");
     const res = await discardCmsDraftAction(initialDetail.id);
     setBusy(null);
@@ -265,9 +381,24 @@ export function PageEditorClient({
       pushToast({ tone: "error", title: "Discard failed", description: res.error });
       return;
     }
+    if (initialDetail.publishedSnapshot.length > 0) {
+      setSections(initialDetail.publishedSnapshot);
+      setSavedSnapshot({
+        title: initialDetail.title,
+        sections: initialDetail.publishedSnapshot,
+        seo: initialDetail.seo,
+      });
+      setSelectedId((prev) =>
+        initialDetail.publishedSnapshot.some((s) => s.id === prev)
+          ? prev
+          : (initialDetail.publishedSnapshot[0]?.id ?? null)
+      );
+    }
+    setDraftVersion(res.data.draftVersion);
     setDirty(false);
     setHasUnpublished(false);
     pushToast({ tone: "success", title: "Draft discarded" });
+    router.refresh();
   };
 
   const isTemplate =
@@ -322,10 +453,15 @@ export function PageEditorClient({
               href={`/admin/pages/${initialDetail.id}/preview`}
               target="_blank"
               rel="noopener noreferrer"
+              title={
+                dirty
+                  ? "Opens the last saved draft in a new tab (unsaved edits are not included until saved)"
+                  : "Opens the current saved draft in a new tab"
+              }
               className={adminSecondaryBtnClass}
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Preview Tab</span>
+              <span>{dirty ? "Preview Tab (Saved)" : "Preview Tab"}</span>
             </Link>
             {publicPath && status === "published" && (
               <a
@@ -338,7 +474,7 @@ export function PageEditorClient({
                 <span>Live</span>
               </a>
             )}
-            {initialDetail.publishedVersion && (hasUnpublished || dirty) && (
+            {(dirty || (initialDetail.publishedVersion && hasUnpublished)) && (
               <button
                 type="button"
                 disabled={busy !== null}
@@ -346,7 +482,7 @@ export function PageEditorClient({
                 className={adminSecondaryBtnClass}
               >
                 <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Discard</span>
+                <span>{dirty ? "Discard Unsaved" : "Discard Draft"}</span>
               </button>
             )}
             <button
@@ -490,6 +626,7 @@ export function PageEditorClient({
                       type="button"
                       onClick={() => {
                         setSelectedId(sec.id);
+                        setScrollNonce((n) => n + 1);
                         setSettingsTab("section");
                         setMobilePanel("settings");
                       }}
@@ -568,10 +705,15 @@ export function PageEditorClient({
                     <button
                       type="button"
                       onClick={() => {
+                        const nextId = selectNextSectionAfterDelete(
+                          activeSections,
+                          sec.id,
+                          selectedId
+                        );
                         mutateSections((prev) =>
                           prev.map((p) => (p.id === sec.id ? { ...p, isDeletedDraft: true } : p))
                         );
-                        if (selectedId === sec.id) setSelectedId(null);
+                        if (selectedId === sec.id) setSelectedId(nextId);
                       }}
                       aria-label="Remove section from draft"
                       title="Remove section (can restore before publishing)"
@@ -623,36 +765,114 @@ export function PageEditorClient({
             mobilePanel === "preview" ? "block" : "hidden xl:block"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-[#E6D4B7] bg-[#F8F5EE]/70 px-3.5 py-2">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#232923]">
-              Live Draft Preview
-            </span>
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { id: "desktop", Icon: Monitor, label: "Desktop preview" },
-                  { id: "tablet", Icon: Tablet, label: "Tablet preview" },
-                  { id: "mobile", Icon: Smartphone, label: "Mobile preview" },
-                ] as const
-              ).map(({ id, Icon, label }) => (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6D4B7] bg-[#F8F5EE]/70 px-3.5 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#232923]">
+                Live Draft Preview
+              </span>
+              {/* Preview Mode Selector: Full Page vs Selected Section */}
+              <div
+                role="group"
+                aria-label="Preview mode"
+                className="inline-flex rounded-[4px] border border-[#E6D4B7] bg-white p-0.5 text-[11px]"
+              >
                 <button
-                  key={id}
                   type="button"
-                  aria-label={label}
-                  onClick={() => setViewport(id)}
-                  className={`p-1.5 rounded cursor-pointer ${
-                    viewport === id
+                  onClick={() => setPreviewMode("full")}
+                  aria-pressed={previewMode === "full"}
+                  className={`rounded-[3px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                    previewMode === "full"
                       ? "bg-[#263E32] text-[#F8F5EE]"
-                      : "text-[#62685F] hover:bg-white"
+                      : "text-[#62685F] hover:text-[#232923]"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Full Page
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("selected")}
+                  aria-pressed={previewMode === "selected"}
+                  className={`rounded-[3px] px-2 py-0.5 font-medium transition-colors cursor-pointer ${
+                    previewMode === "selected"
+                      ? "bg-[#263E32] text-[#F8F5EE]"
+                      : "text-[#62685F] hover:text-[#232923]"
+                  }`}
+                >
+                  Selected Section
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Website Content Preview Language (distinct from Admin UI language) */}
+              <div
+                role="group"
+                aria-label="Preview content language"
+                translate="no"
+                className="notranslate inline-flex rounded-[4px] border border-[#E6D4B7] bg-white p-0.5 text-[10px] font-semibold"
+              >
+                {(["en", "fr"] as const).map((loc) => (
+                  <button
+                    key={loc}
+                    type="button"
+                    translate="no"
+                    aria-pressed={previewLocale === loc}
+                    onClick={() => setPreviewLocale(loc)}
+                    className={`notranslate rounded-[3px] px-1.5 py-0.5 uppercase cursor-pointer ${
+                      previewLocale === loc
+                        ? "bg-[#263E32] text-[#F8F5EE]"
+                        : "text-[#62685F] hover:text-[#232923]"
+                    }`}
+                  >
+                    {loc}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1">
+                {(
+                  [
+                    { id: "desktop", Icon: Monitor, label: "Desktop preview" },
+                    { id: "tablet", Icon: Tablet, label: "Tablet preview" },
+                    { id: "mobile", Icon: Smartphone, label: "Mobile preview" },
+                  ] as const
+                ).map(({ id, Icon, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={viewport === id}
+                    onClick={() => setViewport(id)}
+                    className={`p-1.5 rounded cursor-pointer ${
+                      viewport === id
+                        ? "bg-[#263E32] text-[#F8F5EE]"
+                        : "text-[#62685F] hover:bg-white"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
-          <div className="max-h-[78vh] overflow-y-auto bg-[#E6D4B7]/25 p-2 flex justify-center">
+          {previewMode === "full" && selectedSection && !selectedSection.isVisible && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#B87D3B]/35 bg-[#B87D3B]/10 px-3.5 py-1.5 text-[11px] text-[#6B4214]">
+              <span>Selected section is hidden in Full Page mode.</span>
+              <button
+                type="button"
+                onClick={() => setPreviewMode("selected")}
+                className="font-semibold underline underline-offset-2 hover:text-[#263E32] cursor-pointer"
+              >
+                Switch to Selected Section
+              </button>
+            </div>
+          )}
+
+          <div
+            ref={previewScrollRef}
+            className="max-h-[78vh] overflow-y-auto overflow-x-auto bg-[#E6D4B7]/25 p-2 flex justify-center"
+          >
             <div
               className={`w-full bg-[#F8F5EE] shadow-sm transition-all overflow-hidden border border-[#E6D4B7]/60 ${
                 viewport === "mobile"
@@ -662,7 +882,13 @@ export function PageEditorClient({
                     : "max-w-full"
               }`}
             >
-              <CmsPageRenderer data={previewData} isPreview />
+              <CmsPageRenderer
+                data={deferredPreviewData}
+                isPreview
+                previewMode={previewMode}
+                selectedSectionId={selectedId}
+                onSelectSection={handleSelectSectionFromPreview}
+              />
             </div>
           </div>
         </section>

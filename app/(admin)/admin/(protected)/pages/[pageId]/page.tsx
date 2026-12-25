@@ -6,6 +6,7 @@ import {
   listAdminCmsMediaOptions,
 } from "@/lib/admin/cms-repositories";
 import { buildCmsRenderData } from "@/lib/cms/public-data";
+import { getPublishedBrandSettings } from "@/lib/repositories";
 import { PageEditorClient } from "@/components/admin/pages/PageEditorClient";
 
 
@@ -17,9 +18,10 @@ export default async function EditCmsPage({
   const session = await requireAdminSession({ module: "pages" });
   const { pageId } = await params;
 
-  const [detail, mediaOptions] = await Promise.all([
+  const [detail, mediaOptions, brand] = await Promise.all([
     getAdminCmsPageDetail(pageId),
     listAdminCmsMediaOptions(),
+    getPublishedBrandSettings(),
   ]);
 
   if (!detail) notFound();
@@ -33,6 +35,8 @@ export default async function EditCmsPage({
     sections: detail.sections,
     seo: null,
   });
+
+  basePreviewData.bookingComReview = brand.bookingComReview;
 
   return (
     <PageEditorClient

@@ -45,7 +45,7 @@ export default async function PreviewCmsPage({
   }
 
   let sectionsToRender = detail.sections.filter((s) => !s.isDeletedDraft);
-  let label = `Draft v${detail.draftVersion}`;
+  let label = `Saved Draft v${detail.draftVersion} (excludes unsaved editor edits)`;
 
   if (revisionId) {
     const match = (revisions ?? []).find((r) => r.id === revisionId);

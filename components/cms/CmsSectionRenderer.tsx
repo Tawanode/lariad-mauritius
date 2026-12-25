@@ -1,9 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { memo, Suspense, useState } from "react";
 import Link from "next/link";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import RoomGallery from "@/components/rooms/RoomGallery";
+import { protectBrandNames } from "@/components/global/BrandText";
+import { translateText } from "@/lib/i18n/translations";
+import type { PublicLocale } from "@/lib/i18n/config";
 import {
   ArrowDown,
   ArrowRight,
@@ -138,10 +141,12 @@ function CtaButton({
   cta,
   fallbackVariant = "primary",
   isPreview,
+  locale = "en",
 }: {
   cta: { label: string; href: string; variant?: string };
   fallbackVariant?: string;
   isPreview?: boolean;
+  locale?: PublicLocale;
 }) {
   const variant = cta.variant ?? fallbackVariant;
   const cls =
@@ -154,9 +159,10 @@ function CtaButton({
           : "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] border border-[#263E32]";
 
   const common = `inline-flex items-center justify-center rounded-[4px] px-7 py-3 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${cls}`;
+  const label = protectBrandNames(translateText(cta.label, locale));
 
   if (isPreview) {
-    return <span className={common}>{cta.label}</span>;
+    return <span className={common}>{label}</span>;
   }
   if (/^https?:\/\/(booking|login)\.smoobu\.com\//i.test(cta.href)) {
     let internalHref = "/booking";
@@ -203,7 +209,7 @@ function getMedia(
   return mediaMap[mediaAssetId] ?? null;
 }
 
-export function CmsSectionRenderer({
+export const CmsSectionRenderer = memo(function CmsSectionRenderer({
   section,
   data,
   isPreview = false,
@@ -217,14 +223,21 @@ export function CmsSectionRenderer({
   const [openFaqId, setOpenFaqId] = useState<string | null>(null);
   const [showMap, setShowMap] = useState(false);
 
+  const locale: PublicLocale = data.locale ?? "en";
   const c = section.content ?? {};
   const tone = resolveToneClasses(str(c.tone, section.tone ?? "ivory"));
   const spacing = resolveSpacingClasses(str(c.spacing, "default"));
-  const eyebrow = str(c.eyebrow);
-  const heading = str(c.heading);
-  const subheading = str(c.subheading);
-  const primaryCta = safeCta(c.primaryCta);
-  const secondaryCta = safeCta(c.secondaryCta);
+  const eyebrow = translateText(str(c.eyebrow), locale);
+  const heading = translateText(str(c.heading), locale);
+  const subheading = translateText(str(c.subheading), locale);
+  const rawPrimaryCta = safeCta(c.primaryCta);
+  const rawSecondaryCta = safeCta(c.secondaryCta);
+  const primaryCta = rawPrimaryCta
+    ? { ...rawPrimaryCta, label: translateText(rawPrimaryCta.label, locale) }
+    : null;
+  const secondaryCta = rawSecondaryCta
+    ? { ...rawSecondaryCta, label: translateText(rawSecondaryCta.label, locale) }
+    : null;
   const items = Array.isArray(c.items)
     ? (c.items as Array<Record<string, unknown>>)
     : [];
@@ -245,7 +258,7 @@ export function CmsSectionRenderer({
               tone.isDark ? "text-[#E6D4B7]" : "text-[#263E32]"
             }`}
           >
-            {eyebrow}
+            {protectBrandNames(eyebrow)}
           </p>
         ) : null}
         {heading ? (
@@ -254,7 +267,7 @@ export function CmsSectionRenderer({
               tone.isDark ? "text-[#F8F5EE]" : "text-[#232923]"
             }`}
           >
-            {heading}
+            {protectBrandNames(heading)}
           </HeadingTag>
         ) : null}
         {subheading ? (
@@ -263,7 +276,7 @@ export function CmsSectionRenderer({
               tone.isDark ? "text-[#F8F5EE]/85" : "text-[#62685F]"
             }`}
           >
-            {subheading}
+            {protectBrandNames(subheading)}
           </p>
         ) : null}
       </div>
@@ -281,7 +294,9 @@ export function CmsSectionRenderer({
         <section
           className={`relative w-full ${
             isHomepageHero
-              ? "hero-full-height"
+              ? isPreview
+                ? "min-h-[420px] sm:min-h-[480px]"
+                : "hero-full-height"
               : "min-h-[52vh] max-h-[620px]"
           } flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]`}
         >
@@ -874,19 +889,26 @@ export function CmsSectionRenderer({
                       </div>
                       <div className={`lg:col-span-6 space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
                         <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-tight">
-                          {str(item.title)}
+                          {protectBrandNames(translateText(str(item.title), locale))}
                         </h3>
                         <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                          {str(item.description)}
+                          {protectBrandNames(translateText(str(item.description), locale))}
                         </p>
-                        {linkHref && linkLabel && !isPreview ? (
-                          <Link
-                            href={linkHref}
-                            className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5"
-                          >
-                            {linkLabel}
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </Link>
+                        {linkHref && linkLabel ? (
+                          isPreview ? (
+                            <span className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5">
+                              {protectBrandNames(translateText(linkLabel, locale))}
+                              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </span>
+                          ) : (
+                            <Link
+                              href={linkHref}
+                              className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5"
+                            >
+                              {protectBrandNames(translateText(linkLabel, locale))}
+                              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                            </Link>
+                          )
                         ) : null}
                       </div>
                     </article>
@@ -915,20 +937,27 @@ export function CmsSectionRenderer({
                       </div>
                     ) : null}
                     <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2.5">
-                      {str(item.title)}
+                      {protectBrandNames(translateText(str(item.title), locale))}
                     </h3>
                     <p className="font-button text-[15px] text-[#62685F] leading-[1.68] mb-4">
-                      {str(item.description)}
+                      {protectBrandNames(translateText(str(item.description), locale))}
                     </p>
-                    {linkHref && linkLabel && !isPreview ? (
+                    {linkHref && linkLabel ? (
                       <div className="mt-auto">
-                        <Link
-                          href={linkHref}
-                          className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
-                        >
-                          {linkLabel}
-                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                        </Link>
+                        {isPreview ? (
+                          <span className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 pb-0.5 inline-flex items-center gap-1.5">
+                            {protectBrandNames(translateText(linkLabel, locale))}
+                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          </span>
+                        ) : (
+                          <Link
+                            href={linkHref}
+                            className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
+                          >
+                            {protectBrandNames(translateText(linkLabel, locale))}
+                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                          </Link>
+                        )}
                       </div>
                     ) : null}
                   </article>
@@ -1382,4 +1411,4 @@ export function CmsSectionRenderer({
       );
     }
   }
-}
+});
