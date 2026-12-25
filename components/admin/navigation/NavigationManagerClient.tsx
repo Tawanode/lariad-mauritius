@@ -17,6 +17,7 @@ import {
   adminSelectClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
 
 export function NavigationManagerClient({
   initialItems,
@@ -191,6 +192,13 @@ export function NavigationManagerClient({
                       <span>{item.warning}</span>
                     </p>
                   )}
+                  <EntityFrenchTranslationsPanel
+                    entityType="navigation_item"
+                    entityId={item.id}
+                    title={`French Label (FR) — ${item.label}`}
+                    canPublish
+                    fields={[{ fieldName: "label", label: "Menu Label", enValue: item.label }]}
+                  />
                 </div>
               ))}
             </div>

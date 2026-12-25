@@ -167,6 +167,15 @@ export async function saveCmsDraftAction(input: {
     ogMediaId?: string;
     noindex?: boolean;
   };
+  seoFr?: {
+    draftTitle?: string;
+    draftDescription?: string;
+    draftOgTitle?: string;
+    draftOgDescription?: string;
+    canonicalPath?: string;
+    ogMediaId?: string;
+    noindex?: boolean;
+  };
 }): Promise<ActionResult<{ draftVersion: number }>> {
   const idCheck = uuidSchema.safeParse(input.pageId);
   if (!idCheck.success) return { ok: false, error: "Invalid page identifier." };
@@ -254,6 +263,33 @@ export async function saveCmsDraftAction(input: {
     );
   }
 
+  if (input.seoFr) {
+    const ogIdFr = optionalUuidSchema.safeParse(input.seoFr.ogMediaId);
+    const canonicalFr = input.seoFr.canonicalPath?.trim();
+    if (canonicalFr && !safeHrefSchema.safeParse(canonicalFr).success) {
+      return {
+        ok: false,
+        error: "French SEO canonical path must be a safe relative path or URL.",
+      };
+    }
+    await supabase.from("seo_metadata").upsert(
+      {
+        entity_type: "cms_page",
+        entity_id: idCheck.data,
+        locale: "fr",
+        draft_title: input.seoFr.draftTitle?.trim() || null,
+        draft_description: input.seoFr.draftDescription?.trim() || null,
+        draft_og_title: input.seoFr.draftOgTitle?.trim() || null,
+        draft_og_description: input.seoFr.draftOgDescription?.trim() || null,
+        canonical_path:
+          canonicalFr || (scope.slug === "home" ? "/fr" : `/fr/${scope.slug}`),
+        og_media_id: ogIdFr.success ? ogIdFr.data ?? null : null,
+        noindex: Boolean(input.seoFr.noindex),
+      },
+      { onConflict: "entity_type,entity_id,locale" }
+    );
+  }
+
   const nextDraftVersion = scope.draftVersion + 1;
   const { error: updErr } = await supabase
     .from("cms_pages")
@@ -295,33 +331,39 @@ export async function publishCmsPageAction(input: {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("publish_cms_page", {
+  // Genuinely atomic single-transaction bilingual publish (EN + FR snapshots,
+  // independent EN/FR revisions, and EN/FR SEO metadata published together).
+  const { data, error } = await supabase.rpc("publish_cms_page_bilingual", {
     p_page_id: idCheck.data,
-    p_locale: "en",
     p_change_summary: input.changeSummary?.trim() || null,
     p_expected_draft_version: input.expectedDraftVersion,
   });
 
   if (error) return { ok: false, error: error.message };
   const result = (data ?? {}) as Record<string, unknown>;
+  const finalDraftVersion = Number(
+    result.draftVersion ?? scope.draftVersion + 1
+  );
+
+  const enPath = scope.slug === "home" ? "/" : `/${scope.slug}`;
+  const frPath = scope.slug === "home" ? "/fr" : `/fr/${scope.slug}`;
 
   revalidatePath("/admin/pages");
   revalidatePath(`/admin/pages/${idCheck.data}`);
   revalidatePath(`/admin/pages/${idCheck.data}/revisions`);
   revalidatePath("/");
-  revalidatePath(`/${scope.slug}`);
+  revalidatePath("/fr");
+  revalidatePath(enPath);
+  revalidatePath(frPath);
   invalidatePublishedContent();
   revalidatePath("/sitemap.xml");
-  void notifyIndexNowPaths(
-    [scope.slug === "home" ? "/" : `/${scope.slug}`],
-    "cms_page_publish"
-  );
+  void notifyIndexNowPaths([enPath, frPath], "cms_page_publish");
 
   return {
     ok: true,
     data: {
       versionNumber: Number(result.versionNumber ?? 1),
-      draftVersion: Number(result.draftVersion ?? scope.draftVersion + 1),
+      draftVersion: finalDraftVersion,
     },
   };
 }

@@ -134,6 +134,7 @@ export const aspectRatioSchema = z.enum(["4:3", "4:5", "16:10", "square"]);
 
 export const ctaSchema = z.object({
   label: safePlainText(60).refine((v) => v.length >= 1, "Button label is required."),
+  labelFr: safePlainText(80).optional(),
   href: safeHrefSchema,
   variant: z
     .enum(["primary", "vanilla", "outline-light", "outline-dark"])
@@ -146,16 +147,31 @@ export const optionalCtaSchema = z
   .optional();
 
 export const repeatableItemSchema = z.object({
-  id: z.string().trim().min(1).max(60),
+  id: z.string().trim().min(1).max(80),
   icon: safePlainText(40).optional(),
   label: safePlainText(80).optional(),
-  title: safePlainText(120).optional(),
-  description: safePlainText(600).optional(),
+  labelFr: safePlainText(80).optional(),
+  title: safePlainText(140).optional(),
+  titleFr: safePlainText(140).optional(),
+  description: safePlainText(800).optional(),
+  descriptionFr: safePlainText(800).optional(),
   mediaAssetId: optionalUuidSchema,
   imageAlt: safePlainText(220).optional(),
+  imageAltFr: safePlainText(220).optional(),
   linkLabel: safePlainText(60).optional(),
+  linkLabelFr: safePlainText(60).optional(),
   linkHref: safeHrefSchema.optional().or(z.literal("")),
+  isVisible: z.boolean().optional(),
+  translationLocked: z.boolean().optional(),
 });
+
+export const collectionConfigSchema = z
+  .object({
+    mode: z.enum(["auto", "curated"]).default("auto"),
+    itemIds: z.array(z.string().trim().min(1).max(80)).max(60).default([]),
+    hiddenIds: z.array(z.string().trim().min(1).max(80)).max(60).optional(),
+  })
+  .optional();
 
 export const APPROVED_ICON_OPTIONS = [
   "Plane",
@@ -174,6 +190,10 @@ export const APPROVED_ICON_OPTIONS = [
   "Home",
   "Compass",
   "Sun",
+  "Languages",
+  "CigaretteOff",
+  "PawPrint",
+  "FileText",
 ] as const;
 
 export const baseContentSchema = z.object({
@@ -183,15 +203,24 @@ export const baseContentSchema = z.object({
   imagePosition: imagePositionSchema.optional(),
   aspectRatio: aspectRatioSchema.optional(),
   eyebrow: safePlainText(100).optional(),
+  eyebrowFr: safePlainText(120).optional(),
   heading: safePlainText(160).optional(),
+  headingFr: safePlainText(180).optional(),
   subheading: safePlainText(600).optional(),
+  subheadingFr: safePlainText(700).optional(),
   breadcrumbLabel: safePlainText(80).optional(),
+  breadcrumbLabelFr: safePlainText(80).optional(),
   body: z.array(safePlainText(1600)).max(8).optional(),
+  bodyFr: z.array(safePlainText(1800)).max(8).optional(),
   mediaAssetId: optionalUuidSchema,
   imageAlt: safePlainText(240).optional(),
+  imageAltFr: safePlainText(240).optional(),
   primaryCta: optionalCtaSchema,
   secondaryCta: optionalCtaSchema,
   items: z.array(repeatableItemSchema).max(24).optional(),
+  collectionConfig: collectionConfigSchema,
+  policySource: z.enum(["property", "override"]).optional(),
+  translationLocked: z.boolean().optional(),
   useCollection: z.boolean().optional(),
   maxItems: z.number().int().min(1).max(24).optional(),
   showArrivalBox: z.boolean().optional(),
@@ -404,12 +433,12 @@ export const SECTION_REGISTRY_META: Record<
   },
   contact_info: {
     label: "Contact Information",
-    description: "Direct WhatsApp, telephone, and address cards from central records.",
+    description: "Direct WhatsApp, telephone, and address cards.",
     category: "utility",
     variants: ["three_col"],
     allowedTones: ["ivory", "white"],
     supportsMedia: false,
-    supportsItems: false,
+    supportsItems: true,
     supportsCtas: false,
     allowsRawHtml: false,
   },

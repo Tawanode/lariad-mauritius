@@ -22,6 +22,9 @@ import {
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
+
+const SITE_SETTINGS_ENTITY_ID = "00000000-0000-4000-8000-000000000001";
 
 const MediaPickerModal = dynamic(
   () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
@@ -188,29 +191,51 @@ export function SettingsClient({
       )}
 
       {tab === "localization" && (
-        <FormSection title="Localization Defaults">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <FormField label="Default Language">
-              <select value={form.defaultLocale} onChange={(e) => patch("defaultLocale", e.target.value as "en" | "fr")} className={adminSelectClass}>
-                <option value="en">English</option>
-                <option value="fr">French</option>
-              </select>
-            </FormField>
-            <FormField label="Timezone">
-              <input value={form.defaultTimezone} onChange={(e) => patch("defaultTimezone", e.target.value)} className={adminInputClass} />
-            </FormField>
-            <FormField label="Currency">
-              <input maxLength={3} value={form.defaultCurrency} onChange={(e) => patch("defaultCurrency", e.target.value.toUpperCase())} className={adminInputClass} />
-            </FormField>
-            <FormField label="Date Format">
-              <select value={form.dateFormat} onChange={(e) => patch("dateFormat", e.target.value as AdminSiteSettingsView["dateFormat"])} className={adminSelectClass}>
-                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-              </select>
-            </FormField>
-          </div>
-        </FormSection>
+        <div className="space-y-4">
+          <FormSection title="Localization Defaults">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <FormField label="Default Language">
+                <select value={form.defaultLocale} onChange={(e) => patch("defaultLocale", e.target.value as "en" | "fr")} className={adminSelectClass}>
+                  <option value="en">English</option>
+                  <option value="fr">French</option>
+                </select>
+              </FormField>
+              <FormField label="Timezone">
+                <input value={form.defaultTimezone} onChange={(e) => patch("defaultTimezone", e.target.value)} className={adminInputClass} />
+              </FormField>
+              <FormField label="Currency">
+                <input maxLength={3} value={form.defaultCurrency} onChange={(e) => patch("defaultCurrency", e.target.value.toUpperCase())} className={adminInputClass} />
+              </FormField>
+              <FormField label="Date Format">
+                <select value={form.dateFormat} onChange={(e) => patch("dateFormat", e.target.value as AdminSiteSettingsView["dateFormat"])} className={adminSelectClass}>
+                  <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                </select>
+              </FormField>
+            </div>
+          </FormSection>
+
+          <EntityFrenchTranslationsPanel
+            entityType="site_setting"
+            entityId={SITE_SETTINGS_ENTITY_ID}
+            title="Global Brand & Footer French Translations (FR)"
+            canPublish
+            defaultOpen
+            fields={[
+              { fieldName: "tagline", label: "Site Tagline", enValue: form.tagline },
+              { fieldName: "property_type", label: "Property Type Label", enValue: form.propertyType },
+              { fieldName: "languages_label", label: "Languages Label", enValue: form.languagesLabel },
+              { fieldName: "default_cta_label", label: "Default CTA Label", enValue: form.defaultCtaLabel },
+              {
+                fieldName: "privacy_policy_summary",
+                label: "Privacy Policy Summary",
+                enValue: form.privacyPolicySummary,
+                multiline: true,
+              },
+            ]}
+          />
+        </div>
       )}
 
       {tab === "defaults" && (

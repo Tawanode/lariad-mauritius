@@ -43,6 +43,7 @@ import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { buildPublicSiteUrl } from "@/lib/public-url";
 import { useUnsavedChanges } from "@/components/admin/ui/useUnsavedChanges";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
 
 const MediaPickerModal = dynamic(
   () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
@@ -387,6 +388,32 @@ export function RoomEditorClient({
               className={adminTextareaClass}
             />
           </FormField>
+
+          <EntityFrenchTranslationsPanel
+            entityType="room_category"
+            entityId={initialData.id}
+            title="Accommodation French Translations (FR)"
+            canPublish={canPublish}
+            fields={[
+              {
+                fieldName: "short_description",
+                label: "Short Description",
+                enValue: draft.shortDescription ?? "",
+                multiline: true,
+              },
+              {
+                fieldName: "full_description",
+                label: "Detailed Description",
+                enValue: draft.fullDescription ?? "",
+                multiline: true,
+              },
+              {
+                fieldName: "bed_configuration",
+                label: "Bed Configuration",
+                enValue: draft.bedConfiguration ?? "",
+              },
+            ]}
+          />
         </FormSection>
       )}
 

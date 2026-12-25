@@ -10,6 +10,11 @@ import {
   getPublishedGalleryData,
   getPublishedProperties,
 } from "@/lib/repositories";
+import {
+  getPublishedTranslationsMap,
+  pickPublishedTranslation,
+  type PublishedTranslationsMap,
+} from "@/lib/repositories/public-translations";
 import { extractMediaIdsFromSections } from "@/lib/cms/registry";
 import {
   normalizeSnapshotSections,
@@ -142,6 +147,80 @@ async function fetchPublishedReviews(): Promise<CmsReviewCard[]> {
   }));
 }
 
+function localizeRoomWithMap(
+  room: PublicRoomSummary,
+  tMap: PublishedTranslationsMap
+): PublicRoomSummary {
+  return {
+    ...room,
+    shortDescription: pickPublishedTranslation(
+      tMap,
+      "room_category",
+      room.id,
+      "short_description",
+      room.shortDescription ?? ""
+    ),
+    fullDescription: pickPublishedTranslation(
+      tMap,
+      "room_category",
+      room.id,
+      "full_description",
+      room.fullDescription ?? ""
+    ),
+    bedConfiguration: room.bedConfiguration
+      ? pickPublishedTranslation(
+          tMap,
+          "room_category",
+          room.id,
+          "bed_configuration",
+          room.bedConfiguration
+        )
+      : room.bedConfiguration,
+    amenities: room.amenities.map((a) => ({
+      ...a,
+      name: pickPublishedTranslation(tMap, "amenity", a.id, "name", a.name),
+    })),
+  };
+}
+
+function localizePropertyDetailWithMap(
+  prop: PublicPropertyDetail | null,
+  tMap: PublishedTranslationsMap
+): PublicPropertyDetail | null {
+  if (!prop) return null;
+  return {
+    ...prop,
+    shortDescription: pickPublishedTranslation(
+      tMap,
+      "property",
+      prop.id,
+      "short_description",
+      prop.shortDescription ?? ""
+    ),
+    fullDescription: pickPublishedTranslation(
+      tMap,
+      "property",
+      prop.id,
+      "full_description",
+      prop.fullDescription ?? ""
+    ),
+    bookingCtaLabel: prop.bookingCtaLabel
+      ? pickPublishedTranslation(
+          tMap,
+          "property",
+          prop.id,
+          "booking_cta_label",
+          prop.bookingCtaLabel
+        )
+      : prop.bookingCtaLabel,
+    rooms: prop.rooms.map((r) => localizeRoomWithMap(r, tMap)),
+    amenities: prop.amenities.map((a) => ({
+      ...a,
+      name: pickPublishedTranslation(tMap, "amenity", a.id, "name", a.name),
+    })),
+  };
+}
+
 export async function buildCmsRenderData(params: {
   pageId: string;
   slug: string;
@@ -172,7 +251,9 @@ export async function buildCmsRenderData(params: {
     neededTypes.has("location_map") ||
     neededTypes.has("experiences_grid");
 
-  const [mediaMap, propsRes, primaryProp, expRes, galleryRes, faqs, reviews] =
+  const resolvedLocale = params.locale ?? "en";
+
+  const [mediaMap, propsRes, primaryProp, expRes, galleryRes, faqs, reviews, tMap] =
     await Promise.all([
       resolvePublicMediaMap(mediaIds),
       needsAllProps ? getPublishedProperties() : Promise.resolve({ properties: [], error: null }),
@@ -189,25 +270,100 @@ export async function buildCmsRenderData(params: {
         : Promise.resolve({ items: [], properties: [], source: "supabase" as const }),
       neededTypes.has("faq_accordion") ? fetchPublishedFaqs() : Promise.resolve([]),
       neededTypes.has("reviews_grid") ? fetchPublishedReviews() : Promise.resolve([]),
+      getPublishedTranslationsMap(resolvedLocale),
     ]);
+
+  const hasTranslations = tMap.size > 0;
+  const localizedProperties = hasTranslations
+    ? propsRes.properties.map((p) => ({
+        ...p,
+        shortDescription: pickPublishedTranslation(
+          tMap,
+          "property",
+          p.id,
+          "short_description",
+          p.shortDescription ?? ""
+        ),
+        bookingCtaLabel: p.bookingCtaLabel
+          ? pickPublishedTranslation(
+              tMap,
+              "property",
+              p.id,
+              "booking_cta_label",
+              p.bookingCtaLabel
+            )
+          : p.bookingCtaLabel,
+        rooms: p.rooms.map((r) => localizeRoomWithMap(r, tMap)),
+        amenities: p.amenities.map((a) => ({
+          ...a,
+          name: pickPublishedTranslation(tMap, "amenity", a.id, "name", a.name),
+        })),
+      }))
+    : propsRes.properties;
+
+  const localizedPrimary = hasTranslations
+    ? localizePropertyDetailWithMap(primaryProp, tMap)
+    : primaryProp;
+  const localizedActiveProp = hasTranslations
+    ? localizePropertyDetailWithMap(params.activeProperty ?? null, tMap)
+    : params.activeProperty ?? null;
+  const localizedActiveRoom =
+    hasTranslations && params.activeRoom
+      ? localizeRoomWithMap(params.activeRoom, tMap)
+      : params.activeRoom ?? null;
+  const localizedExperiences = hasTranslations
+    ? expRes.experiences.map((e) => ({
+        ...e,
+        title: pickPublishedTranslation(tMap, "experience", e.id, "title", e.title),
+        description: pickPublishedTranslation(
+          tMap,
+          "experience",
+          e.id,
+          "description",
+          e.description ?? ""
+        ),
+        category: e.category
+          ? pickPublishedTranslation(tMap, "experience", e.id, "category", e.category)
+          : e.category,
+        distanceLabel: e.distanceLabel
+          ? pickPublishedTranslation(
+              tMap,
+              "experience",
+              e.id,
+              "distance_label",
+              e.distanceLabel
+            )
+          : e.distanceLabel,
+      }))
+    : expRes.experiences;
+  const localizedFaqs = hasTranslations
+    ? faqs.map((f) => ({
+        ...f,
+        question: pickPublishedTranslation(tMap, "faq", f.id, "question", f.question),
+        answer: pickPublishedTranslation(tMap, "faq", f.id, "answer", f.answer),
+        ctaLabel: f.ctaLabel
+          ? pickPublishedTranslation(tMap, "faq", f.id, "cta_label", f.ctaLabel)
+          : f.ctaLabel,
+      }))
+    : faqs;
 
   return {
     pageId: params.pageId,
     slug: params.slug,
     title: params.title,
     pageType: params.pageType,
-    locale: params.locale ?? "en",
+    locale: resolvedLocale,
     versionNumber: params.versionNumber,
     sections: params.sections,
     mediaMap,
-    properties: propsRes.properties,
-    primaryProperty: primaryProp,
-    activeProperty: params.activeProperty ?? null,
-    activeRoom: params.activeRoom ?? null,
+    properties: localizedProperties,
+    primaryProperty: localizedPrimary,
+    activeProperty: localizedActiveProp,
+    activeRoom: localizedActiveRoom,
     activeRoomGallery: params.activeRoomGallery ?? [],
-    experiences: expRes.experiences,
+    experiences: localizedExperiences,
     gallery: galleryRes,
-    faqs,
+    faqs: localizedFaqs,
     reviews,
     seo: params.seo,
   };

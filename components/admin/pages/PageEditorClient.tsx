@@ -75,6 +75,9 @@ import {
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { buildPublicSiteUrl } from "@/lib/public-url";
+import { translateAdminText } from "@/lib/admin/local-translator";
+import { translateCmsSectionContent } from "@/lib/admin/section-translator";
+import { TranslatorToolbar } from "./TranslatorToolbar";
 
 const SectionSettingsForm = dynamic(
   () => import("./SectionSettingsForm").then((m) => m.SectionSettingsForm),
@@ -120,17 +123,23 @@ export function PageEditorClient({
   const router = useRouter();
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const compareFrIframeRef = useRef<HTMLIFrameElement | null>(null);
   const canvasScrollRef = useRef<HTMLDivElement | null>(null);
   const skipNextAutoScrollRef = useRef(false);
   const frameReadyRef = useRef(false);
+  const compareFrReadyRef = useRef(false);
+  const autoTranslateTimerRef = useRef<number | null>(null);
 
   const [title, setTitle] = useState(initialDetail.title);
   const [sections, setSections] = useState<CmsSectionPayload[]>(initialDetail.sections);
   const [seo, setSeo] = useState(initialDetail.seo);
+  const [seoFr, setSeoFr] = useState(initialDetail.seoFr);
+  const [seoLocale, setSeoLocale] = useState<PublicLocale>("en");
   const [savedSnapshot, setSavedSnapshot] = useState(() => ({
     title: initialDetail.title,
     sections: initialDetail.sections,
     seo: initialDetail.seo,
+    seoFr: initialDetail.seoFr,
   }));
   const [draftVersion, setDraftVersion] = useState(initialDetail.draftVersion);
   const [status, setStatus] = useState(initialDetail.status);
@@ -144,7 +153,11 @@ export function PageEditorClient({
   const [viewport, setViewport] = useState<PreviewViewport>("desktop");
   const [previewMode, setPreviewMode] = useState<CmsPreviewMode>("full");
   const [zoomMode, setZoomMode] = useState<PreviewZoomMode>("fit-width");
-  const [previewLocale, setPreviewLocale] = useState<PublicLocale>("en");
+  const [previewLocaleMode, setPreviewLocaleMode] = useState<"en" | "fr" | "compare">("en");
+  const [contentLocale, setContentLocale] = useState<PublicLocale>("en");
+  const [autoTranslate, setAutoTranslate] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [translationError, setTranslationError] = useState<string | null>(null);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [expandedPreview, setExpandedPreview] = useState(false);
@@ -176,10 +189,12 @@ export function PageEditorClient({
     setTitle(initialDetail.title);
     setSections(initialDetail.sections);
     setSeo(initialDetail.seo);
+    setSeoFr(initialDetail.seoFr);
     setSavedSnapshot({
       title: initialDetail.title,
       sections: initialDetail.sections,
       seo: initialDetail.seo,
+      seoFr: initialDetail.seoFr,
     });
     setDraftVersion(initialDetail.draftVersion);
     setStatus(initialDetail.status);
@@ -239,31 +254,58 @@ export function PageEditorClient({
     return () => observer.disconnect();
   }, [leftOpen, rightOpen, expandedPreview, mobilePanel]);
 
-  // Push current unsaved draft payload to the isolated preview iframe (zero reloads)
+  // Push current unsaved draft payload to the isolated preview iframe(s) (zero reloads)
   const postSyncToFrame = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const primaryLocale: PublicLocale =
+      previewLocaleMode === "compare" ? "en" : previewLocaleMode;
+
     const frameWindow = iframeRef.current?.contentWindow;
-    if (!frameWindow || typeof window === "undefined") return;
-    frameWindow.postMessage(
-      {
-        channel: CMS_PREVIEW_CHANNEL,
-        type: "CMS_PREVIEW_SYNC",
-        payload: {
-          title,
-          sections: activeSections,
-          mediaMap,
-          locale: previewLocale,
-          previewMode,
-          selectedSectionId: selectedId,
-          bookingComReview: basePreviewData.bookingComReview ?? null,
+    if (frameWindow) {
+      frameWindow.postMessage(
+        {
+          channel: CMS_PREVIEW_CHANNEL,
+          type: "CMS_PREVIEW_SYNC",
+          payload: {
+            title,
+            sections: activeSections,
+            mediaMap,
+            locale: primaryLocale,
+            previewMode,
+            selectedSectionId: selectedId,
+            bookingComReview: basePreviewData.bookingComReview ?? null,
+          },
         },
-      },
-      window.location.origin
-    );
+        window.location.origin
+      );
+    }
+
+    if (previewLocaleMode === "compare") {
+      const frWindow = compareFrIframeRef.current?.contentWindow;
+      if (frWindow) {
+        frWindow.postMessage(
+          {
+            channel: CMS_PREVIEW_CHANNEL,
+            type: "CMS_PREVIEW_SYNC",
+            payload: {
+              title,
+              sections: activeSections,
+              mediaMap,
+              locale: "fr",
+              previewMode,
+              selectedSectionId: selectedId,
+              bookingComReview: basePreviewData.bookingComReview ?? null,
+            },
+          },
+          window.location.origin
+        );
+      }
+    }
   }, [
     title,
     activeSections,
     mediaMap,
-    previewLocale,
+    previewLocaleMode,
     previewMode,
     selectedId,
     basePreviewData.bookingComReview,
@@ -271,26 +313,29 @@ export function PageEditorClient({
 
   // Lightweight 60ms debounce for rapid typing while keeping instant responsiveness
   useEffect(() => {
-    if (!frameReadyRef.current) return;
+    if (!frameReadyRef.current && !compareFrReadyRef.current) return;
     const timer = window.setTimeout(postSyncToFrame, 60);
     return () => window.clearTimeout(timer);
   }, [postSyncToFrame]);
 
-  // Listen for validated same-origin messages from the preview iframe
+  // Listen for validated same-origin messages from the preview iframe(s)
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (!isTrustedPreviewOrigin(event.origin, window.location.origin)) return;
-      if (event.source !== iframeRef.current?.contentWindow) return;
+      const isPrimary = event.source === iframeRef.current?.contentWindow;
+      const isCompareFr = event.source === compareFrIframeRef.current?.contentWindow;
+      if (!isPrimary && !isCompareFr) return;
       const msg = parseFrameToParentMessage(event.data);
       if (!msg) return;
 
       if (msg.type === "CMS_PREVIEW_READY") {
-        frameReadyRef.current = true;
+        if (isPrimary) frameReadyRef.current = true;
+        if (isCompareFr) compareFrReadyRef.current = true;
         postSyncToFrame();
         return;
       }
 
-      if (msg.type === "CMS_PREVIEW_METRICS") {
+      if (msg.type === "CMS_PREVIEW_METRICS" && isPrimary) {
         setFrameMetrics({
           contentHeight: msg.contentHeight,
           sectionRects: msg.sectionRects,
@@ -312,6 +357,11 @@ export function PageEditorClient({
     return () => window.removeEventListener("message", onMessage);
   }, [postSyncToFrame, expandedPreview, rightOpen]);
 
+  const effectiveCanvasWidth =
+    previewLocaleMode === "compare"
+      ? Math.max(320, Math.floor((canvasSize.width - 24) / 2))
+      : canvasSize.width;
+
   const selectedRectHeight =
     selectedId && frameMetrics.sectionRects[selectedId]
       ? frameMetrics.sectionRects[selectedId].height
@@ -322,12 +372,12 @@ export function PageEditorClient({
       computeCanvasScale({
         zoom: zoomMode,
         viewport,
-        canvasWidth: canvasSize.width,
+        canvasWidth: effectiveCanvasWidth,
         canvasHeight: canvasSize.height,
         sectionHeight: selectedRectHeight,
         padding: 32,
       }),
-    [zoomMode, viewport, canvasSize.width, canvasSize.height, selectedRectHeight]
+    [zoomMode, viewport, effectiveCanvasWidth, canvasSize.height, selectedRectHeight]
   );
 
   const frameBox = useMemo(
@@ -373,6 +423,73 @@ export function PageEditorClient({
     setDirty(true);
     setHasUnpublished(true);
   };
+
+  const runSectionTranslation = useCallback(
+    async (
+      targetSection: CmsSectionPayload,
+      direction: { source: PublicLocale; target: PublicLocale },
+      force: boolean
+    ) => {
+      setTranslating(true);
+      setTranslationError(null);
+      const res = await translateCmsSectionContent({
+        section: targetSection,
+        sourceLocale: direction.source,
+        targetLocale: direction.target,
+        force,
+        translate: (text, src, dst) =>
+          translateAdminText({
+            text,
+            sourceLocale: src,
+            targetLocale: dst,
+            allowCloudflareFallback: false,
+          }),
+      });
+      setTranslating(false);
+
+      if (res.skippedLocked) {
+        if (force === false) return;
+      }
+      if (res.error) {
+        setTranslationError(res.error);
+        return;
+      }
+      if (res.translatedCount > 0) {
+        setSections((prev) =>
+          prev.map((p) => (p.id === res.section.id ? res.section : p))
+        );
+        setDirty(true);
+        setHasUnpublished(true);
+      }
+    },
+    []
+  );
+
+  const handleSectionChange = (next: CmsSectionPayload) => {
+    mutateSections((prev) => prev.map((p) => (p.id === next.id ? next : p)));
+
+    if (autoTranslate && next.content?.translationLocked !== true) {
+      if (autoTranslateTimerRef.current) {
+        window.clearTimeout(autoTranslateTimerRef.current);
+      }
+      const targetLocale: PublicLocale = contentLocale === "en" ? "fr" : "en";
+      autoTranslateTimerRef.current = window.setTimeout(() => {
+        void runSectionTranslation(
+          next,
+          { source: contentLocale, target: targetLocale },
+          false
+        );
+      }, 650);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (autoTranslateTimerRef.current) {
+        window.clearTimeout(autoTranslateTimerRef.current);
+      }
+    };
+  }, []);
 
   const addSection = (sectionType: CmsSectionType) => {
     const defaults = createDefaultSectionContent(sectionType);
@@ -420,12 +537,18 @@ export function PageEditorClient({
       ...s,
       sortOrder: idx,
     }));
+    const hasFrSeo =
+      seoFr.draftTitle.trim() ||
+      seoFr.draftDescription.trim() ||
+      seoFr.draftOgTitle.trim() ||
+      seoFr.draftOgDescription.trim();
     const res = await saveCmsDraftAction({
       pageId: initialDetail.id,
       title,
       expectedDraftVersion: draftVersion,
       sections: nextSections,
       seo,
+      ...(hasFrSeo ? { seoFr } : {}),
     });
     setBusy(null);
     if (!res.ok) {
@@ -433,7 +556,7 @@ export function PageEditorClient({
       return null;
     }
     setDraftVersion(res.data.draftVersion);
-    setSavedSnapshot({ title, sections: nextSections, seo });
+    setSavedSnapshot({ title, sections: nextSections, seo, seoFr });
     setDirty(false);
     setHasUnpublished(true);
     pushToast({ tone: "success", title: "Draft saved" });
@@ -464,7 +587,7 @@ export function PageEditorClient({
     setHasUnpublished(false);
     setDirty(false);
     setSections(cleanPublished);
-    setSavedSnapshot({ title, sections: cleanPublished, seo });
+    setSavedSnapshot({ title, sections: cleanPublished, seo, seoFr });
     setChangeSummary("");
     pushToast({
       tone: "success",
@@ -485,6 +608,7 @@ export function PageEditorClient({
       setTitle(savedSnapshot.title);
       setSections(savedSnapshot.sections);
       setSeo(savedSnapshot.seo);
+      setSeoFr(savedSnapshot.seoFr);
       setSelectedId((prev) =>
         savedSnapshot.sections.some((s) => s.id === prev && !s.isDeletedDraft)
           ? prev
@@ -523,6 +647,7 @@ export function PageEditorClient({
         title: initialDetail.title,
         sections: initialDetail.publishedSnapshot,
         seo: initialDetail.seo,
+        seoFr: initialDetail.seoFr,
       });
       setSelectedId((prev) =>
         initialDetail.publishedSnapshot.some((s) => s.id === prev)
@@ -1047,27 +1172,33 @@ export function PageEditorClient({
                 </span>
               </div>
 
-              {/* Website Preview Language (distinct from editable EN draft fields) */}
+              {/* Website Preview Language (EN | FR | Compare side-by-side) */}
               <div
                 role="group"
                 aria-label="Preview language"
                 className="inline-flex items-center gap-1 rounded-[4px] border border-[#E6D4B7] bg-[#F8F5EE] px-1.5 py-0.5 text-[10px]"
               >
                 <span className="text-[#62685F] font-medium hidden sm:inline">Preview:</span>
-                {(["en", "fr"] as const).map((loc) => (
+                {(
+                  [
+                    { id: "en", label: "EN" },
+                    { id: "fr", label: "FR" },
+                    { id: "compare", label: "EN + FR" },
+                  ] as const
+                ).map(({ id, label }) => (
                   <button
-                    key={loc}
+                    key={id}
                     type="button"
                     translate="no"
-                    aria-pressed={previewLocale === loc}
-                    onClick={() => setPreviewLocale(loc)}
+                    aria-pressed={previewLocaleMode === id}
+                    onClick={() => setPreviewLocaleMode(id)}
                     className={`notranslate rounded-[3px] px-1.5 py-0.5 font-semibold uppercase cursor-pointer ${
-                      previewLocale === loc
+                      previewLocaleMode === id
                         ? "bg-[#263E32] text-[#F8F5EE]"
                         : "text-[#62685F] hover:text-[#232923]"
                     }`}
                   >
-                    {loc}
+                    {label}
                   </button>
                 ))}
               </div>
@@ -1130,33 +1261,76 @@ export function PageEditorClient({
             </div>
           )}
 
-          {/* Scrollable Scaled Canvas */}
+          {/* Scrollable Scaled Canvas (Single or EN/FR Comparison) */}
           <div
             ref={canvasScrollRef}
-            className="flex-1 min-h-0 overflow-auto p-4 flex justify-center items-start"
+            className="flex-1 min-h-0 overflow-auto p-4 flex justify-center items-start gap-4"
           >
-            <div
-              style={{
-                width: `${frameBox.scaledWidth}px`,
-                height: `${frameBox.scaledHeight}px`,
-              }}
-              className="relative shrink-0 rounded-[4px] bg-[#F8F5EE] shadow-[0_8px_30px_rgba(20,35,28,0.14)] ring-1 ring-[#263E32]/15 overflow-hidden"
-            >
-              <iframe
-                ref={iframeRef}
-                title={`Live draft preview of ${title}`}
-                src={`/admin/pages/${initialDetail.id}/preview-frame`}
-                scrolling="no"
+            <div className="flex flex-col items-center gap-1.5 shrink-0">
+              {previewLocaleMode === "compare" && (
+                <span
+                  translate="no"
+                  className="notranslate rounded bg-[#263E32] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F8F5EE]"
+                >
+                  English (EN)
+                </span>
+              )}
+              <div
                 style={{
-                  width: `${frameBox.unscaledWidth}px`,
-                  height: `${frameBox.unscaledHeight}px`,
-                  transform: `scale(${scale})`,
-                  transformOrigin: "top left",
-                  border: 0,
-                  display: "block",
+                  width: `${frameBox.scaledWidth}px`,
+                  height: `${frameBox.scaledHeight}px`,
                 }}
-              />
+                className="relative shrink-0 rounded-[4px] bg-[#F8F5EE] shadow-[0_8px_30px_rgba(20,35,28,0.14)] ring-1 ring-[#263E32]/15 overflow-hidden"
+              >
+                <iframe
+                  ref={iframeRef}
+                  title={`Live draft preview of ${title}`}
+                  src={`/admin/pages/${initialDetail.id}/preview-frame`}
+                  scrolling="no"
+                  style={{
+                    width: `${frameBox.unscaledWidth}px`,
+                    height: `${frameBox.unscaledHeight}px`,
+                    transform: `scale(${scale})`,
+                    transformOrigin: "top left",
+                    border: 0,
+                    display: "block",
+                  }}
+                />
+              </div>
             </div>
+
+            {previewLocaleMode === "compare" && (
+              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                <span
+                  translate="no"
+                  className="notranslate rounded bg-[#263E32] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#F8F5EE]"
+                >
+                  Français (FR)
+                </span>
+                <div
+                  style={{
+                    width: `${frameBox.scaledWidth}px`,
+                    height: `${frameBox.scaledHeight}px`,
+                  }}
+                  className="relative shrink-0 rounded-[4px] bg-[#F8F5EE] shadow-[0_8px_30px_rgba(20,35,28,0.14)] ring-1 ring-[#263E32]/15 overflow-hidden"
+                >
+                  <iframe
+                    ref={compareFrIframeRef}
+                    title={`Live French draft preview of ${title}`}
+                    src={`/admin/pages/${initialDetail.id}/preview-frame`}
+                    scrolling="no"
+                    style={{
+                      width: `${frameBox.unscaledWidth}px`,
+                      height: `${frameBox.unscaledHeight}px`,
+                      transform: `scale(${scale})`,
+                      transformOrigin: "top left",
+                      border: 0,
+                      display: "block",
+                    }}
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -1192,25 +1366,39 @@ export function PageEditorClient({
                 Page SEO
               </button>
             </div>
-            {previewLocale === "fr" && settingsTab === "section" && (
-              <p className="mt-2 rounded-[4px] bg-[#F8F5EE] border border-[#E6D4B7]/80 px-2.5 py-1.5 text-[10px] leading-snug text-[#62685F]">
-                Editing canonical English CMS fields. Preview is displaying French translations without overwriting English content.
-              </p>
-            )}
+            {previewLocaleMode !== "compare" &&
+              previewLocaleMode !== contentLocale &&
+              settingsTab === "section" && (
+                <p className="mt-2 rounded-[4px] bg-[#F8F5EE] border border-[#E6D4B7]/80 px-2.5 py-1.5 text-[10px] leading-snug text-[#62685F]">
+                  Editing {contentLocale.toUpperCase()} content while previewing{" "}
+                  {previewLocaleMode.toUpperCase()}. Switch Edit Language or use EN + FR Compare to inspect both side-by-side.
+                </p>
+              )}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-3">
+          <div className="flex-1 overflow-y-auto p-3 space-y-3">
             {settingsTab === "section" ? (
               selectedSection ? (
-                <SectionSettingsForm
-                  section={selectedSection}
-                  mediaOptions={mediaOptions}
-                  onChange={(next) =>
-                    mutateSections((prev) =>
-                      prev.map((p) => (p.id === next.id ? next : p))
-                    )
-                  }
-                />
+                <>
+                  <TranslatorToolbar
+                    sourceLocale={contentLocale}
+                    autoTranslate={autoTranslate}
+                    onToggleAutoTranslate={setAutoTranslate}
+                    translating={translating}
+                    lastError={translationError}
+                    onTranslateNow={(dir) =>
+                      void runSectionTranslation(selectedSection, dir, true)
+                    }
+                  />
+                  <SectionSettingsForm
+                    section={selectedSection}
+                    mediaOptions={mediaOptions}
+                    previewData={basePreviewData}
+                    contentLocale={contentLocale}
+                    onChangeContentLocale={setContentLocale}
+                    onChange={handleSectionChange}
+                  />
+                </>
               ) : (
                 <p className="py-10 text-center text-xs text-[#62685F]">
                   Select a section from the left panel or click any section in the preview to edit its content, image, buttons, or design tokens.
@@ -1218,70 +1406,165 @@ export function PageEditorClient({
               )
             ) : (
               <div className="space-y-3">
-                <FormField label="SEO Title" htmlFor="page-seo-title">
-                  <input
-                    id="page-seo-title"
-                    value={seo.draftTitle}
-                    onChange={(e) => {
-                      setSeo({ ...seo, draftTitle: e.target.value });
-                      setDirty(true);
-                    }}
-                    placeholder="Page title for search results"
-                    className={adminInputClass}
-                  />
-                </FormField>
-                <FormField label="Meta Description" htmlFor="page-seo-desc">
-                  <textarea
-                    id="page-seo-desc"
-                    rows={3}
-                    value={seo.draftDescription}
-                    onChange={(e) => {
-                      setSeo({ ...seo, draftDescription: e.target.value });
-                      setDirty(true);
-                    }}
-                    className={adminTextareaClass}
-                  />
-                </FormField>
-                <FormField label="Open Graph Title" htmlFor="page-og-title">
-                  <input
-                    id="page-og-title"
-                    value={seo.draftOgTitle}
-                    onChange={(e) => {
-                      setSeo({ ...seo, draftOgTitle: e.target.value });
-                      setDirty(true);
-                    }}
-                    className={adminInputClass}
-                  />
-                </FormField>
-                <FormField label="Open Graph Description" htmlFor="page-og-desc">
-                  <textarea
-                    id="page-og-desc"
-                    rows={2}
-                    value={seo.draftOgDescription}
-                    onChange={(e) => {
-                      setSeo({ ...seo, draftOgDescription: e.target.value });
-                      setDirty(true);
-                    }}
-                    className={adminTextareaClass}
-                  />
-                </FormField>
-                <FormField label="Canonical Path" htmlFor="page-canonical">
-                  <input
-                    id="page-canonical"
-                    value={seo.canonicalPath}
-                    onChange={(e) => {
-                      setSeo({ ...seo, canonicalPath: e.target.value });
-                      setDirty(true);
-                    }}
-                    className={adminInputClass}
-                  />
-                </FormField>
+                <div className="flex items-center justify-between gap-2 rounded-[5px] border border-[#E6D4B7] bg-[#F8F5EE]/70 px-2.5 py-1.5">
+                  <span className="text-[11px] font-semibold text-[#232923]">
+                    SEO Language
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="SEO metadata language"
+                    className="inline-flex rounded-[4px] border border-[#E6D4B7] bg-white p-0.5 text-[10px]"
+                  >
+                    {(["en", "fr"] as const).map((loc) => (
+                      <button
+                        key={loc}
+                        type="button"
+                        translate="no"
+                        onClick={() => setSeoLocale(loc)}
+                        className={`notranslate rounded-[3px] px-2 py-0.5 font-semibold uppercase cursor-pointer ${
+                          seoLocale === loc
+                            ? "bg-[#263E32] text-[#F8F5EE]"
+                            : "text-[#62685F] hover:text-[#232923]"
+                        }`}
+                      >
+                        {loc}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {seoLocale === "en" ? (
+                  <>
+                    <FormField label="SEO Title (EN)" htmlFor="page-seo-title">
+                      <input
+                        id="page-seo-title"
+                        value={seo.draftTitle}
+                        onChange={(e) => {
+                          setSeo({ ...seo, draftTitle: e.target.value });
+                          setDirty(true);
+                        }}
+                        placeholder="Page title for search results"
+                        className={adminInputClass}
+                      />
+                    </FormField>
+                    <FormField label="Meta Description (EN)" htmlFor="page-seo-desc">
+                      <textarea
+                        id="page-seo-desc"
+                        rows={3}
+                        value={seo.draftDescription}
+                        onChange={(e) => {
+                          setSeo({ ...seo, draftDescription: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminTextareaClass}
+                      />
+                    </FormField>
+                    <FormField label="Open Graph Title (EN)" htmlFor="page-og-title">
+                      <input
+                        id="page-og-title"
+                        value={seo.draftOgTitle}
+                        onChange={(e) => {
+                          setSeo({ ...seo, draftOgTitle: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminInputClass}
+                      />
+                    </FormField>
+                    <FormField label="Open Graph Description (EN)" htmlFor="page-og-desc">
+                      <textarea
+                        id="page-og-desc"
+                        rows={2}
+                        value={seo.draftOgDescription}
+                        onChange={(e) => {
+                          setSeo({ ...seo, draftOgDescription: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminTextareaClass}
+                      />
+                    </FormField>
+                    <FormField label="Canonical Path (EN)" htmlFor="page-canonical">
+                      <input
+                        id="page-canonical"
+                        value={seo.canonicalPath}
+                        onChange={(e) => {
+                          setSeo({ ...seo, canonicalPath: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminInputClass}
+                      />
+                    </FormField>
+                  </>
+                ) : (
+                  <>
+                    <FormField label="SEO Title (FR)" htmlFor="page-seo-title-fr">
+                      <input
+                        id="page-seo-title-fr"
+                        value={seoFr.draftTitle}
+                        onChange={(e) => {
+                          setSeoFr({ ...seoFr, draftTitle: e.target.value });
+                          setDirty(true);
+                        }}
+                        placeholder="Titre SEO en français…"
+                        className={adminInputClass}
+                      />
+                    </FormField>
+                    <FormField label="Meta Description (FR)" htmlFor="page-seo-desc-fr">
+                      <textarea
+                        id="page-seo-desc-fr"
+                        rows={3}
+                        value={seoFr.draftDescription}
+                        onChange={(e) => {
+                          setSeoFr({ ...seoFr, draftDescription: e.target.value });
+                          setDirty(true);
+                        }}
+                        placeholder="Meta description en français…"
+                        className={adminTextareaClass}
+                      />
+                    </FormField>
+                    <FormField label="Open Graph Title (FR)" htmlFor="page-og-title-fr">
+                      <input
+                        id="page-og-title-fr"
+                        value={seoFr.draftOgTitle}
+                        onChange={(e) => {
+                          setSeoFr({ ...seoFr, draftOgTitle: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminInputClass}
+                      />
+                    </FormField>
+                    <FormField label="Open Graph Description (FR)" htmlFor="page-og-desc-fr">
+                      <textarea
+                        id="page-og-desc-fr"
+                        rows={2}
+                        value={seoFr.draftOgDescription}
+                        onChange={(e) => {
+                          setSeoFr({ ...seoFr, draftOgDescription: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminTextareaClass}
+                      />
+                    </FormField>
+                    <FormField label="Canonical Path (FR)" htmlFor="page-canonical-fr">
+                      <input
+                        id="page-canonical-fr"
+                        value={seoFr.canonicalPath}
+                        onChange={(e) => {
+                          setSeoFr({ ...seoFr, canonicalPath: e.target.value });
+                          setDirty(true);
+                        }}
+                        className={adminInputClass}
+                      />
+                    </FormField>
+                  </>
+                )}
+
                 <label className="inline-flex items-center gap-2 text-xs text-[#232923]">
                   <input
                     type="checkbox"
                     checked={seo.noindex}
                     onChange={(e) => {
                       setSeo({ ...seo, noindex: e.target.checked });
+                      setSeoFr({ ...seoFr, noindex: e.target.checked });
                       setDirty(true);
                     }}
                     className="accent-[#263E32]"

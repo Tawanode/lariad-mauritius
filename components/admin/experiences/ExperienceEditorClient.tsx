@@ -25,6 +25,7 @@ import {
   adminTextareaClass,
 } from "@/components/admin/ui/FormPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
 
 const MediaPickerModal = dynamic(
   () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
@@ -239,6 +240,19 @@ export function ExperienceEditorClient({
           </div>
         </div>
       </FormSection>
+
+      <EntityFrenchTranslationsPanel
+        entityType="experience"
+        entityId={initialExperience?.id ?? null}
+        title="Experience French Translations (FR)"
+        canPublish={isSuperAdmin}
+        fields={[
+          { fieldName: "title", label: "Title", enValue: title },
+          { fieldName: "category", label: "Category", enValue: category },
+          { fieldName: "distance_label", label: "Distance Label", enValue: distanceLabel },
+          { fieldName: "description", label: "Description", enValue: description, multiline: true },
+        ]}
+      />
 
       <FormSection title="Property Associations & Overrides" description="Optional property-specific distance or travel time overrides.">
         <div className="space-y-2.5">

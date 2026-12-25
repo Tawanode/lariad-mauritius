@@ -90,7 +90,7 @@ export async function listAdminCmsPages(): Promise<AdminCmsPageSummary[]> {
 export async function getAdminCmsPageDetail(pageId: string): Promise<AdminCmsPageDetail | null> {
   const supabase = await createSupabaseServerClient();
 
-  const [pageRes, sectionsRes, pubRes, seoRes] = await Promise.all([
+  const [pageRes, sectionsRes, pubRes, seoRes, seoFrRes] = await Promise.all([
     supabase
       .from("cms_pages")
       .select(
@@ -119,6 +119,15 @@ export async function getAdminCmsPageDetail(pageId: string): Promise<AdminCmsPag
       .eq("entity_id", pageId)
       .eq("locale", "en")
       .maybeSingle(),
+    supabase
+      .from("seo_metadata")
+      .select(
+        "draft_title,draft_description,draft_og_title,draft_og_description,published_title,published_description,published_og_title,published_og_description,canonical_path,og_media_id,noindex,status"
+      )
+      .eq("entity_type", "cms_page")
+      .eq("entity_id", pageId)
+      .eq("locale", "fr")
+      .maybeSingle(),
   ]);
 
   if (pageRes.error || !pageRes.data) return null;
@@ -140,6 +149,7 @@ export async function getAdminCmsPageDetail(pageId: string): Promise<AdminCmsPag
 
   const pub = pubRes.data as unknown as AnyRow | null;
   const seo = seoRes.data as unknown as AnyRow | null;
+  const seoFr = seoFrRes.data as unknown as AnyRow | null;
 
   return {
     id: String(page.id),
@@ -168,6 +178,25 @@ export async function getAdminCmsPageDetail(pageId: string): Promise<AdminCmsPag
       ogMediaId: String(seo?.og_media_id ?? ""),
       noindex: Boolean(seo?.noindex ?? false),
       status: String(seo?.status ?? "draft"),
+    },
+    seoFr: {
+      draftTitle: String(seoFr?.draft_title ?? seoFr?.published_title ?? ""),
+      draftDescription: String(
+        seoFr?.draft_description ?? seoFr?.published_description ?? ""
+      ),
+      draftOgTitle: String(
+        seoFr?.draft_og_title ?? seoFr?.published_og_title ?? ""
+      ),
+      draftOgDescription: String(
+        seoFr?.draft_og_description ?? seoFr?.published_og_description ?? ""
+      ),
+      canonicalPath: String(
+        seoFr?.canonical_path ??
+          (page.slug === "home" ? "/fr" : `/fr/${String(page.slug)}`)
+      ),
+      ogMediaId: String(seoFr?.og_media_id ?? ""),
+      noindex: Boolean(seoFr?.noindex ?? seo?.noindex ?? false),
+      status: String(seoFr?.status ?? "draft"),
     },
   };
 }

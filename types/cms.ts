@@ -46,6 +46,7 @@ export type MediaAspectRatio = "4:3" | "4:5" | "16:10" | "square";
 
 export interface CmsCta {
   label: string;
+  labelFr?: string;
   href: string;
   variant?: "primary" | "vanilla" | "outline-light" | "outline-dark";
 }
@@ -54,12 +55,27 @@ export interface CmsRepeatableItem {
   id: string;
   icon?: string;
   label?: string;
+  labelFr?: string;
   title?: string;
+  titleFr?: string;
   description?: string;
+  descriptionFr?: string;
   mediaAssetId?: string;
   imageAlt?: string;
+  imageAltFr?: string;
   linkLabel?: string;
+  linkLabelFr?: string;
   linkHref?: string;
+  isVisible?: boolean;
+  translationLocked?: boolean;
+}
+
+export type CmsPolicySource = "property" | "override";
+
+export interface CmsCollectionConfig {
+  mode: "auto" | "curated";
+  itemIds: string[];
+  hiddenIds?: string[];
 }
 
 export interface CmsSectionPayload {

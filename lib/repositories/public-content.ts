@@ -23,6 +23,13 @@ import {
 } from "./public-selects";
 import { getPrimaryPublishedProperty } from "./public-properties";
 import {
+  getPublishedTranslationsMap,
+  pickPublishedTranslation,
+} from "./public-translations";
+import type { PublicLocale } from "@/lib/i18n/config";
+
+const SITE_SETTINGS_ENTITY_ID = "00000000-0000-4000-8000-000000000001";
+import {
   buildStaticExperiencesData,
   buildStaticGalleryData,
   DEFAULT_BRAND_SETTINGS,
@@ -231,18 +238,23 @@ export const getPublishedExperiencesData = cache(async function getPublishedExpe
   };
 });
 
-export const getPublishedNavigation = cache(async function getPublishedNavigation(): Promise<PublicNavigation> {
+export const getPublishedNavigation = cache(async function getPublishedNavigation(
+  locale: PublicLocale = "en"
+): Promise<PublicNavigation> {
   if (!isSupabaseConfigured()) {
     return DEFAULT_PUBLIC_NAVIGATION;
   }
 
   try {
     const supabase = createSupabasePublicClient();
-    const { data, error } = await supabase
-      .from("navigation_items")
-      .select("location,label,href,sort_order")
-      .eq("is_visible", true)
-      .order("sort_order", { ascending: true });
+    const [{ data, error }, tMap] = await Promise.all([
+      supabase
+        .from("navigation_items")
+        .select("id,location,label,href,sort_order")
+        .eq("is_visible", true)
+        .order("sort_order", { ascending: true }),
+      getPublishedTranslationsMap(locale),
+    ]);
 
     if (error || !data || data.length === 0) {
       return DEFAULT_PUBLIC_NAVIGATION;
@@ -253,7 +265,15 @@ export const getPublishedNavigation = cache(async function getPublishedNavigatio
     const footerLegal = [];
 
     for (const row of data as unknown as AnyRow[]) {
-      const item = { label: String(row.label), href: String(row.href) };
+      const id = String(row.id ?? "");
+      const label = pickPublishedTranslation(
+        tMap,
+        "navigation_item",
+        id,
+        "label",
+        String(row.label)
+      );
+      const item = { label, href: String(row.href) };
       if (row.location === "header") header.push(item);
       else if (row.location === "footer_explore") footerExplore.push(item);
       else if (row.location === "footer_legal") footerLegal.push(item);
@@ -275,19 +295,24 @@ export const getPublishedNavigation = cache(async function getPublishedNavigatio
   }
 });
 
-export const getPublishedBrandSettings = cache(async function getPublishedBrandSettings(): Promise<PublicBrandSettings> {
+export const getPublishedBrandSettings = cache(async function getPublishedBrandSettings(
+  locale: PublicLocale = "en"
+): Promise<PublicBrandSettings> {
   if (!isSupabaseConfigured()) {
     return DEFAULT_BRAND_SETTINGS;
   }
 
   try {
     const supabase = createSupabasePublicClient();
-    const { data, error } = await supabase
-      .from("site_settings")
-      .select("value")
-      .eq("setting_key", "public_brand")
-      .eq("is_public", true)
-      .maybeSingle();
+    const [{ data, error }, tMap] = await Promise.all([
+      supabase
+        .from("site_settings")
+        .select("value")
+        .eq("setting_key", "public_brand")
+        .eq("is_public", true)
+        .maybeSingle(),
+      getPublishedTranslationsMap(locale),
+    ]);
 
     if (error || !data) return DEFAULT_BRAND_SETTINGS;
     const val = (data as unknown as AnyRow).value as Record<string, unknown> | null;
@@ -304,11 +329,27 @@ export const getPublishedBrandSettings = cache(async function getPublishedBrandS
     return {
       brandName: String(val.brandName ?? DEFAULT_BRAND_SETTINGS.brandName),
       siteName: String(val.siteName ?? DEFAULT_BRAND_SETTINGS.siteName),
-      propertyType: String(val.propertyType ?? DEFAULT_BRAND_SETTINGS.propertyType),
-      languagesLabel: String(
-        val.languagesLabel ?? DEFAULT_BRAND_SETTINGS.languagesLabel
+      propertyType: pickPublishedTranslation(
+        tMap,
+        "site_setting",
+        SITE_SETTINGS_ENTITY_ID,
+        "property_type",
+        String(val.propertyType ?? DEFAULT_BRAND_SETTINGS.propertyType)
       ),
-      tagline: String(val.tagline ?? DEFAULT_BRAND_SETTINGS.tagline),
+      languagesLabel: pickPublishedTranslation(
+        tMap,
+        "site_setting",
+        SITE_SETTINGS_ENTITY_ID,
+        "languages_label",
+        String(val.languagesLabel ?? DEFAULT_BRAND_SETTINGS.languagesLabel)
+      ),
+      tagline: pickPublishedTranslation(
+        tMap,
+        "site_setting",
+        SITE_SETTINGS_ENTITY_ID,
+        "tagline",
+        String(val.tagline ?? DEFAULT_BRAND_SETTINGS.tagline)
+      ),
       bookingComReview: {
         rating:
           typeof rawBooking?.rating === "number" &&

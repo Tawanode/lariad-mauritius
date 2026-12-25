@@ -14,13 +14,17 @@ import {
   BedDouble,
   Car,
   ChevronRight,
+  CigaretteOff,
   Clock,
   Compass,
   ExternalLink,
+  FileText,
   Home,
+  Languages,
   MapPin,
   MessageCircle,
   Minus,
+  PawPrint,
   Phone,
   Plane,
   Plus,
@@ -37,6 +41,12 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { CmsSectionPayload, SurfaceTone } from "@/types/cms";
 import type { CmsRenderData, CmsResolvedMedia } from "@/lib/cms/render-types";
+import {
+  resolveCollectionRecords,
+  resolveLocalizedBody,
+  resolveLocalizedItemText,
+  resolveSectionRepeatableItems,
+} from "@/lib/cms/section-items";
 import PropertiesDirectory from "@/components/properties/PropertiesDirectory";
 import GalleryGrid from "@/components/gallery/GalleryGrid";
 import ContactEnquiryForm from "@/components/contact/ContactEnquiryForm";
@@ -64,6 +74,10 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Home,
   Compass,
   Sun,
+  Languages,
+  CigaretteOff,
+  PawPrint,
+  FileText,
 };
 
 function resolveToneClasses(tone?: string): { bg: string; isDark: boolean } {
@@ -111,7 +125,7 @@ function str(v: unknown, fallback = ""): string {
   return typeof v === "string" ? v : fallback;
 }
 
-function safeCta(v: unknown): { label: string; href: string; variant?: string } | null {
+function safeCta(v: unknown): { label: string; labelFr?: string; href: string; variant?: string } | null {
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
   if (typeof o.label !== "string" || !o.label.trim() || typeof o.href !== "string" || !o.href.trim()) {
@@ -132,6 +146,7 @@ function safeCta(v: unknown): { label: string; href: string; variant?: string } 
   }
   return {
     label: o.label.trim(),
+    labelFr: typeof o.labelFr === "string" && o.labelFr.trim() ? o.labelFr.trim() : undefined,
     href,
     variant: typeof o.variant === "string" ? o.variant : "primary",
   };
@@ -227,20 +242,24 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
   const c = section.content ?? {};
   const tone = resolveToneClasses(str(c.tone, section.tone ?? "ivory"));
   const spacing = resolveSpacingClasses(str(c.spacing, "default"));
-  const eyebrow = translateText(str(c.eyebrow), locale);
-  const heading = translateText(str(c.heading), locale);
-  const subheading = translateText(str(c.subheading), locale);
+  const eyebrow = resolveLocalizedItemText(str(c.eyebrow), str(c.eyebrowFr), locale, translateText);
+  const heading = resolveLocalizedItemText(str(c.heading), str(c.headingFr), locale, translateText);
+  const subheading = resolveLocalizedItemText(str(c.subheading), str(c.subheadingFr), locale, translateText);
+  const resolvedImageAlt = resolveLocalizedItemText(str(c.imageAlt), str(c.imageAltFr), locale, translateText);
   const rawPrimaryCta = safeCta(c.primaryCta);
   const rawSecondaryCta = safeCta(c.secondaryCta);
   const primaryCta = rawPrimaryCta
-    ? { ...rawPrimaryCta, label: translateText(rawPrimaryCta.label, locale) }
+    ? {
+        ...rawPrimaryCta,
+        label: resolveLocalizedItemText(rawPrimaryCta.label, rawPrimaryCta.labelFr, locale, translateText),
+      }
     : null;
   const secondaryCta = rawSecondaryCta
-    ? { ...rawSecondaryCta, label: translateText(rawSecondaryCta.label, locale) }
+    ? {
+        ...rawSecondaryCta,
+        label: resolveLocalizedItemText(rawSecondaryCta.label, rawSecondaryCta.labelFr, locale, translateText),
+      }
     : null;
-  const items = Array.isArray(c.items)
-    ? (c.items as Array<Record<string, unknown>>)
-    : [];
   const primaryProp = data.activeProperty ?? data.primaryProperty;
   const activeRoom = data.activeRoom ?? null;
   const HeadingTag = isFirstSection ? "h1" : "h2";
@@ -347,7 +366,12 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
 
     case "hero_minimal": {
       const splitMedia = section.variant === "split_photo" ? getMedia(data.mediaMap, c.mediaAssetId) : null;
-      const breadcrumbLabel = str(c.breadcrumbLabel, heading || data.title);
+      const breadcrumbLabel = resolveLocalizedItemText(
+        str(c.breadcrumbLabel, heading || data.title),
+        str(c.breadcrumbLabelFr),
+        locale,
+        translateText
+      );
       const isLeft = section.variant === "breadcrumb_left" || str(c.alignment) === "left";
       return (
         <section className={`${tone.bg} pt-24 sm:pt-28 pb-10 md:pb-12`}>
@@ -435,33 +459,52 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     }
 
     case "amenities_strip": {
+      const { items: stripItems } = resolveSectionRepeatableItems(
+        "amenities_strip",
+        c,
+        primaryProp
+      );
       return (
         <section
           aria-label="Property amenities and highlights"
           className={`${tone.bg} border-b border-[#E6D4B7]/60 py-8 md:py-10`}
         >
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
-            <ul
-              role="list"
-              className={`grid grid-cols-2 sm:grid-cols-3 ${
-                items.length >= 6 ? "lg:grid-cols-6" : "lg:grid-cols-4"
-              } gap-y-6 gap-x-4 lg:gap-0 lg:divide-x lg:divide-[#E6D4B7]/55`}
-            >
-              {items.map((item, idx) => {
-                const Icon = ICON_MAP[str(item.icon, "Sparkles")] ?? Sparkles;
-                return (
-                  <li
-                    key={str(item.id, `hl-${idx}`)}
-                    className="flex flex-col items-center justify-center text-center gap-2.5 px-3 py-1"
-                  >
-                    <Icon className="w-7 h-7 text-[#263E32] shrink-0" strokeWidth={1.35} aria-hidden="true" />
-                    <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923] leading-snug">
-                      {str(item.label || item.title)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+            {stripItems.length === 0 ? (
+              isPreview ? (
+                <p className="text-center font-button text-xs text-[#62685F]">
+                  No visible items in this strip.
+                </p>
+              ) : null
+            ) : (
+              <ul
+                role="list"
+                className={`grid grid-cols-2 sm:grid-cols-3 ${
+                  stripItems.length >= 6 ? "lg:grid-cols-6" : "lg:grid-cols-4"
+                } gap-y-6 gap-x-4 lg:gap-0 lg:divide-x lg:divide-[#E6D4B7]/55`}
+              >
+                {stripItems.map((item, idx) => {
+                  const Icon = ICON_MAP[str(item.icon, "Sparkles")] ?? Sparkles;
+                  const label = resolveLocalizedItemText(
+                    item.label || item.title,
+                    item.labelFr || item.titleFr,
+                    locale,
+                    translateText
+                  );
+                  return (
+                    <li
+                      key={str(item.id, `hl-${idx}`)}
+                      className="flex flex-col items-center justify-center text-center gap-2.5 px-3 py-1"
+                    >
+                      <Icon className="w-7 h-7 text-[#263E32] shrink-0" strokeWidth={1.35} aria-hidden="true" />
+                      <span className="font-button text-[13px] sm:text-sm font-medium text-[#232923] leading-snug">
+                        {protectBrandNames(label)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
         </section>
       );
@@ -469,11 +512,13 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
 
     case "editorial_split": {
       const img = getMedia(data.mediaMap, c.mediaAssetId);
-      const bodyParagraphs = Array.isArray(c.body)
-        ? (c.body as unknown[]).map((b) => String(b)).filter(Boolean)
-        : subheading
-          ? [subheading]
-          : [];
+      const resolvedBody = resolveLocalizedBody(c.body, c.bodyFr, locale, translateText);
+      const bodyParagraphs =
+        resolvedBody.length > 0
+          ? resolvedBody
+          : subheading
+            ? [subheading]
+            : [];
       const imgLeft = str(c.imagePosition, "right") === "left";
       const aspect = resolveAspectClass(str(c.aspectRatio, "4:5"));
 
@@ -508,7 +553,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                   <div className={`relative w-full ${aspect} rounded-[6px] overflow-hidden bg-[#E6D4B7]/30`}>
                     <img
                       src={img.url}
-                      alt={str(c.imageAlt, img.alt || heading)}
+                      alt={resolvedImageAlt || img.alt || heading}
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />
@@ -561,11 +606,20 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     }
 
     case "property_grid": {
+      const { items: shownProperties } = resolveCollectionRecords(data.properties, c);
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
             {sectionHeader()}
-            <PropertiesDirectory properties={data.properties} />
+            {shownProperties.length === 0 ? (
+              isPreview ? (
+                <p className="text-center font-button text-sm text-[#62685F]">
+                  No properties selected for this section.
+                </p>
+              ) : null
+            ) : (
+              <PropertiesDirectory properties={shownProperties} />
+            )}
           </div>
         </section>
       );
@@ -653,7 +707,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
       const rooms = primaryProp?.rooms ?? [];
       const propSlug = primaryProp?.slug ?? "lescale-vanille";
       const maxItems = typeof c.maxItems === "number" ? c.maxItems : 4;
-      const shownRooms = rooms.slice(0, maxItems);
+      const { items: shownRooms } = resolveCollectionRecords(rooms, c, { maxItems });
 
       return (
         <section className={`${tone.bg} ${spacing}`}>
@@ -769,7 +823,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     }
 
     case "room_listing": {
-      const rooms = primaryProp?.rooms ?? [];
+      const { items: rooms } = resolveCollectionRecords(primaryProp?.rooms ?? [], c);
       const propSlug = primaryProp?.slug ?? "lescale-vanille";
       return (
         <section id="apartments" className={`${tone.bg} ${spacing}`}>
@@ -856,131 +910,149 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     case "highlights_grid":
     case "featured_content": {
       const isPhoto = section.variant === "photo_cards" || section.variant === "editorial_rows";
+      const { items: cardItems } = resolveSectionRepeatableItems(
+        section.sectionType,
+        c,
+        primaryProp
+      );
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
             {sectionHeader()}
-            <div
-              className={
-                section.variant === "editorial_rows"
-                  ? "space-y-12"
-                  : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
-              }
-            >
-              {items.map((item, idx) => {
-                const media = getMedia(data.mediaMap, item.mediaAssetId);
-                const Icon = ICON_MAP[str(item.icon, "Sparkles")] ?? Sparkles;
-                const linkHref = str(item.linkHref);
-                const linkLabel = str(item.linkLabel);
+            {cardItems.length === 0 ? (
+              isPreview ? (
+                <p className="text-center font-button text-sm text-[#62685F]">
+                  No visible cards in this section.
+                </p>
+              ) : null
+            ) : (
+              <div
+                className={
+                  section.variant === "editorial_rows"
+                    ? "space-y-12"
+                    : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7"
+                }
+              >
+                {cardItems.map((item, idx) => {
+                  const media = getMedia(data.mediaMap, item.mediaAssetId);
+                  const Icon = ICON_MAP[str(item.icon, "Sparkles")] ?? Sparkles;
+                  const linkHref = str(item.linkHref);
+                  const itemTitle = resolveLocalizedItemText(item.title, item.titleFr, locale, translateText);
+                  const itemDesc = resolveLocalizedItemText(item.description, item.descriptionFr, locale, translateText);
+                  const linkLabel = resolveLocalizedItemText(item.linkLabel, item.linkLabelFr, locale, translateText);
 
-                if (section.variant === "editorial_rows") {
-                  const reverse = idx % 2 === 1;
+                  if (section.variant === "editorial_rows") {
+                    const reverse = idx % 2 === 1;
+                    return (
+                      <article
+                        key={str(item.id, `fe-${idx}`)}
+                        className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center"
+                      >
+                        <div className={`lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
+                          {media ? (
+                            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
+                              <img src={media.url} alt={str(item.imageAlt, media.alt || itemTitle)} loading="lazy" className="h-full w-full object-cover" />
+                            </div>
+                          ) : null}
+                        </div>
+                        <div className={`lg:col-span-6 space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
+                          <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-tight">
+                            {protectBrandNames(itemTitle)}
+                          </h3>
+                          <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
+                            {protectBrandNames(itemDesc)}
+                          </p>
+                          {linkHref && linkLabel ? (
+                            isPreview ? (
+                              <span className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5">
+                                {protectBrandNames(linkLabel)}
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </span>
+                            ) : (
+                              <Link
+                                href={linkHref}
+                                className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5"
+                              >
+                                {protectBrandNames(linkLabel)}
+                                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                              </Link>
+                            )
+                          ) : null}
+                        </div>
+                      </article>
+                    );
+                  }
+
                   return (
                     <article
-                      key={str(item.id, `fe-${idx}`)}
-                      className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 items-center"
+                      key={str(item.id, `card-${idx}`)}
+                      className={`flex flex-col ${
+                        isPhoto ? "" : "rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6"
+                      }`}
                     >
-                      <div className={`lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
-                        {media ? (
-                          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-[#E6D4B7]/30">
-                            <img src={media.url} alt={str(item.imageAlt, media.alt || str(item.title))} loading="lazy" className="h-full w-full object-cover" />
-                          </div>
-                        ) : null}
-                      </div>
-                      <div className={`lg:col-span-6 space-y-4 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
-                        <h3 className="font-display text-[28px] sm:text-[34px] text-[#232923] font-normal leading-tight">
-                          {protectBrandNames(translateText(str(item.title), locale))}
-                        </h3>
-                        <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                          {protectBrandNames(translateText(str(item.description), locale))}
-                        </p>
-                        {linkHref && linkLabel ? (
-                          isPreview ? (
-                            <span className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5">
-                              {protectBrandNames(translateText(linkLabel, locale))}
+                      {isPhoto && media ? (
+                        <div className="relative w-full aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30 mb-5">
+                          <img
+                            src={media.url}
+                            alt={str(item.imageAlt, media.alt || itemTitle)}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ) : !isPhoto ? (
+                        <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#263E32]/10 text-[#263E32]">
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                      ) : null}
+                      <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2.5">
+                        {protectBrandNames(itemTitle)}
+                      </h3>
+                      <p className="font-button text-[15px] text-[#62685F] leading-[1.68] mb-4">
+                        {protectBrandNames(itemDesc)}
+                      </p>
+                      {linkHref && linkLabel ? (
+                        <div className="mt-auto">
+                          {isPreview ? (
+                            <span className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 pb-0.5 inline-flex items-center gap-1.5">
+                              {protectBrandNames(linkLabel)}
                               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                             </span>
                           ) : (
                             <Link
                               href={linkHref}
-                              className="inline-flex items-center gap-1.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#263E32] border-b border-[#263E32]/40 pb-0.5"
+                              className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
                             >
-                              {protectBrandNames(translateText(linkLabel, locale))}
+                              {protectBrandNames(linkLabel)}
                               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                             </Link>
-                          )
-                        ) : null}
-                      </div>
+                          )}
+                        </div>
+                      ) : null}
                     </article>
                   );
-                }
-
-                return (
-                  <article
-                    key={str(item.id, `card-${idx}`)}
-                    className={`flex flex-col ${
-                      isPhoto ? "" : "rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6"
-                    }`}
-                  >
-                    {isPhoto && media ? (
-                      <div className="relative w-full aspect-[4/5] rounded-[6px] overflow-hidden bg-[#E6D4B7]/30 mb-5">
-                        <img
-                          src={media.url}
-                          alt={str(item.imageAlt, media.alt || str(item.title))}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ) : !isPhoto ? (
-                      <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#263E32]/10 text-[#263E32]">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
-                      </div>
-                    ) : null}
-                    <h3 className="font-display text-[24px] sm:text-[26px] text-[#232923] font-normal leading-[1.2] mb-2.5">
-                      {protectBrandNames(translateText(str(item.title), locale))}
-                    </h3>
-                    <p className="font-button text-[15px] text-[#62685F] leading-[1.68] mb-4">
-                      {protectBrandNames(translateText(str(item.description), locale))}
-                    </p>
-                    {linkHref && linkLabel ? (
-                      <div className="mt-auto">
-                        {isPreview ? (
-                          <span className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 pb-0.5 inline-flex items-center gap-1.5">
-                            {protectBrandNames(translateText(linkLabel, locale))}
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </span>
-                        ) : (
-                          <Link
-                            href={linkHref}
-                            className="font-button text-[13px] font-medium text-[#263E32] border-b border-[#263E32]/40 hover:border-[#263E32] pb-0.5 inline-flex items-center gap-1.5"
-                          >
-                            {protectBrandNames(translateText(linkLabel, locale))}
-                            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                          </Link>
-                        )}
-                      </div>
-                    ) : null}
-                  </article>
-                );
-              })}
-            </div>
+                })}
+              </div>
+            )}
           </div>
         </section>
       );
     }
 
     case "amenities_grid": {
-      const sourceAmenities = activeRoom?.amenities?.length
+      const rawAmenities = activeRoom?.amenities?.length
         ? activeRoom.amenities
         : primaryProp?.amenities ?? [];
+      const { items: sourceAmenities } = resolveCollectionRecords(rawAmenities, c);
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
             {sectionHeader()}
             {sourceAmenities.length === 0 ? (
-              <p className="text-center font-button text-sm text-[#62685F]">
-                Verified amenities are managed in the Amenities module.
-              </p>
+              isPreview ? (
+                <p className="text-center font-button text-sm text-[#62685F]">
+                  No amenities selected for this section.
+                </p>
+              ) : null
             ) : (
               <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {sourceAmenities.map((amenity) => (
@@ -1003,7 +1075,9 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
 
     case "gallery_preview": {
       const maxItems = typeof c.maxItems === "number" ? c.maxItems : 5;
-      const photos = data.gallery.items.slice(0, maxItems);
+      const { items: photos } = resolveCollectionRecords(data.gallery.items, c, {
+        maxItems,
+      });
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
@@ -1048,12 +1122,13 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     }
 
     case "gallery_filterable": {
+      const { items: shownGallery } = resolveCollectionRecords(data.gallery.items, c);
       return (
         <section aria-label="Photo gallery" className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 md:px-8">
             {sectionHeader()}
             <GalleryGrid
-              items={data.gallery.items.map((item) => ({
+              items={shownGallery.map((item) => ({
                 id: item.id,
                 src: item.src,
                 alt: item.alt,
@@ -1072,7 +1147,9 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
 
     case "experiences_grid": {
       const maxItems = typeof c.maxItems === "number" ? c.maxItems : 6;
-      const shown = data.experiences.slice(0, maxItems);
+      const { items: shown } = resolveCollectionRecords(data.experiences, c, {
+        maxItems,
+      });
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
@@ -1117,7 +1194,9 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
 
     case "reviews_grid": {
       const maxItems = typeof c.maxItems === "number" ? c.maxItems : 3;
-      const shown = data.reviews.slice(0, maxItems);
+      const { items: shown } = resolveCollectionRecords(data.reviews, c, {
+        maxItems,
+      });
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
@@ -1166,7 +1245,15 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
         scope === "all"
           ? data.faqs
           : data.faqs.filter((f) => f.pageScope === scope || f.pageScope === "all");
-      const displayFaqs = scopedFaqs.length > 0 ? scopedFaqs : data.faqs.slice(0, 6);
+      const baseFaqs = scopedFaqs.length > 0 ? scopedFaqs : data.faqs;
+      const { items: resolvedFaqs, mode: faqMode } = resolveCollectionRecords(
+        baseFaqs,
+        c
+      );
+      const displayFaqs =
+        faqMode === "auto" && scopedFaqs.length === 0
+          ? resolvedFaqs.slice(0, 6)
+          : resolvedFaqs;
 
       return (
         <section className={`${tone.bg} ${spacing}`}>
@@ -1214,30 +1301,54 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     }
 
     case "policies_grid": {
-      const policies = primaryProp?.policies ?? [];
+      const { items: policyItems } = resolveSectionRepeatableItems(
+        "policies_grid",
+        c,
+        primaryProp
+      );
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
             {sectionHeader()}
-            {policies.length === 0 ? (
-              <p className="text-center font-button text-sm text-[#62685F]">
-                Property policies are managed inside each property editor.
-              </p>
+            {policyItems.length === 0 ? (
+              isPreview ? (
+                <p className="text-center font-button text-sm text-[#62685F]">
+                  No visible policy cards in this section.
+                </p>
+              ) : null
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {policies.map((pol) => (
-                  <article
-                    key={pol.id}
-                    className="rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6 space-y-2"
-                  >
-                    <h3 className="font-display text-[22px] text-[#232923] font-normal">
-                      {pol.title}
-                    </h3>
-                    <p className="font-button text-sm text-[#62685F] leading-[1.65]">
-                      {pol.description}
-                    </p>
-                  </article>
-                ))}
+                {policyItems.map((pol, idx) => {
+                  const Icon = pol.icon ? ICON_MAP[pol.icon] ?? null : null;
+                  const polTitle = resolveLocalizedItemText(pol.title, pol.titleFr, locale, translateText);
+                  const polDesc = resolveLocalizedItemText(
+                    pol.description,
+                    pol.descriptionFr,
+                    locale,
+                    translateText
+                  );
+                  return (
+                    <article
+                      key={str(pol.id, `pol-${idx}`)}
+                      className="rounded-[6px] border border-[#E6D4B7]/65 bg-white p-6 space-y-2"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        {Icon ? (
+                          <Icon
+                            className="h-4 w-4 text-[#263E32] shrink-0 mt-1.5"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        <h3 className="font-display text-[22px] text-[#232923] font-normal">
+                          {protectBrandNames(polTitle)}
+                        </h3>
+                      </div>
+                      <p className="font-button text-sm text-[#62685F] leading-[1.65]">
+                        {protectBrandNames(polDesc)}
+                      </p>
+                    </article>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -1306,40 +1417,94 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     }
 
     case "contact_info": {
-      const phone = primaryProp?.phone ?? "+689 89 73 55 76";
-      const digits = primaryProp?.phoneDigits ?? DEFAULT_WHATSAPP_DIGITS;
-      const waUrl = `https://wa.me/${digits}?text=${encodeURIComponent(
-        "Hello, I have an enquiry for L'Escale Vanille."
-      )}`;
+      const { items: contactItems } = resolveSectionRepeatableItems(
+        "contact_info",
+        c,
+        primaryProp
+      );
       return (
         <section className={`${tone.bg} ${spacing}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
             {sectionHeader()}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
-                <MessageCircle className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
-                <h3 className="font-display text-[22px] text-[#232923]">WhatsApp</h3>
-                <p className="font-button text-sm text-[#62685F]">Fastest reply in English or French.</p>
-                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="inline-block font-button text-sm font-semibold text-[#263E32] underline">
-                  Message {phone}
-                </a>
-              </div>
-              <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
-                <Phone className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
-                <h3 className="font-display text-[22px] text-[#232923]">Telephone</h3>
-                <p className="font-button text-sm text-[#62685F]">Speak directly with our team.</p>
-                <a href={`tel:${phone.replace(/\s+/g, "")}`} className="inline-block font-button text-sm font-semibold text-[#263E32] underline">
-                  {phone}
-                </a>
-              </div>
-              <div className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2">
-                <MapPin className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
-                <h3 className="font-display text-[22px] text-[#232923]">Address</h3>
-                <p className="font-button text-sm text-[#62685F]">
-                  {primaryProp?.addressLine ?? "2 Aroa Aline"}, {primaryProp?.city ?? "Fa'a'ā"}, {primaryProp?.region ?? "Tahiti"}
+            {contactItems.length === 0 ? (
+              isPreview ? (
+                <p className="text-center font-button text-sm text-[#62685F]">
+                  No visible contact cards in this section.
                 </p>
+              ) : null
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {contactItems.map((item, idx) => {
+                  const Icon = ICON_MAP[str(item.icon, "MessageCircle")] ?? MessageCircle;
+                  const itemTitle = resolveLocalizedItemText(item.title, item.titleFr, locale, translateText);
+                  const itemDesc = resolveLocalizedItemText(
+                    item.description,
+                    item.descriptionFr,
+                    locale,
+                    translateText
+                  );
+                  const linkLabel = resolveLocalizedItemText(
+                    item.linkLabel,
+                    item.linkLabelFr,
+                    locale,
+                    translateText
+                  );
+                  const linkHref = str(item.linkHref).trim();
+                  const isExternal =
+                    linkHref.startsWith("https://") || linkHref.startsWith("http://");
+                  const isDirect =
+                    linkHref.startsWith("tel:") ||
+                    linkHref.startsWith("mailto:") ||
+                    linkHref.startsWith("#");
+                  return (
+                    <div
+                      key={str(item.id, `contact-${idx}`)}
+                      className="rounded-[6px] border border-[#E6D4B7]/70 bg-white p-6 space-y-2"
+                    >
+                      <Icon className="h-5 w-5 text-[#263E32]" aria-hidden="true" />
+                      <h3 className="font-display text-[22px] text-[#232923]">
+                        {protectBrandNames(itemTitle)}
+                      </h3>
+                      {itemDesc ? (
+                        <p className="font-button text-sm text-[#62685F]">
+                          {protectBrandNames(itemDesc)}
+                        </p>
+                      ) : null}
+                      {linkHref && linkLabel ? (
+                        isPreview ? (
+                          <span className="inline-block font-button text-sm font-semibold text-[#263E32] underline">
+                            {protectBrandNames(linkLabel)}
+                          </span>
+                        ) : isExternal ? (
+                          <a
+                            href={linkHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block font-button text-sm font-semibold text-[#263E32] underline"
+                          >
+                            {protectBrandNames(linkLabel)}
+                          </a>
+                        ) : isDirect ? (
+                          <a
+                            href={linkHref}
+                            className="inline-block font-button text-sm font-semibold text-[#263E32] underline"
+                          >
+                            {protectBrandNames(linkLabel)}
+                          </a>
+                        ) : (
+                          <Link
+                            href={linkHref}
+                            className="inline-block font-button text-sm font-semibold text-[#263E32] underline"
+                          >
+                            {protectBrandNames(linkLabel)}
+                          </Link>
+                        )
+                      ) : null}
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            )}
           </div>
         </section>
       );

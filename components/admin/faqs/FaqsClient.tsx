@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/admin/ui/PageHeader";
 import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { EmptyState } from "@/components/admin/ui/EmptyState";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
 import {
   FormField,
   SearchInput,
@@ -189,6 +190,18 @@ export function FaqsClient({
               </button>
             )}
           </div>
+
+          <EntityFrenchTranslationsPanel
+            entityType="faq"
+            entityId={editing === "new" ? null : (editing as AdminFaqRow).id}
+            title="FAQ French Translation (FR)"
+            canPublish={canPublish}
+            fields={[
+              { fieldName: "question", label: "Question", enValue: question },
+              { fieldName: "answer", label: "Answer", enValue: answer, multiline: true },
+              { fieldName: "cta_label", label: "Link Label", enValue: ctaLabel },
+            ]}
+          />
         </div>
       )}
 

@@ -51,6 +51,7 @@ import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { buildPublicSiteUrl } from "@/lib/public-url";
 import { useUnsavedChanges } from "@/components/admin/ui/useUnsavedChanges";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
 
 const MediaPickerModal = dynamic(
   () => import("@/components/admin/ui/MediaPickerModal").then((m) => m.MediaPickerModal),
@@ -468,6 +469,32 @@ export function PropertyEditorClient({
               className={adminTextareaClass}
             />
           </FormField>
+
+          <EntityFrenchTranslationsPanel
+            entityType="property"
+            entityId={initialData.id}
+            title="Property French Translations (FR)"
+            canPublish={canPublish}
+            fields={[
+              {
+                fieldName: "property_classification",
+                label: "Property Classification",
+                enValue: draft.propertyClassification ?? "",
+              },
+              {
+                fieldName: "short_description",
+                label: "Short Description",
+                enValue: draft.shortDescription ?? "",
+                multiline: true,
+              },
+              {
+                fieldName: "full_description",
+                label: "Detailed Description",
+                enValue: draft.fullDescription ?? "",
+                multiline: true,
+              },
+            ]}
+          />
 
           <div className="flex flex-wrap items-center gap-6 pt-2">
             <div className="space-y-1">

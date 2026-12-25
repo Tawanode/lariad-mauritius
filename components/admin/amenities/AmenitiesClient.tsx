@@ -15,6 +15,7 @@ import { StatusBadge } from "@/components/admin/ui/StatusBadge";
 import { EmptyState } from "@/components/admin/ui/EmptyState";
 import { ConfirmDialog } from "@/components/admin/ui/ConfirmDialog";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { EntityFrenchTranslationsPanel } from "@/components/admin/ui/EntityFrenchTranslationsPanel";
 import {
   FormField,
   SearchInput,
@@ -244,6 +245,13 @@ export function AmenitiesClient({
               <span>{busy ? "Saving…" : "Save Amenity"}</span>
             </button>
           </div>
+          <EntityFrenchTranslationsPanel
+            entityType="amenity"
+            entityId={editing === "new" ? null : editing.id}
+            title="Amenity French Translation (FR)"
+            canPublish={isSuperAdmin}
+            fields={[{ fieldName: "name", label: "Amenity Name", enValue: name }]}
+          />
         </form>
       )}
 

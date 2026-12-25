@@ -60,6 +60,7 @@ export interface AdminCmsPageDetail {
   sections: CmsSectionPayload[];
   publishedSnapshot: CmsSectionPayload[];
   seo: AdminCmsPageSeoDraft;
+  seoFr: AdminCmsPageSeoDraft;
 }
 
 export interface AdminCmsMediaOption {
