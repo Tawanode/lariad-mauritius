@@ -51,6 +51,40 @@ describe("Brand Name & Language Toggle Translation Protection", () => {
     assert.match(detail, /protectBrandNames/);
   });
 
+  it("protects Booking.com in BrandText", () => {
+    const src = read("components/global/BrandText.tsx");
+    assert.match(src, /"Booking\.com"/);
+    assert.match(src, /Booking\\\.com/);
+  });
+
+  it("replaces Palmtree with VanillaOrchidLogo across all shared brand components", () => {
+    const brandedFiles = [
+      "components/layout/Navbar.tsx",
+      "components/layout/Footer.tsx",
+      "app/not-found.tsx",
+      "components/admin/AdminShell.tsx",
+      "app/(admin)/admin/login/page.tsx",
+      "app/(admin)/admin/forgot-password/page.tsx",
+      "app/(admin)/admin/reset-password/page.tsx",
+    ];
+    for (const file of brandedFiles) {
+      const content = read(file);
+      assert.match(content, /VanillaOrchidLogo/, `${file} should use VanillaOrchidLogo`);
+      assert.doesNotMatch(content, /Palmtree/, `${file} should not reference Palmtree`);
+    }
+  });
+
+  it("renders BookingReviewBanner with EN/FR copy, protected Booking.com name, verified URL, and no aggregateRating schema", () => {
+    const src = read("components/home/BookingReviewBanner.tsx");
+    assert.match(src, /Very good/);
+    assert.match(src, /Très bien/);
+    assert.match(src, /Based on/);
+    assert.match(src, /avis clients sur/);
+    assert.match(src, /<BrandName/);
+    assert.match(src, /https:\/\/www\.booking\.com\/hotel\/pf\/escale-vanille\.html/);
+    assert.doesNotMatch(src, /aggregateRating/i);
+  });
+
   it("does not disable translation globally on html or body", () => {
     const layout = read("app/layout.tsx");
     assert.doesNotMatch(layout, /translate="no"/);

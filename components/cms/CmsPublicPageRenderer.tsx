@@ -30,6 +30,7 @@ import {
   Wifi,
   Wind,
 } from "lucide-react";
+import BookingReviewBanner from "@/components/home/BookingReviewBanner";
 import type { LucideIcon } from "lucide-react";
 import type { CmsSectionPayload, SurfaceTone } from "@/types/cms";
 import type { CmsRenderData, CmsResolvedMedia } from "@/lib/cms/render-types";
@@ -1390,6 +1391,13 @@ function renderPublicSection(
 export function CmsPublicPageRenderer({ data }: { data: CmsRenderData }) {
   const visibleSections = data.sections.filter((s) => s.isVisible && !s.isDeletedDraft);
 
+  const firstHeroId =
+    data.slug === "home"
+      ? visibleSections.find(
+          (s) => s.sectionType === "hero_full" || s.sectionType === "hero_minimal"
+        )?.id ?? null
+      : null;
+
   if (visibleSections.length === 0) {
     return (
       <div className="min-h-[40vh] flex items-center justify-center bg-[#F8F5EE] px-6 py-20 text-center">
@@ -1405,6 +1413,12 @@ export function CmsPublicPageRenderer({ data }: { data: CmsRenderData }) {
       {visibleSections.map((section, idx) => (
         <div key={section.id} className="contents">
           {renderPublicSection(section, data, idx === 0)}
+          {firstHeroId && section.id === firstHeroId ? (
+            <BookingReviewBanner
+              locale={data.locale ?? "en"}
+              config={data.bookingComReview}
+            />
+          ) : null}
         </div>
       ))}
     </div>

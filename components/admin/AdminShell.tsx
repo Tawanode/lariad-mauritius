@@ -27,11 +27,11 @@ import {
   ClipboardList,
   X,
   LogOut,
-  Palmtree,
   ExternalLink,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react";
+import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
 import type { LucideIcon } from "lucide-react";
 import type { AdminModule, AdminSession } from "@/types/auth";
 import { canAccessModule } from "@/lib/auth/roles";
@@ -219,7 +219,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           title="L'Escale Vanille Admin"
           className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded min-w-0"
         >
-          <Palmtree className="w-5 h-5 text-[#E6D4B7] shrink-0" aria-hidden="true" />
+          <VanillaOrchidLogo className="w-5 h-5 text-[#E6D4B7] shrink-0" aria-hidden="true" />
           {!isCollapsed && (
             <span className="font-semibold text-sm tracking-[0.03em] text-[#F8F5EE] truncate">
               L&apos;Escale Vanille

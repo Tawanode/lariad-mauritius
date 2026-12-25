@@ -16,7 +16,6 @@ import { getDictionary, translateText } from "@/lib/i18n/translations";
 import {
   Menu,
   X,
-  Palmtree,
   Home,
   Building2,
   Bed,
@@ -27,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
 
 export type NavbarVariant = "dark" | "light";
 
@@ -484,13 +484,13 @@ export default function Navbar({
           )}
           aria-label={`${brandName} - ${dict.nav.backHome}`}
         >
-          <Palmtree
-            className={cn(
-              "w-5 h-5 sm:w-6 sm:h-6 shrink-0 transition-colors duration-300",
-              isLight ? "text-[#263E32]" : "text-[#E6D4B7]"
-            )}
-            aria-hidden="true"
-          />
+          <VanillaOrchidLogo
+          className={cn(
+            "w-5 h-5 sm:w-6 sm:h-6 shrink-0 transition-colors duration-300",
+            isLight ? "text-[#263E32]" : "text-[#E6D4B7]"
+          )}
+          aria-hidden="true"
+        />
           <span
             translate="no"
             className={cn(

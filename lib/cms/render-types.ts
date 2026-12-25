@@ -1,5 +1,6 @@
 import type { CmsSectionPayload, CmsSectionType } from "@/types/cms";
 import type {
+  BookingComReviewConfig,
   PublicExperienceItem,
   PublicFaqItem,
   PublicGalleryData,
@@ -55,6 +56,7 @@ export interface CmsRenderData {
   faqs: PublicFaqItem[];
   reviews: CmsReviewCard[];
   seo: CmsPageSeo | null;
+  bookingComReview?: BookingComReviewConfig | null;
 }
 
 export function normalizeSnapshotSections(rawSnapshot: unknown): CmsSectionPayload[] {

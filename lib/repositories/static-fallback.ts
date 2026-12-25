@@ -61,6 +61,12 @@ export const DEFAULT_BRAND_SETTINGS: PublicBrandSettings = {
   propertyType: propertyDetails.propertyType,
   languagesLabel: propertyDetails.languages,
   tagline: propertyDetails.tagline,
+  bookingComReview: {
+    rating: 8.2,
+    reviewCount: 184,
+    listingUrl: "https://www.booking.com/hotel/pf/escale-vanille.html",
+    enabled: true,
+  },
 };
 
 export function buildStaticPrimaryProperty(): PublicPropertyCard {

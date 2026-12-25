@@ -88,7 +88,9 @@ export default async function FrenchHomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData) }}
       />
-      <CmsPublicPageRenderer data={{ ...cms, locale: "fr" }} />
+      <CmsPublicPageRenderer
+        data={{ ...cms, locale: "fr", bookingComReview: brand.bookingComReview }}
+      />
     </>
   );
 }

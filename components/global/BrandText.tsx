@@ -8,10 +8,11 @@ export const PROTECTED_BRAND_NAMES = [
   "L'Escale Vanille",
   "Vanira Iti",
   "Vanira Nui",
+  "Booking.com",
 ] as const;
 
 const PROTECTED_BRAND_PATTERN =
-  /(L['’]Escale Vanille|Vanira Iti|Vanira Nui)/g;
+  /(L['’]Escale Vanille|Vanira Iti|Vanira Nui|Booking\.com)/g;
 
 /**
  * Wraps a protected brand or accommodation name with both standard HTML

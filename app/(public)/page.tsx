@@ -15,6 +15,7 @@ import {
   getPublishedPropertyBySlug,
 } from "@/lib/repositories";
 import { getPublishedCmsPageBySlug } from "@/lib/cms/public-data";
+import BookingReviewBanner from "@/components/home/BookingReviewBanner";
 import { CmsPublicPageRenderer } from "@/components/cms/CmsPublicPageRenderer";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
@@ -86,7 +87,7 @@ export default async function Home() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData) }}
         />
-        <CmsPublicPageRenderer data={cms} />
+        <CmsPublicPageRenderer data={{ ...cms, bookingComReview: brand.bookingComReview }} />
       </>
     );
   }
@@ -98,6 +99,7 @@ export default async function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeStructuredData) }}
       />
       <Hero />
+      <BookingReviewBanner locale="en" config={brand.bookingComReview} />
       <Highlights />
       <WelcomeStory />
       <RoomsPreview

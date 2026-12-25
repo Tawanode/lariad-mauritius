@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Palmtree, MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
+import { MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
+import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
 import { propertyDetails } from "@/data/content";
 import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
 import { getDictionary, translateText } from "@/lib/i18n/translations";
@@ -77,20 +78,20 @@ export default function Footer({
   );
   const tagline = translateText(
     brand?.tagline ??
-      "Self-catering holiday apartments in Fa'a'ā, Tahiti — 500 metres from Tahiti-Faa'a International Airport.",
+    "Self-catering holiday apartments in Fa'a'ā, Tahiti — 500 metres from Tahiti-Faa'a International Airport.",
     locale
   );
 
   const addressText = primaryProperty
     ? [
-        primaryProperty.addressLine,
-        [primaryProperty.postalCode, primaryProperty.city]
-          .filter(Boolean)
-          .join(" "),
-        primaryProperty.region,
-      ]
+      primaryProperty.addressLine,
+      [primaryProperty.postalCode, primaryProperty.city]
         .filter(Boolean)
-        .join(", ")
+        .join(" "),
+      primaryProperty.region,
+    ]
+      .filter(Boolean)
+      .join(", ")
     : propertyDetails.shortAddress;
   const phone = primaryProperty?.phone ?? propertyDetails.phone;
   const phoneRaw = phone.replace(/[^\d+]/g, "");
@@ -114,7 +115,7 @@ export default function Footer({
               href={localizedHomeHref}
               className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded"
             >
-              <Palmtree className="w-6 h-6 text-[#E6D4B7] shrink-0" aria-hidden="true" />
+              <VanillaOrchidLogo className="w-6 h-6 text-[#E6D4B7] shrink-0" aria-hidden="true" />
               <span
                 translate="no"
                 className="notranslate font-display text-2xl font-medium tracking-[0.02em] text-[#F8F5EE]"

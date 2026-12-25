@@ -242,12 +242,20 @@ export interface PublicNavigation {
   footerLegal: PublicNavigationItem[];
 }
 
+export interface BookingComReviewConfig {
+  rating: number;
+  reviewCount: number;
+  listingUrl: string;
+  enabled: boolean;
+}
+
 export interface PublicBrandSettings {
   brandName: string;
   siteName: string;
   propertyType: string;
   languagesLabel: string;
   tagline: string;
+  bookingComReview?: BookingComReviewConfig;
 }
 
 export interface PublicGalleryData {

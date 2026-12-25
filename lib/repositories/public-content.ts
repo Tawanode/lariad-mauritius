@@ -293,6 +293,14 @@ export const getPublishedBrandSettings = cache(async function getPublishedBrandS
     const val = (data as unknown as AnyRow).value as Record<string, unknown> | null;
     if (!val) return DEFAULT_BRAND_SETTINGS;
 
+    const rawBooking =
+      val.bookingComReview &&
+      typeof val.bookingComReview === "object" &&
+      !Array.isArray(val.bookingComReview)
+        ? (val.bookingComReview as Record<string, unknown>)
+        : null;
+    const fallbackBooking = DEFAULT_BRAND_SETTINGS.bookingComReview!;
+
     return {
       brandName: String(val.brandName ?? DEFAULT_BRAND_SETTINGS.brandName),
       siteName: String(val.siteName ?? DEFAULT_BRAND_SETTINGS.siteName),
@@ -301,6 +309,30 @@ export const getPublishedBrandSettings = cache(async function getPublishedBrandS
         val.languagesLabel ?? DEFAULT_BRAND_SETTINGS.languagesLabel
       ),
       tagline: String(val.tagline ?? DEFAULT_BRAND_SETTINGS.tagline),
+      bookingComReview: {
+        rating:
+          typeof rawBooking?.rating === "number" &&
+          Number.isFinite(rawBooking.rating) &&
+          rawBooking.rating > 0 &&
+          rawBooking.rating <= 10
+            ? rawBooking.rating
+            : fallbackBooking.rating,
+        reviewCount:
+          typeof rawBooking?.reviewCount === "number" &&
+          Number.isInteger(rawBooking.reviewCount) &&
+          rawBooking.reviewCount > 0
+            ? rawBooking.reviewCount
+            : fallbackBooking.reviewCount,
+        listingUrl:
+          typeof rawBooking?.listingUrl === "string" &&
+          rawBooking.listingUrl.startsWith("https://")
+            ? rawBooking.listingUrl
+            : fallbackBooking.listingUrl,
+        enabled:
+          typeof rawBooking?.enabled === "boolean"
+            ? rawBooking.enabled
+            : fallbackBooking.enabled,
+      },
     };
   } catch {
     return DEFAULT_BRAND_SETTINGS;
