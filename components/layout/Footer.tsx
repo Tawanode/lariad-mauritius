@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
-import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
+import { HibiscusLogo } from "@/components/global/HibiscusLogo";
 import { propertyDetails } from "@/data/content";
 import { getLocaleFromPathname, localizeHref } from "@/lib/i18n/config";
 import { getDictionary, translateText } from "@/lib/i18n/translations";
@@ -115,7 +115,7 @@ export default function Footer({
               href={localizedHomeHref}
               className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E6D4B7] rounded"
             >
-              <VanillaOrchidLogo className="w-6 h-6 text-[#E6D4B7] shrink-0" aria-hidden="true" />
+              <HibiscusLogo variant="dark" className="w-7 h-7 shrink-0" aria-hidden="true" />
               <span
                 translate="no"
                 className="notranslate font-display text-2xl font-medium tracking-[0.02em] text-[#F8F5EE]"

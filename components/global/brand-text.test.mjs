@@ -57,7 +57,7 @@ describe("Brand Name & Language Toggle Translation Protection", () => {
     assert.match(src, /Booking\\\.com/);
   });
 
-  it("replaces Palmtree with VanillaOrchidLogo across all shared brand components", () => {
+  it("uses HibiscusLogo across all shared brand components with zero Palmtree or VanillaOrchidLogo references", () => {
     const brandedFiles = [
       "components/layout/Navbar.tsx",
       "components/layout/Footer.tsx",
@@ -69,8 +69,9 @@ describe("Brand Name & Language Toggle Translation Protection", () => {
     ];
     for (const file of brandedFiles) {
       const content = read(file);
-      assert.match(content, /VanillaOrchidLogo/, `${file} should use VanillaOrchidLogo`);
+      assert.match(content, /HibiscusLogo/, `${file} should use HibiscusLogo`);
       assert.doesNotMatch(content, /Palmtree/, `${file} should not reference Palmtree`);
+      assert.doesNotMatch(content, /VanillaOrchidLogo/, `${file} should not reference VanillaOrchidLogo`);
     }
   });
 

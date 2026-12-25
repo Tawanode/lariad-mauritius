@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
+import { HibiscusLogo } from "@/components/global/HibiscusLogo";
 import { isSupabaseConfigured } from "@/lib/env";
 import LoginForm from "@/components/admin/LoginForm";
 
@@ -20,7 +20,7 @@ export default async function AdminLoginPage({
       <div className="w-full max-w-[420px] rounded-[8px] border border-[#E6D4B7] bg-white p-7 sm:p-8">
         <div className="flex flex-col items-center text-center mb-7">
           <div className="w-11 h-11 rounded-[6px] bg-[#263E32] flex items-center justify-center mb-4">
-            <VanillaOrchidLogo className="w-5 h-5 text-[#E6D4B7]" aria-hidden="true" />
+            <HibiscusLogo variant="dark" className="w-7 h-7" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-semibold text-[#232923] tracking-[-0.01em]">
             L&apos;Escale Vanille Admin

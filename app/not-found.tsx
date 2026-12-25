@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Compass, Home } from "lucide-react";
-import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
+import { HibiscusLogo } from "@/components/global/HibiscusLogo";
 
 export default function NotFound() {
   return (
@@ -8,7 +8,7 @@ export default function NotFound() {
       <div className="max-w-xl w-full text-center space-y-6 rounded-[6px] border border-[#E6D4B7] bg-white px-6 sm:px-10 py-12 sm:py-14 shadow-sm">
         <div className="flex justify-center">
           <div className="w-14 h-14 rounded-full bg-[#263E32] text-[#F8F5EE] flex items-center justify-center">
-            <VanillaOrchidLogo className="w-7 h-7" aria-hidden="true" />
+            <HibiscusLogo variant="dark" className="w-9 h-9" aria-hidden="true" />
           </div>
         </div>
 

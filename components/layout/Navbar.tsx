@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { VanillaOrchidLogo } from "@/components/global/VanillaOrchidLogo";
+import { HibiscusLogo } from "@/components/global/HibiscusLogo";
 
 export type NavbarVariant = "dark" | "light";
 
@@ -472,7 +472,7 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Center: Palm Tree Logo & Brand Name (truly centered via 1fr / auto / 1fr grid) */}
+        {/* Center: Hibiscus Logo & Brand Name (truly centered via 1fr / auto / 1fr grid) */}
         <Link
           href={localizedHomeHref}
           onClick={() => handleNavClick(localizedHomeHref)}
@@ -484,13 +484,11 @@ export default function Navbar({
           )}
           aria-label={`${brandName} - ${dict.nav.backHome}`}
         >
-          <VanillaOrchidLogo
-          className={cn(
-            "w-5 h-5 sm:w-6 sm:h-6 shrink-0 transition-colors duration-300",
-            isLight ? "text-[#263E32]" : "text-[#E6D4B7]"
-          )}
-          aria-hidden="true"
-        />
+          <HibiscusLogo
+            variant={isLight ? "light" : "dark"}
+            className="w-7 h-7 sm:w-8 sm:h-8 shrink-0"
+            aria-hidden="true"
+          />
           <span
             translate="no"
             className={cn(
