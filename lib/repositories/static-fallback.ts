@@ -64,7 +64,7 @@ export const DEFAULT_BRAND_SETTINGS: PublicBrandSettings = {
   bookingComReview: {
     rating: 8.2,
     reviewCount: 184,
-    listingUrl: "https://www.booking.com/hotel/pf/escale-vanille.html",
+    listingUrl: "https://www.booking.com/hotel/pf/appartement-f2.en-gb.html",
     enabled: true,
   },
 };

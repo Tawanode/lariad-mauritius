@@ -81,7 +81,7 @@ describe("Brand Name & Language Toggle Translation Protection", () => {
     assert.match(src, /Based on/);
     assert.match(src, /avis clients sur/);
     assert.match(src, /<BrandName/);
-    assert.match(src, /https:\/\/www\.booking\.com\/hotel\/pf\/escale-vanille\.html/);
+    assert.match(src, /https:\/\/www\.booking\.com\/hotel\/pf\/appartement-f2\.en-gb\.html/);
     assert.doesNotMatch(src, /aggregateRating/i);
   });
 
