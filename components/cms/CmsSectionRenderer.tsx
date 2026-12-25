@@ -295,9 +295,9 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
           className={`relative w-full ${
             isHomepageHero
               ? isPreview
-                ? "min-h-[420px] sm:min-h-[480px]"
+                ? "min-h-[540px] lg:min-h-[680px]"
                 : "hero-full-height"
-              : "min-h-[52vh] max-h-[620px]"
+              : "min-h-[420px] max-h-[620px]"
           } flex flex-col justify-center items-center overflow-hidden pt-24 pb-16 sm:pt-28 sm:pb-20 bg-[#263E32]`}
         >
           <div className="absolute inset-0 z-0 pointer-events-none">

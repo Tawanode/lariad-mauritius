@@ -30,7 +30,7 @@ export function CmsPageRenderer({
 
   if (resolution.sections.length === 0) {
     return (
-      <div className="min-h-[40vh] flex items-center justify-center bg-[#F8F5EE] px-6 py-20 text-center">
+      <div className="min-h-[320px] flex items-center justify-center bg-[#F8F5EE] px-6 py-20 text-center">
         <p className="font-button text-sm text-[#62685F]">
           {resolution.emptyReason === "no_selection"
             ? "Select a section from the left panel to preview and edit it here."

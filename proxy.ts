@@ -19,10 +19,16 @@ const PUBLIC_ADMIN_PATHS = new Set([
   "/admin/auth/callback",
 ]);
 
-function applyPrivateHeaders(response: NextResponse) {
+function applyPrivateHeaders(
+  response: NextResponse,
+  allowSameOriginFrame = false
+) {
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   response.headers.set("Cache-Control", "no-store, private");
-  response.headers.set("X-Frame-Options", "DENY");
+  response.headers.set(
+    "X-Frame-Options",
+    allowSameOriginFrame ? "SAMEORIGIN" : "DENY"
+  );
   return response;
 }
 
@@ -168,7 +174,10 @@ export async function proxy(request: NextRequest) {
     return applyPrivateHeaders(NextResponse.redirect(loginUrl));
   }
 
-  return applyPrivateHeaders(response);
+  const isEmbeddedPreviewFrame = /^\/admin\/pages\/[^/]+\/preview-frame\/?$/.test(
+    pathname
+  );
+  return applyPrivateHeaders(response, isEmbeddedPreviewFrame);
 }
 
 export const config = {

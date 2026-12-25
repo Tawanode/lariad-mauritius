@@ -346,6 +346,27 @@ export default function AdminShell({ session, children }: AdminShellProps) {
     </div>
   );
 
+  const isEmbeddedPreviewFrame = /^\/admin\/pages\/[^/]+\/preview-frame\/?$/.test(
+    pathname
+  );
+  const isFullScreenPageEditor = /^\/admin\/pages\/(?!new(?:\/|$))[^/]+\/?$/.test(
+    pathname
+  );
+
+  if (isEmbeddedPreviewFrame) {
+    return <>{children}</>;
+  }
+
+  if (isFullScreenPageEditor) {
+    return (
+      <ToastProvider>
+        <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#F8F5EE] text-[#232923]">
+          {children}
+        </div>
+      </ToastProvider>
+    );
+  }
+
   return (
     <ToastProvider>
       <div className="min-h-screen flex bg-[#F8F5EE] text-[#232923]">
