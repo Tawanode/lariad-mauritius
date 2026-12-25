@@ -163,7 +163,7 @@ function CtaButton({
           : "bg-[#263E32] hover:bg-[#1C2F26] text-[#F8F5EE] border border-[#263E32]";
 
   const common = `inline-flex items-center justify-center rounded-[4px] px-7 py-3 text-xs sm:text-[13px] font-button font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${cls}`;
-  const label = translateText(cta.label, locale);
+  const label = protectBrandNames(translateText(cta.label, locale));
 
   if (/^https?:\/\/(booking|login)\.smoobu\.com\//i.test(cta.href)) {
     let internalHref = "/booking";
@@ -545,10 +545,10 @@ function renderPublicSection(
                   {eyebrow || [prop.city, prop.region].filter(Boolean).join(" · ") || "FRENCH POLYNESIA"}
                 </p>
                 <HeadingTag className="font-display text-[36px] sm:text-[48px] text-[#232923] font-normal leading-[1.08]">
-                  {heading || prop.name}
+                  {protectBrandNames(heading || prop.name)}
                 </HeadingTag>
                 <p className="font-button text-[15px] sm:text-base text-[#62685F] leading-[1.7]">
-                  {subheading || prop.shortDescription || prop.fullDescription || ""}
+                  {protectBrandNames(subheading || prop.shortDescription || prop.fullDescription || "")}
                 </p>
               </div>
               {prop.heroImage ? (
@@ -730,7 +730,7 @@ function renderPublicSection(
                         {protectBrandNames(room.name)}
                       </h3>
                       <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                        {room.shortDescription}
+                        {protectBrandNames(translateText(room.shortDescription, locale))}
                       </p>
                       <div className="flex flex-wrap gap-4 py-3 border-y border-[#E6D4B7]/60 text-[13px] sm:text-sm font-button text-[#232923]">
                         <span className="inline-flex items-center gap-1.5">
@@ -1148,10 +1148,10 @@ function renderPublicSection(
                         ))}
                       </div>
                       <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal leading-snug mb-3">
-                        {review.title}
+                        {protectBrandNames(review.title)}
                       </h3>
                       <p className="font-button text-[15px] text-[#62685F] leading-[1.7]">
-                        &ldquo;{review.quote}&rdquo;
+                        &ldquo;{protectBrandNames(review.quote)}&rdquo;
                       </p>
                     </div>
                     <div className="pt-5 mt-6 border-t border-[#E6D4B7]/60 flex flex-wrap items-center justify-between gap-2">
@@ -1159,7 +1159,7 @@ function renderPublicSection(
                         {review.author}
                       </span>
                       <span className="font-button text-xs font-medium text-[#263E32] bg-[#E6D4B7]/45 px-2.5 py-1 rounded-[4px]">
-                        {review.source}
+                        {protectBrandNames(review.source)}
                       </span>
                     </div>
                   </article>
