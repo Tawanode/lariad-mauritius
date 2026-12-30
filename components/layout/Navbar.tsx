@@ -75,15 +75,18 @@ function resolveNavbarVariant(pathname: string): NavbarVariant {
     return "light";
   }
 
-  // `/properties` directory and `/properties/[slug]/rooms/[roomSlug]` use light ivory intros
+  // `/properties` directory, `/properties/[slug]`, and `/properties/[slug]/rooms/[roomSlug]` use light ivory intros
   if (basePath === "/properties") {
+    return "light";
+  }
+  if (/^\/properties\/[^/]+\/?$/.test(basePath)) {
     return "light";
   }
   if (/^\/properties\/[^/]+\/rooms\/[^/]+\/?$/.test(basePath)) {
     return "light";
   }
 
-  // `/`, `/rooms`, `/properties/[slug]`, and `/properties/[slug]/rooms` use full-bleed dark heroes
+  // `/`, `/rooms`, and `/properties/[slug]/rooms` use full-bleed dark heroes
   return "dark";
 }
 

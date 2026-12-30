@@ -573,8 +573,11 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
     case "property_showcase": {
       const prop = primaryProp;
       if (!prop) return null;
+      const sectionPadding = isFirstSection
+        ? "pt-24 sm:pt-28 lg:pt-32 pb-12 md:pb-16"
+        : spacing;
       return (
-        <section className={`${tone.bg} ${spacing}`}>
+        <section className={`${tone.bg} ${sectionPadding}`}>
           <div className="max-w-[1280px] mx-auto px-5 sm:px-6 md:px-8">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="lg:col-span-6 space-y-4">
