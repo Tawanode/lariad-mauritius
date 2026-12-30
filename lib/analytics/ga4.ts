@@ -36,6 +36,7 @@ const SAFE_EVENT_PARAM_KEYS = new Set([
   "property_slug",
   "room_slug",
   "cta_placement",
+  "enquiry_type",
   "percent_scrolled",
   "from_language",
   "to_language",

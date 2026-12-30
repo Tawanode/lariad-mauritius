@@ -758,6 +758,86 @@ const EXACT_FR_MAP: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Bidirectional image alt-text localization map covering all public apartment,
+ * terrace, and Tahiti landmark photos so English pages always emit descriptive
+ * English alt text and French pages always emit descriptive French alt text.
+ */
+const IMAGE_ALT_TO_EN: Record<string, string> = {
+  "Chambre avec lit double":
+    "Air-conditioned apartment bedroom with double bed at L'Escale Vanille in Faa'a, Tahiti",
+  "Chambre vue sur jardin":
+    "Apartment bedroom overlooking the tropical garden at L'Escale Vanille in Faa'a, Tahiti",
+  "Chambre avec double chaise et une table":
+    "Apartment bedroom with seating area and small table at L'Escale Vanille in Faa'a, Tahiti",
+  "Vue sur jardin de la chambre":
+    "Tropical garden view from the apartment bedroom at L'Escale Vanille in Faa'a, Tahiti",
+  "Terrasse du bas":
+    "Ground-floor shaded terrace overlooking the garden at L'Escale Vanille in Faa'a, Tahiti",
+  "Table sur la terrasse":
+    "Outdoor dining table on the shaded terrace at L'Escale Vanille in Faa'a, Tahiti",
+  "Salon avec un lit double":
+    "Living area with double bed inside a self-catering apartment at L'Escale Vanille",
+  "Salon et le lit double":
+    "Open-plan living and sleeping space with double bed at L'Escale Vanille in Faa'a, Tahiti",
+  "Lit double avec au fond la cuisine":
+    "Double bed with self-catering kitchenette in the background at L'Escale Vanille",
+  "Le salon avec le lit double":
+    "Bright apartment lounge and double bed at L'Escale Vanille in Faa'a, Tahiti",
+  "La cuisine":
+    "Equipped self-catering kitchenette inside an apartment at L'Escale Vanille in Faa'a, Tahiti",
+  "La salle de bain - la douche":
+    "Private bathroom shower inside an apartment at L'Escale Vanille in Faa'a, Tahiti",
+  "La salle de bain":
+    "Private apartment bathroom with vanity and shower at L'Escale Vanille in Faa'a, Tahiti",
+  "Le couloir vers la chambre":
+    "Interior hallway leading to the bedroom at L'Escale Vanille in Faa'a, Tahiti",
+};
+
+const IMAGE_ALT_TO_FR: Record<string, string> = {
+  "L'Escale Vanille in Fa'a'ā, Tahiti":
+    "L'Escale Vanille à Fa'a'ā, Tahiti, à 500 m de l'aéroport international de Tahiti-Faa'a",
+  "Shaded private terrace with dining table and lush tropical greenery at L'Escale Vanille in Fa'a'ā, Tahiti":
+    "Terrasse privative ombragée avec table à manger et végétation tropicale à L'Escale Vanille, Fa'a'ā",
+  "Peaceful tropical garden setting at L'Escale Vanille in Fa'a'ā, Tahiti":
+    "Cadre paisible et jardin tropical à L'Escale Vanille à Fa'a'ā, Tahiti",
+  "Comfortable self-catering apartment interior at L'Escale Vanille in Fa'a'ā, Tahiti":
+    "Intérieur d'un appartement indépendant confortable à L'Escale Vanille à Fa'a'ā, Tahiti",
+  "Ground-floor shaded terrace and garden entrance at L'Escale Vanille in Fa'a'ā, Tahiti":
+    "Terrasse ombragée en rez-de-chaussée et entrée du jardin à L'Escale Vanille, Fa'a'ā",
+  "Covered balcony dining terrace overlooking tropical greenery at L'Escale Vanille in Fa'a'ā, Tahiti":
+    "Balcon couvert avec espace repas donnant sur la verdure tropicale à L'Escale Vanille, Fa'a'ā",
+  "Aerial view of Tahiti-Faa'a International Airport and coastal lagoon near L'Escale Vanille":
+    "Vue aérienne de l'aéroport international de Tahiti-Faa'a et du lagon près de L'Escale Vanille",
+  "Papeete waterfront and marina framed by green volcanic hills in Tahiti, French Polynesia":
+    "Front de mer et marina de Papeete bordés de montagnes verdoyantes à Tahiti",
+  "Vendors and visitors exploring produce, vanilla, and local crafts inside Marché de Papeete":
+    "Étals de fruits frais, vanille et artisanat local au Marché de Papeete, Tahiti",
+  "Vaima Shopping Center arcade with shops and cafés in central Papeete, Tahiti":
+    "Galerie commerçante et cafés du Centre Vaima au cœur de Papeete, Tahiti",
+  "Historic lighthouse overlooking the black-sand beach and bay at Point Venus in Mahina, Tahiti":
+    "Phare historique surplombant la plage de sable noir et la baie de la Pointe Vénus à Mahina, Tahiti",
+  "Fautaua Waterfall plunging down a lush green volcanic cliffside in Tahiti, French Polynesia":
+    "Cascade de la Fautaua au cœur d'une vallée volcanique verdoyante à Tahiti, Polynésie française",
+};
+
+/**
+ * Localizes public photo alt text cleanly in both directions (EN <-> FR)
+ * without modifying image loading or responsive-image behavior.
+ */
+export function localizeImageAlt(
+  alt: string | null | undefined,
+  locale: PublicLocale
+): string {
+  if (!alt) return "";
+  const trimmed = alt.trim();
+  if (!trimmed) return "";
+  if (locale === "en") {
+    return IMAGE_ALT_TO_EN[trimmed] ?? trimmed;
+  }
+  return IMAGE_ALT_TO_FR[trimmed] ?? translateText(trimmed, "fr");
+}
+
+/**
  * Translates an English string to natural French when `locale === "fr"` and
  * an exact curated translation exists. Falls back gracefully to the original
  * string (e.g. proper nouns, addresses, custom client copy not yet translated).

@@ -14,11 +14,6 @@
     "height": 768,
     "srcSet": "/images/responsive/lescale-vanille-kitchenette-384.webp 384w, /images/responsive/lescale-vanille-kitchenette-640.webp 640w, /images/responsive/lescale-vanille-kitchenette-960.webp 960w, /images/lescale-vanille-kitchenette.webp 1376w"
   },
-  "/images/lescale-vanille-one-bedroom-apartment.webp": {
-    "width": 1376,
-    "height": 768,
-    "srcSet": "/images/responsive/lescale-vanille-one-bedroom-apartment-384.webp 384w, /images/responsive/lescale-vanille-one-bedroom-apartment-640.webp 640w, /images/responsive/lescale-vanille-one-bedroom-apartment-960.webp 960w, /images/lescale-vanille-one-bedroom-apartment.webp 1376w"
-  },
   "/images/lescale-vanille-private-bathroom.webp": {
     "width": 1376,
     "height": 768,

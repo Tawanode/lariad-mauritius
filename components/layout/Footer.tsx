@@ -205,9 +205,7 @@ export default function Footer({
               {locale === "fr" ? "Réservations" : "Reservations"}
             </h3>
             <p className="font-button text-sm text-[#F8F5EE]/80 leading-[1.68]">
-              {locale === "fr"
-                ? "Contactez directement vos hôtes Francky et Tevahine pour une arrivée flexible et les disponibilités à Fa'a'ā."
-                : "Enquire directly with hosts Francky and Tevahine for flexible check-in and apartment availability in Fa'a'ā."}
+              {protectBrandNames(dict.footer.planStayBody)}
             </p>
             <div className="flex flex-col gap-3 pt-1">
               <Link

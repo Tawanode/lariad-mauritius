@@ -37,7 +37,7 @@ export const rooms: Room[] = [
     capacity: "Sleeps up to 4 Guests",
     size: "Upstairs Apartment",
     bedConfig: "2 Double Beds",
-    image: "/images/lescale-vanille-one-bedroom-apartment.webp",
+    image: "/images/lescale-vanille-studio-bedroom.webp",
     amenities: [
       "1 Bedroom with 2 double beds",
       "1 Private bathroom",

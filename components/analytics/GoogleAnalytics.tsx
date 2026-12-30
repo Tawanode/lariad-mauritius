@@ -301,7 +301,7 @@ export function GoogleAnalytics() {
       if (!isAnalyticsAllowedPath(window.location.pathname)) return;
       const target = event.target as HTMLElement | null;
       const anchor = target?.closest("a");
-      if (!anchor) return;
+      if (!anchor || anchor.hasAttribute("data-ga-skip")) return;
 
       const rawHref = (anchor.getAttribute("href") ?? "").trim();
       const lowerHref = rawHref.toLowerCase();

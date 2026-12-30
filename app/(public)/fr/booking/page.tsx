@@ -172,6 +172,23 @@ export default async function FrenchBookingPage({
             selectedProperty?.whatsAppUrl ??
             "https://wa.me/68989735576?text=Bonjour%2C%20je%20souhaite%20me%20renseigner%20sur%20un%20s%C3%A9jour%20%C3%A0%20L'Escale%20Vanille."
           }
+          addressText={
+            selectedProperty
+              ? [
+                  selectedProperty.addressLine,
+                  [selectedProperty.postalCode, selectedProperty.city]
+                    .filter(Boolean)
+                    .join(" "),
+                  selectedProperty.region,
+                ]
+                  .filter(Boolean)
+                  .join(", ")
+              : "2 Aroa Aline, 98702 Fa'a'ā, Tahiti, Polynésie française"
+          }
+          googleMapsUrl={
+            selectedProperty?.googleMapsUrl ??
+            "https://www.google.com/maps/dir/?api=1&destination=2+Aroa+Aline,+98702+Faaa,+Tahiti,+French+Polynesia"
+          }
           properties={properties.map((p) => ({
             slug: p.slug,
             name: p.name,

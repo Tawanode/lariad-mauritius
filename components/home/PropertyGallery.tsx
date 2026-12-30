@@ -20,7 +20,6 @@ export default function PropertyGallery() {
     gallery[10], // vaima_shopping.webp
     gallery[3],  // lescale-vanille-private-bathroom.webp
     gallery[1],  // lescale-vanille-studio-bedroom.webp
-    gallery[2],  // lescale-vanille-one-bedroom-apartment.webp
     gallery[11], // fautaua_waterfall.webp
   ].filter(Boolean);
 

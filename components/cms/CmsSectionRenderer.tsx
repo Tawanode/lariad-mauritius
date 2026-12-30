@@ -5,7 +5,7 @@ import Link from "next/link";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import { protectBrandNames } from "@/components/global/BrandText";
-import { translateText } from "@/lib/i18n/translations";
+import { localizeImageAlt, translateText } from "@/lib/i18n/translations";
 import type { PublicLocale } from "@/lib/i18n/config";
 import {
   ArrowDown,
@@ -675,6 +675,43 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                       ) : null}
                     </div>
                   ) : null}
+                  {primaryProp ? (
+                    <nav
+                      aria-label={
+                        locale === "fr"
+                          ? "Liens utiles pour votre séjour"
+                          : "Helpful stay links"
+                      }
+                      className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-[#E6D4B7]/60 text-xs font-button"
+                    >
+                      {primaryProp.rooms
+                        .filter((r) => r.slug !== activeRoom.slug)
+                        .slice(0, 1)
+                        .map((otherRoom) => (
+                          <span
+                            key={otherRoom.id}
+                            className="font-medium text-[#263E32] underline underline-offset-4"
+                          >
+                            {locale === "fr" ? "Comparer avec " : "Compare with "}
+                            {protectBrandNames(otherRoom.name)}
+                          </span>
+                        ))}
+                      <span className="font-medium text-[#62685F] underline underline-offset-4">
+                        {locale === "fr"
+                          ? "Tous les appartements"
+                          : "All Apartments"}
+                      </span>
+                      <span className="font-medium text-[#62685F] underline underline-offset-4">
+                        {activeRoom.slug === "vanira-iti"
+                          ? locale === "fr"
+                            ? "Guide d'arrivée & escale aéroport"
+                            : "Airport Arrival & Layover Guide"
+                          : locale === "fr"
+                            ? "Découvrir Tahiti & attractions locales"
+                            : "Tahiti Travel & Local Attractions"}
+                      </span>
+                    </nav>
+                  ) : null}
                 </div>
                 {(() => {
                   const gallerySource =
@@ -689,7 +726,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                       <RoomGallery
                         images={gallerySource.map((img) => ({
                           src: img.url,
-                          alt: img.alt || activeRoom.name,
+                          alt: localizeImageAlt(img.alt || activeRoom.name, locale),
                           caption: img.caption ?? null,
                         }))}
                         roomName={activeRoom.name}
@@ -752,7 +789,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                         {room.heroImage ? (
                           <img
                             src={room.heroImage.url}
-                            alt={room.heroImage.alt || room.name}
+                            alt={localizeImageAlt(room.heroImage.alt || room.name, locale)}
                             loading="lazy"
                             className="h-full w-full object-cover"
                           />
@@ -845,7 +882,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F8F5EE]">
                         <img
                           src={room.heroImage.url}
-                          alt={room.heroImage.alt || room.name}
+                          alt={localizeImageAlt(room.heroImage.alt || room.name, locale)}
                           loading="lazy"
                           className="absolute inset-0 h-full w-full object-cover"
                         />
@@ -1109,7 +1146,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                 >
                   <img
                     src={photo.src}
-                    alt={photo.alt}
+                    alt={localizeImageAlt(photo.alt, locale)}
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
@@ -1131,7 +1168,7 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
               items={shownGallery.map((item) => ({
                 id: item.id,
                 src: item.src,
-                alt: item.alt,
+                alt: localizeImageAlt(item.alt, locale),
                 caption: item.caption,
                 category: item.categoryName,
                 featured: item.featured,
@@ -1210,9 +1247,22 @@ export const CmsSectionRenderer = memo(function CmsSectionRenderer({
                     className="bg-[#F8F5EE] border border-[#E6D4B7]/65 rounded-[6px] p-6 sm:p-8 flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center gap-1 mb-4" aria-label={`${stars} out of 5 stars`}>
+                      <div
+                        className="flex items-center gap-1 mb-4"
+                        role="img"
+                        aria-label={
+                          locale === "fr"
+                            ? `${stars} étoiles sur 5`
+                            : `${stars} out of 5 stars`
+                        }
+                      >
                         {Array.from({ length: stars }).map((_, idx) => (
-                          <Star key={idx} className="w-4 h-4 fill-[#263E32] text-[#263E32]" aria-hidden="true" />
+                          <Star
+                            key={idx}
+                            className="w-4 h-4 fill-[#263E32] text-[#263E32]"
+                            aria-hidden="true"
+                            focusable="false"
+                          />
                         ))}
                       </div>
                       <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal leading-snug mb-3">

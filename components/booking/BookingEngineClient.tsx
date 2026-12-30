@@ -9,9 +9,15 @@ import {
   Bath,
   BedDouble,
   CalendarCheck,
+  Car,
+  Clock,
+  ExternalLink,
+  Home,
   Lock,
+  MapPin,
   MessageCircle,
   Phone,
+  Plane,
   RefreshCw,
   ShieldCheck,
   Users,
@@ -62,6 +68,8 @@ interface BookingEngineClientProps {
   enquiryFallbackEnabled: boolean;
   phone: string | null;
   whatsAppUrl: string | null;
+  addressText?: string | null;
+  googleMapsUrl?: string | null;
   properties: Array<{ slug: string; name: string; isActive: boolean }>;
 }
 
@@ -438,10 +446,13 @@ export function BookingEngineClient({
   enquiryFallbackEnabled,
   phone,
   whatsAppUrl,
+  addressText,
+  googleMapsUrl,
   properties,
 }: BookingEngineClientProps) {
   const pathname = usePathname();
   const locale = getLocaleFromPathname(pathname);
+  const isFr = locale === "fr";
   const bDict = getDictionary(locale).booking;
   const ctaDict = getDictionary(locale).cta;
 
@@ -467,7 +478,10 @@ export function BookingEngineClient({
           {properties.map((prop) => (
             <Link
               key={prop.slug}
-              href={`/booking?property=${encodeURIComponent(prop.slug)}`}
+              href={localizeHref(
+                `/booking?property=${encodeURIComponent(prop.slug)}`,
+                locale
+              )}
               className={`rounded-[4px] border px-4 py-2 font-button text-xs font-medium uppercase tracking-[0.12em] transition-colors ${
                 prop.isActive
                   ? "border-[#263E32] bg-[#263E32] text-[#F8F5EE]"
@@ -533,6 +547,7 @@ export function BookingEngineClient({
                 src={selectedRoom.heroImageUrl}
                 alt={selectedRoom.heroImageAlt}
                 fill
+                priority
                 sizes="(max-width: 640px) 100vw, 340px"
                 className="object-cover"
               />
@@ -705,17 +720,17 @@ export function BookingEngineClient({
                   <div className="space-y-3">
                     {isBookable ? (
                       <Link
-                        href={roomBookingHref}
+                        href={localizeHref(roomBookingHref, locale)}
                         className="w-full inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3.5 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors"
                       >
-                        <span>Check Availability</span>
+                        <span>{ctaDict.checkAvailability}</span>
                       </Link>
                     ) : (
                       <Link
-                        href={roomEnquiryHref}
+                        href={localizeHref(roomEnquiryHref, locale)}
                         className="w-full inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-6 py-3.5 text-xs font-button font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors"
                       >
-                        <span>Send Enquiry</span>
+                        <span>{ctaDict.sendEnquiry}</span>
                         <MessageCircle
                           className="h-3.5 w-3.5 shrink-0"
                           aria-hidden="true"
@@ -724,10 +739,10 @@ export function BookingEngineClient({
                     )}
                     <div className="flex items-center justify-between font-button text-xs">
                       <Link
-                        href={room.detailHref}
+                        href={localizeHref(room.detailHref, locale)}
                         className="inline-flex items-center gap-1 font-medium text-[#263E32] hover:underline"
                       >
-                        <span>Apartment Details</span>
+                        <span>{ctaDict.apartmentDetails}</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     </div>
@@ -738,6 +753,121 @@ export function BookingEngineClient({
           })}
         </div>
       ) : null}
+
+      {/* Practical Stay Information (verified facts for booking confidence) */}
+      <section
+        aria-labelledby="booking-practical-info-heading"
+        className="rounded-[6px] border border-[#E6D4B7] bg-white p-6 sm:p-8 space-y-5"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6D4B7]/60 pb-3">
+          <h2
+            id="booking-practical-info-heading"
+            className="font-display text-[22px] sm:text-[26px] text-[#232923] font-normal leading-[1.2]"
+          >
+            {isFr ? "Informations pratiques pour votre séjour" : "Practical Stay Information"}
+          </h2>
+          <div className="flex flex-wrap items-center gap-4 font-button text-xs">
+            <Link
+              href={localizeHref("/rooms", locale)}
+              className="font-medium text-[#263E32] hover:underline"
+            >
+              {isFr ? "Comparer les appartements" : "Compare apartments"}
+            </Link>
+            <Link
+              href={localizeHref("/contact", locale)}
+              className="font-medium text-[#263E32] hover:underline"
+            >
+              {isFr ? "Règlement & conditions" : "House rules & policies"}
+            </Link>
+          </div>
+        </div>
+
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 font-button text-[13px] leading-[1.6] text-[#62685F]">
+          <div className="flex items-start gap-3">
+            <MapPin className="h-4 w-4 text-[#263E32] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <dt className="font-semibold text-[#232923]">
+                {isFr ? "Adresse exacte" : "Exact Location"}
+              </dt>
+              <dd>
+                <span>
+                  {addressText || "2 Aroa Aline, 98702 Fa'a'ā, Tahiti, French Polynesia"}
+                </span>
+                {googleMapsUrl ? (
+                  <>
+                    {" "}
+                    <a
+                      href={googleMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-medium text-[#263E32] hover:underline"
+                    >
+                      <span>{isFr ? "Itinéraire" : "Directions"}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </>
+                ) : null}
+              </dd>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Plane className="h-4 w-4 text-[#263E32] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <dt className="font-semibold text-[#232923]">
+                {isFr ? "Proximité de l'aéroport" : "Airport Distance"}
+              </dt>
+              <dd>
+                {isFr
+                  ? "À 500 m de l'aéroport international de Tahiti-Faa'a (environ 7 min à pied ou 2 min en voiture)."
+                  : "500 m from Tahiti-Faa'a International Airport (approx. 7-minute walk or 2-minute drive)."}
+              </dd>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Car className="h-4 w-4 text-[#263E32] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <dt className="font-semibold text-[#232923]">
+                {isFr ? "Stationnement & transport" : "Parking & Transport"}
+              </dt>
+              <dd>
+                {isFr
+                  ? "Parking privé gratuit sur place. Accès à pied depuis le terminal, taxis aux arrivées et location de voiture à proximité."
+                  : "Free private on-site parking. Walkable from the terminal, taxis available at arrivals, and car rental nearby."}
+              </dd>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <Clock className="h-4 w-4 text-[#263E32] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <dt className="font-semibold text-[#232923]">
+                {isFr ? "Arrivée & départ" : "Check-in & Check-out"}
+              </dt>
+              <dd>
+                {isFr
+                  ? "Horaires flexibles coordonnés selon votre vol. Indiquez votre heure d'arrivée pour organiser l'accès."
+                  : "Flexible check-in and check-out coordinated around your flight schedule. Share your arrival time in advance."}
+              </dd>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 sm:col-span-2">
+            <Home className="h-4 w-4 text-[#263E32] shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="space-y-1">
+              <dt className="font-semibold text-[#232923]">
+                {isFr ? "Équipements inclus" : "Apartment Facilities"}
+              </dt>
+              <dd>
+                {isFr
+                  ? "Appartements indépendants avec salle de bain privative, kitchenette équipée, climatisation, Wi-Fi gratuit et terrasse ou balcon privé. Hébergement non-fumeur à l'intérieur."
+                  : "Self-catering apartments with private bathroom, equipped kitchenette, air conditioning, free Wi-Fi, and private terrace or covered balcony. Non-smoking indoors."}
+              </dd>
+            </div>
+          </div>
+        </dl>
+      </section>
 
       {/* Direct Enquiry & WhatsApp Fallback */}
       {enquiryFallbackEnabled || !canRenderEmbed ? (

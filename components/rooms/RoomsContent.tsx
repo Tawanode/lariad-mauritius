@@ -43,10 +43,6 @@ const VANIRA_ITI_GALLERY: GalleryImageItem[] = [
 
 const VANIRA_NUI_GALLERY: GalleryImageItem[] = [
   {
-    src: "/images/lescale-vanille-one-bedroom-apartment.webp",
-    alt: "Sleeping area inside an apartment at L'Escale Vanille in Fa'a'ā, Tahiti",
-  },
-  {
     src: "/images/lescale-vanille-terrace-walkway.webp",
     alt: "Covered outdoor walkway surrounded by tropical foliage at L'Escale Vanille",
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ExternalLink,
@@ -11,6 +11,7 @@ import {
 import { propertyDetails, rooms } from "@/data/content";
 import { trackGaEvent } from "@/components/analytics/GoogleAnalytics";
 import { extractLocaleFromPath, sanitizePagePath } from "@/lib/analytics/ga4";
+import { getLocaleFromPathname } from "@/lib/i18n/config";
 import {
   buildRoomOptionsFromData,
   buildWhatsAppEnquiry,
@@ -51,10 +52,55 @@ const ERROR_FIELD_IDS: Record<ContactEnquiryErrorField, string> = {
 const INPUT_BASE_CLASS =
   "w-full h-12 rounded-[4px] border bg-[#F8F5EE]/55 px-3.5 font-button text-base text-[#232923] placeholder:text-[#62685F]/75 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:border-[#263E32]";
 
+function localizeRoomOptionLabel(label: string, isFr: boolean): string {
+  if (!isFr) return label;
+  if (label.startsWith("Help Me Choose")) {
+    return "Aidez-moi à choisir (pas encore décidé)";
+  }
+  return label
+    .replace(/Ground Floor Apartment/gi, "Appartement rez-de-jardin")
+    .replace(/Upstairs Apartment/gi, "Appartement à l'étage")
+    .replace(/Ground Floor/gi, "Rez-de-jardin")
+    .replace(/Upstairs/gi, "À l'étage")
+    .replace(/up to (\d+) guests?/gi, "jusqu'à $1 personnes");
+}
+
+function localizeEnquiryError(message: string | undefined, isFr: boolean): string | undefined {
+  if (!message || !isFr) return message;
+  const exactMap: Record<string, string> = {
+    "Please enter your full name.": "Veuillez saisir votre nom complet.",
+    "Please enter a valid email address, or leave this field blank.":
+      "Veuillez saisir une adresse e-mail valide ou laisser ce champ vide.",
+    "Please enter a valid phone number, or leave this field blank.":
+      "Veuillez saisir un numéro de téléphone valide ou laisser ce champ vide.",
+    "Please select a check-in date to match your check-out date, or leave both blank if your dates are flexible.":
+      "Veuillez sélectionner une date d'arrivée correspondant à votre départ, ou laisser les deux champs vides si vos dates sont flexibles.",
+    "Please select a check-out date to match your check-in date, or leave both blank if your dates are flexible.":
+      "Veuillez sélectionner une date de départ correspondant à votre arrivée, ou laisser les deux champs vides si vos dates sont flexibles.",
+    "Check-in date cannot be in the past.":
+      "La date d'arrivée ne peut pas être dans le passé.",
+    "Check-out date must be after check-in date.":
+      "La date de départ doit être postérieure à la date d'arrivée.",
+    "Please enter your message so we know how to assist you.":
+      "Veuillez saisir votre message afin que nous puissions vous répondre.",
+  };
+  if (exactMap[message]) return exactMap[message];
+  const occupancyMatch = message.match(
+    /accommodates up to (\d+) guests \(you selected (\d+)\)/i
+  );
+  if (occupancyMatch) {
+    return `Cet appartement accueille jusqu'à ${occupancyMatch[1]} personnes (vous avez sélectionné ${occupancyMatch[2]}). Veuillez ajuster le nombre de voyageurs ou nous contacter directement.`;
+  }
+  return message;
+}
+
 export default function ContactEnquiryForm({
   initialTodayIso,
   properties: propOptionsInput,
 }: ContactEnquiryFormProps) {
+  const pathname = usePathname();
+  const locale = getLocaleFromPathname(pathname);
+  const isFr = locale === "fr";
   const searchParams = useSearchParams();
   const propertyOptions = useMemo<PropertyEnquiryOption[]>(() => {
     if (propOptionsInput && propOptionsInput.length > 0) {
@@ -112,7 +158,22 @@ export default function ContactEnquiryForm({
   const [isCooldown, setIsCooldown] = useState(false);
 
   const isOpeningRef = useRef(false);
+  const hasStartedFormRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
+
+  const handleFormFirstInteraction = () => {
+    if (hasStartedFormRef.current) return;
+    hasStartedFormRef.current = true;
+    const currentPath = sanitizePagePath(window.location.pathname);
+    trackGaEvent("enquiry_form_start", {
+      language: extractLocaleFromPath(currentPath),
+      page_path: currentPath,
+      property_slug: selectedProperty.slug,
+      ...(roomId && roomId !== "help-me-choose" ? { room_slug: roomId } : {}),
+      enquiry_type: enquiryType,
+      cta_placement: "contact_enquiry_form",
+    });
+  };
 
   const selectedRoom = getRoomOption(roomId, roomOptions);
   const totalGuests = adults + childrenCount;
@@ -190,11 +251,15 @@ export default function ContactEnquiryForm({
     );
 
     const currentPath = sanitizePagePath(window.location.pathname);
-    trackGaEvent("whatsapp_click", {
+    trackGaEvent("enquiry_submit", {
       language: extractLocaleFromPath(currentPath),
       page_path: currentPath,
       property_slug: selectedProperty.slug,
-      cta_placement: "contact_form_whatsapp",
+      ...(enquiryType === "accommodation" && roomId && roomId !== "help-me-choose"
+        ? { room_slug: roomId }
+        : {}),
+      enquiry_type: enquiryType,
+      cta_placement: "contact_enquiry_form",
     });
 
     const popup = window.open(url, "_blank", "noopener,noreferrer");
@@ -217,26 +282,31 @@ export default function ContactEnquiryForm({
       <form
         ref={formRef}
         onSubmit={handleSubmit}
+        onFocusCapture={handleFormFirstInteraction}
         noValidate
         className="space-y-7"
       >
         {/* Enquiry Type Segmented Radio Group */}
         <fieldset className="space-y-2.5">
           <legend className="font-button text-sm font-medium text-[#232923]">
-            Enquiry Type
+            {isFr ? "Type de demande" : "Enquiry Type"}
           </legend>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(
               [
                 {
                   value: "accommodation" as const,
-                  title: "Accommodation Enquiry",
-                  description: "Dates, apartments & guest count",
+                  title: isFr ? "Demande d'hébergement" : "Accommodation Enquiry",
+                  description: isFr
+                    ? "Dates, appartements et nombre de voyageurs"
+                    : "Dates, apartments & guest count",
                 },
                 {
                   value: "general" as const,
-                  title: "General Enquiry",
-                  description: "Questions, parking or arrival info",
+                  title: isFr ? "Question générale" : "General Enquiry",
+                  description: isFr
+                    ? "Questions, parking ou informations d'arrivée"
+                    : "Questions, parking or arrival info",
                 },
               ] as const
             ).map((option) => {
@@ -288,8 +358,17 @@ export default function ContactEnquiryForm({
               aria-hidden="true"
             />
             <p>
-              Please review {errorCount === 1 ? "the highlighted field" : `the ${errorCount} highlighted fields`}{" "}
-              before continuing to WhatsApp.
+              {isFr
+                ? `Veuillez vérifier ${
+                    errorCount === 1
+                      ? "le champ mis en évidence"
+                      : `les ${errorCount} champs mis en évidence`
+                  } avant de continuer vers WhatsApp.`
+                : `Please review ${
+                    errorCount === 1
+                      ? "the highlighted field"
+                      : `the ${errorCount} highlighted fields`
+                  } before continuing to WhatsApp.`}
             </p>
           </div>
         )}
@@ -297,7 +376,7 @@ export default function ContactEnquiryForm({
         {/* Group 1: Contact Information */}
         <div className="space-y-4">
           <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal border-b border-[#E6D4B7]/65 pb-2">
-            Your Contact Details
+            {isFr ? "Vos coordonnées" : "Your Contact Details"}
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
@@ -306,8 +385,10 @@ export default function ContactEnquiryForm({
                 htmlFor="contact-full-name"
                 className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
               >
-                Full Name{" "}
-                <span className="text-[#62685F] font-normal">(required)</span>
+                {isFr ? "Nom complet" : "Full Name"}{" "}
+                <span className="text-[#62685F] font-normal">
+                  ({isFr ? "requis" : "required"})
+                </span>
               </label>
               <input
                 id="contact-full-name"
@@ -338,7 +419,7 @@ export default function ContactEnquiryForm({
                     className="w-3.5 h-3.5 shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
-                  <span>{errors.fullName}</span>
+                  <span>{localizeEnquiryError(errors.fullName, isFr)}</span>
                 </p>
               )}
             </div>
@@ -348,8 +429,10 @@ export default function ContactEnquiryForm({
                 htmlFor="contact-email"
                 className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
               >
-                Email Address{" "}
-                <span className="text-[#62685F] font-normal">(optional)</span>
+                {isFr ? "Adresse e-mail" : "Email Address"}{" "}
+                <span className="text-[#62685F] font-normal">
+                  ({isFr ? "facultatif" : "optional"})
+                </span>
               </label>
               <input
                 id="contact-email"
@@ -380,7 +463,7 @@ export default function ContactEnquiryForm({
                     className="w-3.5 h-3.5 shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
-                  <span>{errors.email}</span>
+                  <span>{localizeEnquiryError(errors.email, isFr)}</span>
                 </p>
               )}
             </div>
@@ -390,8 +473,10 @@ export default function ContactEnquiryForm({
                 htmlFor="contact-phone"
                 className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
               >
-                Phone Number{" "}
-                <span className="text-[#62685F] font-normal">(optional)</span>
+                {isFr ? "Numéro de téléphone" : "Phone Number"}{" "}
+                <span className="text-[#62685F] font-normal">
+                  ({isFr ? "facultatif" : "optional"})
+                </span>
               </label>
               <input
                 id="contact-phone"
@@ -422,7 +507,7 @@ export default function ContactEnquiryForm({
                     className="w-3.5 h-3.5 shrink-0 mt-0.5"
                     aria-hidden="true"
                   />
-                  <span>{errors.phone}</span>
+                  <span>{localizeEnquiryError(errors.phone, isFr)}</span>
                 </p>
               )}
             </div>
@@ -433,7 +518,7 @@ export default function ContactEnquiryForm({
         {enquiryType === "accommodation" && (
           <div className="space-y-4">
             <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal border-b border-[#E6D4B7]/65 pb-2">
-              Stay Details
+              {isFr ? "Détails du séjour" : "Stay Details"}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
@@ -480,7 +565,7 @@ export default function ContactEnquiryForm({
                   htmlFor="contact-room"
                   className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
                 >
-                  Preferred Accommodation
+                  {isFr ? "Appartement souhaité" : "Preferred Accommodation"}
                 </label>
                 <select
                   id="contact-room"
@@ -494,7 +579,7 @@ export default function ContactEnquiryForm({
                 >
                   {roomOptions.map((option) => (
                     <option key={option.id} value={option.id}>
-                      {option.label}
+                      {localizeRoomOptionLabel(option.label, isFr)}
                     </option>
                   ))}
                 </select>
@@ -505,8 +590,10 @@ export default function ContactEnquiryForm({
                   htmlFor="contact-check-in"
                   className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
                 >
-                  Check-in Date{" "}
-                  <span className="text-[#62685F] font-normal">(optional)</span>
+                  {isFr ? "Date d'arrivée" : "Check-in Date"}{" "}
+                  <span className="text-[#62685F] font-normal">
+                    ({isFr ? "facultatif" : "optional"})
+                  </span>
                 </label>
                 <input
                   id="contact-check-in"
@@ -539,7 +626,7 @@ export default function ContactEnquiryForm({
                       className="w-3.5 h-3.5 shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
-                    <span>{errors.checkIn}</span>
+                    <span>{localizeEnquiryError(errors.checkIn, isFr)}</span>
                   </p>
                 )}
               </div>
@@ -549,8 +636,10 @@ export default function ContactEnquiryForm({
                   htmlFor="contact-check-out"
                   className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
                 >
-                  Check-out Date{" "}
-                  <span className="text-[#62685F] font-normal">(optional)</span>
+                  {isFr ? "Date de départ" : "Check-out Date"}{" "}
+                  <span className="text-[#62685F] font-normal">
+                    ({isFr ? "facultatif" : "optional"})
+                  </span>
                 </label>
                 <input
                   id="contact-check-out"
@@ -582,7 +671,7 @@ export default function ContactEnquiryForm({
                       className="w-3.5 h-3.5 shrink-0 mt-0.5"
                       aria-hidden="true"
                     />
-                    <span>{errors.checkOut}</span>
+                    <span>{localizeEnquiryError(errors.checkOut, isFr)}</span>
                   </p>
                 )}
               </div>
@@ -591,8 +680,9 @@ export default function ContactEnquiryForm({
                 id="contact-dates-hint"
                 className="md:col-span-2 font-button text-xs text-[#62685F] -mt-1"
               >
-                Leave both date fields blank if your travel dates are flexible.
-                Availability is confirmed directly on WhatsApp.
+                {isFr
+                  ? "Laissez les deux champs de date vides si vos dates sont flexibles. Les disponibilités sont confirmées directement sur WhatsApp."
+                  : "Leave both date fields blank if your travel dates are flexible. Availability is confirmed directly on WhatsApp."}
               </p>
 
               <div className="space-y-1.5">
@@ -600,7 +690,7 @@ export default function ContactEnquiryForm({
                   htmlFor="contact-adults"
                   className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
                 >
-                  Adults
+                  {isFr ? "Adultes" : "Adults"}
                 </label>
                 <select
                   id="contact-adults"
@@ -624,7 +714,14 @@ export default function ContactEnquiryForm({
                 >
                   {[1, 2, 3, 4].map((count) => (
                     <option key={count} value={count}>
-                      {count} {count === 1 ? "Adult" : "Adults"}
+                      {count}{" "}
+                      {isFr
+                        ? count === 1
+                          ? "adulte"
+                          : "adultes"
+                        : count === 1
+                          ? "Adult"
+                          : "Adults"}
                     </option>
                   ))}
                 </select>
@@ -635,7 +732,7 @@ export default function ContactEnquiryForm({
                   htmlFor="contact-children"
                   className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
                 >
-                  Children
+                  {isFr ? "Enfants" : "Children"}
                 </label>
                 <select
                   id="contact-children"
@@ -659,7 +756,14 @@ export default function ContactEnquiryForm({
                 >
                   {[0, 1, 2, 3].map((count) => (
                     <option key={count} value={count}>
-                      {count} {count === 1 ? "Child" : "Children"}
+                      {count}{" "}
+                      {isFr
+                        ? count === 1
+                          ? "enfant"
+                          : "enfants"
+                        : count === 1
+                          ? "Child"
+                          : "Children"}
                     </option>
                   ))}
                 </select>
@@ -677,8 +781,10 @@ export default function ContactEnquiryForm({
                     aria-hidden="true"
                   />
                   <span>
-                    {errors.guests ??
-                      `The ${selectedRoom.name} accommodates up to ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or contact us directly for assistance.`}
+                    {localizeEnquiryError(errors.guests, isFr) ??
+                      (isFr
+                        ? `${selectedRoom.name} accueille jusqu'à ${selectedRoom.maxGuests} personnes (vous avez sélectionné ${totalGuests}). Veuillez ajuster le nombre de voyageurs ou nous contacter directement.`
+                        : `The ${selectedRoom.name} accommodates up to ${selectedRoom.maxGuests} guests (you selected ${totalGuests}). Please adjust your guest count or contact us directly for assistance.`)}
                   </span>
                 </div>
               )}
@@ -693,10 +799,22 @@ export default function ContactEnquiryForm({
             className="block font-button text-[13px] sm:text-sm font-medium text-[#232923]"
           >
             {enquiryType === "general"
-              ? "Your Message"
-              : "Message or Special Requests"}{" "}
+              ? isFr
+                ? "Votre message"
+                : "Your Message"
+              : isFr
+                ? "Message ou demandes particulières"
+                : "Message or Special Requests"}{" "}
             <span className="text-[#62685F] font-normal">
-              ({enquiryType === "general" ? "required" : "optional"})
+              (
+              {enquiryType === "general"
+                ? isFr
+                  ? "requis"
+                  : "required"
+                : isFr
+                  ? "facultatif"
+                  : "optional"}
+              )
             </span>
           </label>
           <textarea
@@ -731,7 +849,7 @@ export default function ContactEnquiryForm({
                 className="w-3.5 h-3.5 shrink-0 mt-0.5"
                 aria-hidden="true"
               />
-              <span>{errors.message}</span>
+              <span>{localizeEnquiryError(errors.message, isFr)}</span>
             </p>
           )}
         </div>
@@ -744,12 +862,21 @@ export default function ContactEnquiryForm({
             className="w-full sm:w-auto min-h-[50px] inline-flex items-center justify-center gap-2 rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] disabled:opacity-70 px-8 py-3.5 font-button text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] text-[#F8F5EE] transition-colors duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2"
           >
             <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{isCooldown ? "Opening WhatsApp…" : "Continue to WhatsApp"}</span>
+            <span>
+              {isCooldown
+                ? isFr
+                  ? "Ouverture de WhatsApp…"
+                  : "Opening WhatsApp…"
+                : isFr
+                  ? "Continuer sur WhatsApp"
+                  : "Continue to WhatsApp"}
+            </span>
           </button>
 
           <p className="font-button text-xs sm:text-[13px] text-[#62685F] leading-[1.6]">
-            Your enquiry will open in WhatsApp for you to review and send.
-            Submitting an enquiry does not confirm a reservation.
+            {isFr
+              ? "Votre demande s'ouvrira dans WhatsApp afin que vous puissiez la relire et l'envoyer. L'envoi d'une demande ne confirme pas une réservation."
+              : "Your enquiry will open in WhatsApp for you to review and send. Submitting an enquiry does not confirm a reservation."}
           </p>
         </div>
 
@@ -762,25 +889,33 @@ export default function ContactEnquiryForm({
           >
             <p className="font-button text-sm font-medium text-[#232923]">
               {prepared.popupBlocked
-                ? "Your browser blocked the WhatsApp window."
-                : "Your enquiry is ready to review in WhatsApp."}
+                ? isFr
+                  ? "Votre navigateur a bloqué la fenêtre WhatsApp."
+                  : "Your browser blocked the WhatsApp window."
+                : isFr
+                  ? "Votre demande est prête à être relue dans WhatsApp."
+                  : "Your enquiry is ready to review in WhatsApp."}
             </p>
             <p className="font-button text-xs sm:text-[13px] text-[#62685F] leading-[1.6]">
-              No message has been sent automatically and this does not create a
-              confirmed reservation. Use the button below to open your prepared{" "}
-              {prepared.enquiryType === "general"
-                ? "general enquiry"
-                : "accommodation enquiry"}{" "}
-              in WhatsApp, or call us directly.
+              {isFr
+                ? "Aucun message n'a été envoyé automatiquement et cela ne crée pas de réservation confirmée. Utilisez le bouton ci-dessous pour ouvrir votre demande dans WhatsApp ou appelez-nous directement."
+                : `No message has been sent automatically and this does not create a confirmed reservation. Use the button below to open your prepared ${
+                    prepared.enquiryType === "general"
+                      ? "general enquiry"
+                      : "accommodation enquiry"
+                  } in WhatsApp, or call us directly.`}
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
               <a
                 href={prepared.url}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-ga-skip="true"
                 className="inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-[4px] bg-[#263E32] hover:bg-[#1C2F26] px-5 py-2.5 font-button text-xs font-semibold uppercase tracking-[0.12em] text-[#F8F5EE] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#263E32] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F8F5EE]"
               >
-                <span>Open Enquiry in WhatsApp</span>
+                <span>
+                  {isFr ? "Ouvrir la demande dans WhatsApp" : "Open Enquiry in WhatsApp"}
+                </span>
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               </a>
               <a

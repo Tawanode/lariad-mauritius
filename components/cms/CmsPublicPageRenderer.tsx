@@ -4,7 +4,7 @@ import Link from "next/link";
 import PropertyBookingCTA from "@/components/public/PropertyBookingCTA";
 import RoomGallery from "@/components/rooms/RoomGallery";
 import { localizeHref, type PublicLocale } from "@/lib/i18n/config";
-import { getDictionary, translateText } from "@/lib/i18n/translations";
+import { getDictionary, localizeImageAlt, translateText } from "@/lib/i18n/translations";
 import { protectBrandNames } from "@/components/global/BrandText";
 import {
   ArrowDown,
@@ -674,6 +674,53 @@ function renderPublicSection(
                       ) : null}
                     </div>
                   ) : null}
+                  {primaryProp ? (
+                    <nav
+                      aria-label={
+                        locale === "fr"
+                          ? "Liens utiles pour votre séjour"
+                          : "Helpful stay links"
+                      }
+                      className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-3 border-t border-[#E6D4B7]/60 text-xs font-button"
+                    >
+                      {primaryProp.rooms
+                        .filter((r) => r.slug !== activeRoom.slug)
+                        .slice(0, 1)
+                        .map((otherRoom) => (
+                          <Link
+                            key={otherRoom.id}
+                            href={localizeHref(
+                              `/properties/${primaryProp.slug}/rooms/${otherRoom.slug}`,
+                              locale
+                            )}
+                            className="font-medium text-[#263E32] underline underline-offset-4 hover:text-[#1C2F26]"
+                          >
+                            {locale === "fr" ? "Comparer avec " : "Compare with "}
+                            {protectBrandNames(otherRoom.name)}
+                          </Link>
+                        ))}
+                      <Link
+                        href={localizeHref("/rooms", locale)}
+                        className="font-medium text-[#62685F] underline underline-offset-4 hover:text-[#263E32]"
+                      >
+                        {locale === "fr"
+                          ? "Tous les appartements"
+                          : "All Apartments"}
+                      </Link>
+                      <Link
+                        href={localizeHref("/experiences", locale)}
+                        className="font-medium text-[#62685F] underline underline-offset-4 hover:text-[#263E32]"
+                      >
+                        {activeRoom.slug === "vanira-iti"
+                          ? locale === "fr"
+                            ? "Guide d'arrivée & escale aéroport"
+                            : "Airport Arrival & Layover Guide"
+                          : locale === "fr"
+                            ? "Découvrir Tahiti & attractions locales"
+                            : "Tahiti Travel & Local Attractions"}
+                      </Link>
+                    </nav>
+                  ) : null}
                 </div>
                 {(() => {
                   const gallerySource =
@@ -688,7 +735,7 @@ function renderPublicSection(
                       <RoomGallery
                         images={gallerySource.map((img) => ({
                           src: img.url,
-                          alt: img.alt || activeRoom.name,
+                          alt: localizeImageAlt(img.alt || activeRoom.name, locale),
                           caption: img.caption ?? null,
                         }))}
                         roomName={activeRoom.name}
@@ -752,7 +799,7 @@ function renderPublicSection(
                         {room.heroImage ? (
                           <PublicImage
                             src={room.heroImage.url}
-                            alt={room.heroImage.alt || room.name}
+                            alt={localizeImageAlt(room.heroImage.alt || room.name, locale)}
                             loading="lazy"
                             decoding="async"
                             className="h-full w-full object-cover"
@@ -841,7 +888,7 @@ function renderPublicSection(
                       <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F8F5EE]">
                         <PublicImage
                           src={room.heroImage.url}
-                          alt={room.heroImage.alt || room.name}
+                          alt={localizeImageAlt(room.heroImage.alt || room.name, locale)}
                           loading="lazy"
                           decoding="async"
                           className="absolute inset-0 h-full w-full object-cover"
@@ -1079,7 +1126,7 @@ function renderPublicSection(
                 >
                   <PublicImage
                     src={photo.src}
-                    alt={photo.alt}
+                    alt={localizeImageAlt(photo.alt, locale)}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover"
@@ -1102,7 +1149,7 @@ function renderPublicSection(
               items={shownGallery.map((item) => ({
                 id: item.id,
                 src: item.src,
-                alt: item.alt,
+                alt: localizeImageAlt(item.alt, locale),
                 caption: translateText(item.caption, locale),
                 category: translateText(item.categoryName, locale),
                 featured: item.featured,
@@ -1132,7 +1179,7 @@ function renderPublicSection(
                     <div className="relative aspect-[4/3] w-full rounded-[6px] overflow-hidden bg-[#F8F5EE] mb-4">
                       <PublicImage
                         src={exp.image.url}
-                        alt={exp.image.alt || exp.title}
+                        alt={localizeImageAlt(exp.image.alt || exp.title, locale)}
                         loading="lazy"
                         decoding="async"
                         className="h-full w-full object-cover"
@@ -1190,9 +1237,22 @@ function renderPublicSection(
                     className="bg-[#F8F5EE] border border-[#E6D4B7]/65 rounded-[6px] p-6 sm:p-8 flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center gap-1 mb-4" aria-label={`${stars} out of 5 stars`}>
+                      <div
+                        className="flex items-center gap-1 mb-4"
+                        role="img"
+                        aria-label={
+                          locale === "fr"
+                            ? `${stars} étoiles sur 5`
+                            : `${stars} out of 5 stars`
+                        }
+                      >
                         {Array.from({ length: stars }).map((_, idx) => (
-                          <Star key={idx} className="w-4 h-4 fill-[#263E32] text-[#263E32]" aria-hidden="true" />
+                          <Star
+                            key={idx}
+                            className="w-4 h-4 fill-[#263E32] text-[#263E32]"
+                            aria-hidden="true"
+                            focusable="false"
+                          />
                         ))}
                       </div>
                       <h3 className="font-display text-[22px] sm:text-[24px] text-[#232923] font-normal leading-snug mb-3">

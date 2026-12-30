@@ -34,6 +34,7 @@ export default function GuestReviews() {
               <div>
                 <div
                   className="flex items-center gap-1 mb-4"
+                  role="img"
                   aria-label={`${review.rating} out of 5 stars`}
                 >
                   {[...Array(review.rating)].map((_, idx) => (
@@ -41,6 +42,7 @@ export default function GuestReviews() {
                       key={idx}
                       className="w-4 h-4 fill-[#263E32] text-[#263E32]"
                       aria-hidden="true"
+                      focusable="false"
                     />
                   ))}
                 </div>

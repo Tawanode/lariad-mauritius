@@ -38,11 +38,7 @@ export function LanguageSwitcher({
   const activeLocale = getLocaleFromPathname(pathname);
 
   const query = searchParams?.toString() ?? "";
-  const hash =
-    typeof window !== "undefined" && window.location.hash
-      ? window.location.hash
-      : "";
-  const fullPath = `${pathname}${query ? `?${query}` : ""}${hash}`;
+  const fullPath = `${pathname}${query ? `?${query}` : ""}`;
 
   const enHref = localizeHref(fullPath, "en");
   const frHref = localizeHref(fullPath, "fr");
